@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.20)
+project(RustMusicSpoutCheck LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set(SPOUT "${CMAKE_CURRENT_SOURCE_DIR}/../../vendor/spout2")
+add_library(rustmusic_spout STATIC bridge.cpp
+    ${SPOUT}/SpoutDX.cpp ${SPOUT}/SpoutCopy.cpp ${SPOUT}/SpoutDirectX.cpp
+    ${SPOUT}/SpoutFrameCount.cpp ${SPOUT}/SpoutSenderNames.cpp
+    ${SPOUT}/SpoutSharedMemory.cpp ${SPOUT}/SpoutUtils.cpp)
+target_include_directories(rustmusic_spout PUBLIC ${SPOUT})
+target_compile_definitions(rustmusic_spout PUBLIC SPOUT_BUILD_STATIC)
+if(MSVC)
+    target_compile_options(rustmusic_spout PRIVATE /utf-8)
+endif()
+target_link_libraries(rustmusic_spout PUBLIC d3d11 dxgi winmm psapi shell32 advapi32 version comctl32)
+add_executable(spout_roundtrip_check verify.cpp)
+target_link_libraries(spout_roundtrip_check PRIVATE rustmusic_spout)
+add_library(rustmusic_pitch_smoke STATIC ../../vendor/signalsmith-stretch/bridge.cpp)
+set_target_properties(rustmusic_pitch_smoke PROPERTIES CXX_STANDARD 14)
+target_include_directories(rustmusic_pitch_smoke PRIVATE ../../vendor/signalsmith-stretch ../../vendor/signalsmith-stretch/include)

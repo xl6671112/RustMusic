@@ -69,6 +69,7 @@ try {
         }
         if (command === "get_obs_lyrics_canvases") { if (window.__failCanvasRead) throw Error("offline canvas storage"); return JSON.stringify(db.canvases); }
         if (command === "get_open_obs_lyrics_canvases") return [...window.__liveCanvasWindows];
+        if (command === "get_obs_lyrics_outputs") return [];
         if (command === "set_obs_lyrics_canvases") {
           if (window.__failWrite) throw Error("canvas write failed");
           const next = JSON.parse(args.canvases);

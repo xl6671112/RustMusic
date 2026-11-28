@@ -19,6 +19,8 @@ use windows::Win32::Graphics::Dxgi::{
     DXGI_SWAP_EFFECT_DISCARD, DXGI_USAGE_RENDER_TARGET_OUTPUT,
 };
 use windows::Win32::System::WinRT::Direct3D11::CreateDirect3D11DeviceFromDXGIDevice;
+#[path = "lyrics_spout.rs"]
+mod spout;
 
 const ALPHA_SHADER: &[u8] = br#"
 Texture2D<float4> frame : register(t0);
@@ -59,6 +61,7 @@ pub(crate) struct CaptureSurface {
     pixel_shader: Option<ID3D11PixelShader>,
     shader_input: Option<(ID3D11Texture2D, ID3D11ShaderResourceView)>,
     render_target: Option<ID3D11RenderTargetView>,
+    spout: Option<spout::SpoutSender>,
 }
 
 // The owning render thread serializes every immediate-context operation.
@@ -129,6 +132,7 @@ impl CaptureSurface {
             pixel_shader: None,
             shader_input: None,
             render_target: None,
+            spout: None,
         };
         unsafe {
             surface._device.CreateRenderTargetView(surface.back_buffer.as_ref().ok_or("Lyrics swapchain is not ready")?, None, Some(&mut surface.render_target)).map_err(|error| error.to_string())?;
@@ -164,6 +168,13 @@ impl CaptureSurface {
         let device: IDXGIDevice = self._device.cast().map_err(|error| error.to_string())?;
         unsafe { CreateDirect3D11DeviceFromDXGIDevice(&device) }
             .and_then(|device| device.cast()).map_err(|error| error.to_string())
+    }
+
+    pub(crate) fn set_spout_sender(&mut self, name: Option<&str>) -> Result<(), String> {
+        if self.spout.as_ref().map(|sender| sender.name()) == name { return Ok(()); }
+        self.spout = None;
+        if let Some(name) = name { self.spout = Some(spout::SpoutSender::new(&self._device, name)?); }
+        Ok(())
     }
 
     pub(crate) fn present_texture(&mut self, width: u32, height: u32, texture: &ID3D11Texture2D) -> Result<(), String> {
@@ -210,8 +221,14 @@ impl CaptureSurface {
             self.context.PSSetShaderResources(0, Some(&[Some(view.clone())]));
             self.context.Draw(3, 0);
             self.context.PSSetShaderResources(0, Some(&[None]));
+            if let Some(sender) = self.spout.as_mut() {
+                // Unbind before Spout's GPU-to-GPU copy, preserving straight alpha.
+                self.context.OMSetRenderTargets(None, None::<&ID3D11DepthStencilView>);
+                sender.send(self.back_buffer.as_ref().ok_or("Lyrics swapchain is not ready")?)?;
+            }
             self.swap_chain.Present(0, DXGI_PRESENT(0)).ok().map_err(|error| format!("Present lyrics GPU frame: {error}"))
         }
     }
 
 }
+

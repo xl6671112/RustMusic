@@ -6,11 +6,14 @@ fn main() {
     build_studio_one_bridge();
     #[cfg(windows)]
     build_ai_inference_bridge();
+    #[cfg(windows)]
+    build_spout_bridge();
     println!("cargo:rerun-if-changed=vendor/signalsmith-stretch/");
     cc::Build::new()
         .cpp(true)
         .std("c++14")
         .opt_level(2)
+        .static_crt(true)
         .file("vendor/signalsmith-stretch/bridge.cpp")
         .include("vendor/signalsmith-stretch")
         .include("vendor/signalsmith-stretch/include")
@@ -26,6 +29,24 @@ fn main() {
         ),
     )
     .expect("build player resources")
+}
+
+#[cfg(windows)]
+fn build_spout_bridge() {
+    println!("cargo:rerun-if-changed=native/spout/");
+    println!("cargo:rerun-if-changed=vendor/spout2/");
+    let mut build = cc::Build::new();
+    build.cpp(true).std("c++17").opt_level(2).static_crt(true).flag_if_supported("/utf-8")
+        .define("SPOUT_BUILD_STATIC", None)
+        .include("vendor/spout2")
+        .file("native/spout/bridge.cpp");
+    for source in ["SpoutDX", "SpoutCopy", "SpoutDirectX", "SpoutFrameCount", "SpoutSenderNames", "SpoutSharedMemory", "SpoutUtils"] {
+        build.file(format!("vendor/spout2/{source}.cpp"));
+    }
+    build.compile("rustmusic_spout");
+    for library in ["d3d11", "dxgi", "winmm", "psapi", "shell32", "advapi32", "version", "comctl32"] {
+        println!("cargo:rustc-link-lib={library}");
+    }
 }
 
 fn embed_remix_assets() {

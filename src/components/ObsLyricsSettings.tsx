@@ -13,6 +13,7 @@ import { useStore } from "../store";
 import { exportFoliaPackage, importFoliaPackage } from "../foliaPackage";
 import ObsLyricsApiSettings from "./ObsLyricsApiSettings";
 import ObsLyricsCanvases from "./ObsLyricsCanvases";
+import { spoutName, useLyricsOutputs } from "../useLyricsOutputs";
 import { importLyricsTemplateLink, readLyricsTemplates, shareLyricsTemplate, templateSnapshot, updateLyricsTemplates, type LyricsTemplate } from "../obsLyricsTemplates";
 const JizuraSettings=lazy(()=>import("./JizuraSettings"));
 export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>void}){
@@ -25,6 +26,8 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
   const [sceneEnabled,setSceneEnabled]=useState<boolean|null>(null);
   const [primaryWindow,setPrimaryWindow]=useState<{visible:boolean}|null>(null),[primaryLoaded,setPrimaryLoaded]=useState(false),[primaryBusy,setPrimaryBusy]=useState(false);
   const primaryPending=useRef(false);
+  const {outputs,loaded:outputsLoaded}=useLyricsOutputs(setStatus);
+  const primaryOutput=outputs.find(output=>output.id==="primary");
   useEffect(()=>{
     let disposed=false,unlisten:(()=>void)|undefined;
     void(async()=>{
@@ -41,13 +44,14 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     })();
     return()=>{disposed=true;unlisten?.()};
   },[]);
-  async function controlPrimary(command:"open"|"close"|"show"|"hide"){
+  async function controlPrimary(command:"open"|"close"|"show"|"hide"|"spout-on"|"spout-off"){
     if(primaryPending.current||!primaryLoaded)return;
     primaryPending.current=true;setPrimaryBusy(true);
     try {
       if(command==="open"||command==="close")await invoke(command==="open"?"open_obs_lyrics_canvas":"close_obs_lyrics_canvas",{id:"primary"});
+      else if(command==="spout-on"||command==="spout-off")await invoke("set_obs_lyrics_spout",{id:"primary",enabled:command==="spout-on"});
       else await invoke("set_obs_lyrics_canvas_visibility",{id:"primary",visible:command==="show"});
-      setStatus(command==="hide"?"歌词窗口已隐藏并回收内存":command==="close"?"歌词窗口已关闭":command==="show"?"歌词窗口已显示":"歌词窗口已打开");
+      setStatus(command==="spout-on"?"Spout 输出已开启":command==="spout-off"?"Spout 输出已关闭":command==="hide"?"歌词窗口已隐藏并回收内存":command==="close"?"歌词窗口已关闭":command==="show"?"歌词窗口已显示":"歌词窗口已打开");
     }catch(error){setStatus(`歌词窗口操作失败：${String(error)}`)}finally{primaryPending.current=false;setPrimaryBusy(false)}
   }
   const [styleTemplates,setStyleTemplates]=useState<LyricsTemplate[] | null>(null),[styleName,setStyleName]=useState("");
@@ -260,6 +264,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       <div><h3 className="text-[14px] font-semibold text-[var(--ink)]">OBS 透明歌词</h3>{sceneEnabled===false&&<p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-3)]">{isolatedSelected?"将下方统一地址添加到 OBS 浏览器来源，保存后生效。":"将下方统一地址添加到 OBS 浏览器来源，普通样式和自定义 HTML 在此编辑。"}</p>}</div>
       {sceneEnabled===false&&<div className="flex min-w-0 flex-wrap items-center gap-2">
       <label className="flex items-center gap-2 text-[12px] text-[var(--ink-2)]"><input type="checkbox" aria-label="启用歌词窗口" className="accent-[var(--accent)]" checked={!!primaryWindow} disabled={!primaryLoaded||primaryBusy} onChange={event=>void controlPrimary(event.currentTarget.checked?"open":"close")}/>启用窗口</label>
+      <label className="flex items-center gap-2 text-[12px] text-[var(--ink-2)]"><input type="checkbox" role="switch" aria-label="启用歌词 Spout" className="accent-[var(--accent)]" checked={primaryOutput?.spoutEnabled===true} disabled={!primaryLoaded||!outputsLoaded||primaryBusy} onChange={event=>void controlPrimary(event.currentTarget.checked?"spout-on":"spout-off")}/>Spout 输出</label>
       {primaryWindow&&<>
         <button type="button" className={ctl+" inline-flex w-9 shrink-0 items-center justify-center !px-0"} title="显示歌词窗口" aria-label="显示歌词窗口" disabled={primaryBusy||primaryWindow.visible} onClick={()=>void controlPrimary("show")}><Eye size={15}/></button>
         <button type="button" className={ctl+" inline-flex w-9 shrink-0 items-center justify-center !px-0"} title="隐藏歌词窗口并回收内存" aria-label="隐藏歌词窗口" disabled={primaryBusy||!primaryWindow.visible} onClick={()=>void controlPrimary("hide")}><EyeOff size={15}/></button>
@@ -270,6 +275,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     <ObsLyricsCanvases onStatus={setStatus} onEnabledChange={setSceneEnabled}/>
     {sceneEnabled===null&&<p role="status" className="mt-3 text-[12px] text-[var(--ink-3)]">正在读取歌词模式…</p>}
     {sceneEnabled===false&&<code className="mt-3 block break-all rounded-lg border border-[var(--line)] bg-[var(--shade)] px-3 py-2.5 text-[11px] text-[var(--ink-2)]">{lyricsUrl}</code>}
+    {sceneEnabled===false&&primaryOutput?.spoutEnabled&&<div className="mt-2 flex min-w-0 items-center gap-2"><input readOnly aria-label="歌词 Spout 名称" className={ctl+" min-w-0 flex-1"} value={primaryOutput.spoutName||spoutName("primary")} onFocus={event=>event.currentTarget.select()}/><span className="shrink-0 text-[11px] text-[var(--ink-3)]">{primaryOutput.running?"输出中":"已暂停"}</span><button type="button" className={ctl+" inline-flex w-9 shrink-0 items-center justify-center !px-0"} title="复制 Spout 名称" aria-label="复制歌词 Spout 名称" onClick={()=>void navigator.clipboard.writeText(primaryOutput.spoutName||spoutName("primary")).then(()=>setStatus("Spout 名称已复制")).catch(()=>setStatus("请选择 Spout 名称复制"))}><Copy size={15}/></button></div>}
     <ObsLyricsApiSettings/>
     {sceneEnabled===false&&<>
     {!isolatedSelected&&<><div className="mt-4 flex flex-wrap items-center gap-2">

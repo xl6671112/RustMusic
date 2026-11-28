@@ -759,7 +759,7 @@ async fn run_exclusive(app: &tauri::AppHandle) -> Result<Value, String> {
         let audio = std::env::var("RUSTMUSIC_ACCEPTANCE_AUDIO").map_err(|e| e.to_string())?;
         crate::commands::set_volume(app.state(), 0.0).await?;
         crate::commands::set_speed(app.state(), 1.25).await?;
-        crate::commands::set_vocal_removal(app.state(), 50.0)?;
+        crate::commands::set_vocal_removal(app.clone(), app.state(), 50.0)?;
         crate::commands::set_wasapi_exclusive(app.state(), true).await?;
         crate::accompaniment::play_accompaniment(
             app.state(), audio, "Exclusive acceptance fixture".into(), "Fixture".into(),
@@ -778,7 +778,7 @@ async fn run_exclusive(app: &tauri::AppHandle) -> Result<Value, String> {
         }
         for device in devices {
             let name = device["name"].as_str().ok_or("Output device name is missing")?;
-            crate::commands::set_output_device(app.state(), Some(name.into())).await?;
+            crate::commands::set_output_device(app.clone(), app.state(), Some(name.into())).await?;
             let actual = crate::commands::list_output_devices(app.state()).await?;
             let state = snapshot()?;
             if !engine.acceptance_exclusive_active() || actual["preference"] != name
@@ -793,7 +793,7 @@ async fn run_exclusive(app: &tauri::AppHandle) -> Result<Value, String> {
         crate::commands::resume(app.state()).await?;
         std::thread::sleep(Duration::from_millis(250));
         let before_switch = snapshot()?;
-        crate::commands::set_output_device(app.state(), Some(first_name.into())).await?;
+        crate::commands::set_output_device(app.clone(), app.state(), Some(first_name.into())).await?;
         std::thread::sleep(Duration::from_millis(250));
         let playing_switch = snapshot()?;
         if !engine.acceptance_exclusive_active() || playing_switch["playing"] != true
@@ -816,7 +816,7 @@ async fn run_exclusive(app: &tauri::AppHandle) -> Result<Value, String> {
         for device in devices {
             let name = device["name"].as_str().ok_or("Output name is missing")?;
             let before = snapshot()?;
-            crate::commands::set_output_device(app.state(), Some(name.into())).await?;
+            crate::commands::set_output_device(app.clone(), app.state(), Some(name.into())).await?;
             std::thread::sleep(Duration::from_millis(500));
             let after = snapshot()?;
             let key = engine.acceptance_shared_output_key().ok_or("Shared endpoint was not registered after exclusive use")?;
@@ -830,9 +830,9 @@ async fn run_exclusive(app: &tauri::AppHandle) -> Result<Value, String> {
             "sharedFallbackAdvanced":true,"sharedEndpointsReopenedAfterExclusive":reopened_endpoints.len(),"originalTrackKey":"netease:42"}))
     }.await;
     let _ = crate::commands::set_wasapi_exclusive(app.state(), false).await;
-    let _ = crate::commands::set_output_device(app.state(), None).await;
+    let _ = crate::commands::set_output_device(app.clone(), app.state(), None).await;
     let _ = crate::commands::set_speed(app.state(), 1.0).await;
-    let _ = crate::commands::set_vocal_removal(app.state(), 0.0);
+    let _ = crate::commands::set_vocal_removal(app.clone(), app.state(), 0.0);
     let _ = crate::commands::set_volume(app.state(), 0.0).await;
     let _ = crate::commands::stop(app.state()).await;
     result
@@ -1003,7 +1003,7 @@ async fn run(app: &tauri::AppHandle, phase: &str) -> Result<Value, String> {
         return Err("Real Remix could not load".into());
     }
     for amount in [0.0, 50.0, 100.0, 0.0] {
-        crate::commands::set_vocal_removal(app.state(), amount)?;
+        crate::commands::set_vocal_removal(app.clone(), app.state(), amount)?;
     }
     let audio = std::env::var("RUSTMUSIC_ACCEPTANCE_AUDIO").map_err(|e| e.to_string())?;
     crate::accompaniment::play_accompaniment(
@@ -1044,13 +1044,13 @@ async fn run(app: &tauri::AppHandle, phase: &str) -> Result<Value, String> {
         return Err("No real output devices available for switch acceptance".into());
     }
     crate::commands::set_speed(app.state(), 1.25).await?;
-    crate::commands::set_vocal_removal(app.state(), 50.0)?;
+    crate::commands::set_vocal_removal(app.clone(), app.state(), 50.0)?;
     let mut shared_output_keys = std::collections::HashSet::new();
     for device in devices {
         let name = device["name"]
             .as_str()
             .ok_or("Output device name missing")?;
-        crate::commands::set_output_device(app.state(), Some(name.into())).await?;
+        crate::commands::set_output_device(app.clone(), app.state(), Some(name.into())).await?;
         let endpoint_key = app
             .state::<crate::AppState>()
             .engine
@@ -1074,6 +1074,7 @@ async fn run(app: &tauri::AppHandle, phase: &str) -> Result<Value, String> {
     }
     let before_invalid = crate::commands::list_output_devices(app.state()).await?;
     if crate::commands::set_output_device(
+        app.clone(),
         app.state(),
         Some("RUSTMUSIC-NONEXISTENT-ACCEPTANCE-DEVICE".into()),
     )
@@ -1084,12 +1085,12 @@ async fn run(app: &tauri::AppHandle, phase: &str) -> Result<Value, String> {
     {
         return Err("Invalid output device must fail without changing preference".into());
     }
-    crate::commands::set_output_device(app.state(), None).await?;
+    crate::commands::set_output_device(app.clone(), app.state(), None).await?;
     if !crate::commands::list_output_devices(app.state()).await?["preference"].is_null() {
         return Err("Follow-default output preference was not restored".into());
     }
     crate::commands::set_speed(app.state(), 1.0).await?;
-    crate::commands::set_vocal_removal(app.state(), 0.0)?;
+    crate::commands::set_vocal_removal(app.clone(), app.state(), 0.0)?;
     crate::commands::resume(app.state()).await?;
     std::thread::sleep(Duration::from_millis(300));
     let resumed = snapshot()?;
@@ -1100,7 +1101,7 @@ async fn run(app: &tauri::AppHandle, phase: &str) -> Result<Value, String> {
     let current_name = current_output["current"]
         .as_str()
         .ok_or("Current output missing")?;
-    crate::commands::set_output_device(app.state(), Some(current_name.into())).await?;
+    crate::commands::set_output_device(app.clone(), app.state(), Some(current_name.into())).await?;
     std::thread::sleep(Duration::from_millis(300));
     let switched_playing = snapshot()?;
     if switched_playing["playing"] != true
@@ -1110,7 +1111,7 @@ async fn run(app: &tauri::AppHandle, phase: &str) -> Result<Value, String> {
         return Err("Switching output while playing stopped playback or lost progress".into());
     }
     crate::commands::pause(app.state()).await?;
-    crate::commands::set_output_device(app.state(), None).await?;
+    crate::commands::set_output_device(app.clone(), app.state(), None).await?;
     let first_lyrics = json!({
         "synced":true,
         "lines":[{"timeMs":500,"text":"first acceptance lyric","trans":"第一句",

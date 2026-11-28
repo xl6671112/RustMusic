@@ -2,7 +2,7 @@
 
 成品官网：[www.声卡.com](https://www.声卡.com)
 
-播放器、AI 伴奏、Studio One 控制、Folia OBS 透明歌词和官网前端。Windows 构建需要 Node.js、Rust、MSVC C++ 构建工具和 WebView2。
+播放器、AI 伴奏、Studio One 控制、Folia OBS 歌词、独立歌词窗口、Spout 输出和官网前端。Windows 构建需要 Node.js、Rust、MSVC C++ 构建工具和 WebView2。
 
 ## 构建
 
@@ -22,6 +22,7 @@ cargo build --release --features custom-protocol
 - 播放器框架来自 [LingyunStudio/RustMusic](https://github.com/LingyunStudio/RustMusic)。
 - 歌词渲染器来自 [folia-ce/folia-web](https://github.com/folia-ce/folia-web)，源码固定在 Git 子模块所记录的提交。
 - JIZURA 渲染器和效果组合来自 [852wa/JIZURA](https://github.com/852wa/JIZURA)，固定来源和构建方式见 [集成说明](jizura-overlay/README.md)，保留原始 MIT 许可。
+- Spout 输出使用静态集成的 [Spout2 DirectX SDK](src-tauri/vendor/spout2/README.md)，固定来源、原始版权和许可随源码保留。
 - 依赖项目和作者信息见 [开源署名](src/openSourceNotices.json)。
 
 公开版源码使用 [AGPL-3.0](LICENSE)，保留 [RustMusic 上游 Apache-2.0 许可](docs/RustMusic-Upstream-Apache-2.0-LICENSE.txt)和 [Folia AGPL-3.0 许可](docs/Folia-AGPL-3.0-LICENSE.txt)。

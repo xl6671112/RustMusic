@@ -6,6 +6,7 @@ import { defaultStyleValues, initial, presets, type Config } from "../obsLyricsP
 import { readLyricsTemplates, templateSnapshot, type LyricsTemplate } from "../obsLyricsTemplates";
 import { createJizuraSettings, JIZURA_STYLES } from "../jizuraSettings";
 import CanvasLyricsEditor from "./CanvasLyricsEditor";
+import { spoutName, useLyricsOutputs } from "../useLyricsOutputs";
 
 type Canvas = { id: string; name: string; settings: Config; enabled?: boolean; visible?: boolean };
 type CanvasPreset = { id: string; name: string; canvases: Canvas[] };
@@ -31,6 +32,7 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
   const control = "h-9 min-w-0 rounded-md border border-[var(--line)] bg-[var(--shade)] px-2.5 text-[12px] text-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50";
   const tool = control + " inline-flex w-9 shrink-0 items-center justify-center !px-0";
   function report(message: string) { setStatus(message); onStatus(message); }
+  const { outputs, loaded: outputsLoaded } = useLyricsOutputs(report);
   async function refreshTemplates() {
     try { setTemplates(await readLyricsTemplates()); }
     catch (error) { report(`读取歌词模板失败：${String(error)}`); }
@@ -162,13 +164,16 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
         <div className="mt-1 divide-y divide-[var(--line)]">
           {active.canvases.map((canvas, index) => {
             const window = openWindows.find(window => window.id === canvas.id);
+            const output = outputs.find(output => output.id === canvas.id);
             return <div key={canvas.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2">
               <div className="min-w-0 flex-1 basis-36"><p className="break-words text-[12px] text-[var(--ink)]">{index + 1}. {canvas.name}</p><p aria-label={`画布 ${index + 1} 窗口状态`} className="mt-0.5 text-[11px] text-[var(--ink-3)]">{!windowsLoaded ? "读取窗口状态…" : !window ? "窗口未创建" : window.visible ? "窗口已显示" : "窗口已隐藏"}</p></div>
-              <div className="flex shrink-0 items-center gap-3 text-[12px] text-[var(--ink-2)]">
+              <div className="flex min-w-0 flex-wrap items-center gap-3 text-[12px] text-[var(--ink-2)]">
                 <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={`启用画布 ${index + 1}`} checked={canvas.enabled !== false} className="accent-[var(--accent)]" disabled={busy} onChange={event => { const enabled = event.currentTarget.checked; void run(() => updateCanvas(canvas, { enabled }, enabled ? "画布已启用" : "画布已停用")); }}/>启用</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={`启用画布 ${index + 1} 窗口`} checked={!!window} className="accent-[var(--accent)]" disabled={busy || !windowsLoaded || (!window && (canvas.enabled === false || canvas.visible === false))} onChange={event => { const enabled = event.currentTarget.checked; void run(async () => { await invoke(enabled ? "open_obs_lyrics_canvas" : "close_obs_lyrics_canvas", { id: canvas.id }); report(enabled ? `已打开画布“${canvas.name}”的窗口` : `已关闭画布“${canvas.name}”的窗口`); }); }}/>独立窗口</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" role="switch" aria-label={`启用画布 ${index + 1} Spout`} checked={output?.spoutEnabled === true} className="accent-[var(--accent)]" disabled={busy || !outputsLoaded || (!output?.spoutEnabled && (canvas.enabled === false || canvas.visible === false))} onChange={event => { const enabled = event.currentTarget.checked; void run(async () => { await invoke("set_obs_lyrics_spout", { id: canvas.id, enabled }); report(enabled ? "Spout 输出已开启" : "Spout 输出已关闭"); }); }}/>Spout 输出</label>
                 <button type="button" className={tool} title={canvas.visible === false ? "显示画布" : "隐藏画布并回收窗口内存"} aria-label={`${canvas.visible === false ? "显示" : "隐藏"}画布 ${index + 1}`} disabled={busy || canvas.enabled === false} onClick={() => void run(() => updateCanvas(canvas, { visible: canvas.visible === false }, canvas.visible === false ? "画布已显示" : "画布已隐藏并回收窗口内存"))}>{canvas.visible === false ? <Eye size={15}/> : <EyeOff size={15}/>}</button>
               </div>
+              {output?.spoutEnabled && <div className="flex min-w-0 basis-full items-center gap-2"><input readOnly aria-label={`画布 ${index + 1} Spout 名称`} className={control + " flex-1"} value={output.spoutName || spoutName(canvas.id)} onFocus={event => event.currentTarget.select()}/><span className="shrink-0 text-[11px] text-[var(--ink-3)]">{output.running ? "输出中" : "已暂停"}</span><button type="button" className={tool} title="复制 Spout 名称" aria-label={`复制画布 ${index + 1} Spout 名称`} onClick={() => void navigator.clipboard.writeText(output.spoutName || spoutName(canvas.id)).then(() => report("Spout 名称已复制")).catch(() => report("请选择 Spout 名称复制"))}><Copy size={15}/></button></div>}
               <div className="flex min-w-0 basis-full gap-2">
                 <select aria-label={`画布 ${index + 1} 歌词风格`} className={control + " flex-1"} value={matchingTemplate(canvas)} disabled={busy} onChange={event => { const id = event.target.value; void run(() => assignTemplate(canvas, id)); }}><option value="">已保存的画布配置</option>{styleOptions}</select>
                 <button type="button" className={tool} title="删除歌词画布" aria-label={`删除画布 ${index + 1}`} disabled={busy} onClick={() => void run(() => updateCanvases(active.canvases.filter(item => item.id !== canvas.id), "歌词画布已删除"))}><Trash2 size={15}/></button>

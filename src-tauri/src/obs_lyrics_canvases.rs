@@ -97,16 +97,16 @@ pub async fn set_obs_lyrics_canvases(app: AppHandle, state: State<'_, AppState>,
     let primary = db::get_setting(&state.db.lock(), "obs_lyrics_settings").and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
     state.engine.fx.set_obs_enabled(primary.as_ref().is_some_and(obs_lyrics::uses_audio_visualizer) || uses_audio_visualizer());
     #[cfg(windows)]
-    for window in crate::lyrics_capture::windows()? {
+    for window in crate::lyrics_capture::outputs()? {
         if let Some(id) = window["id"].as_str() {
-            if !capture_enabled(id) { crate::lyrics_capture::close(&app, id)?; }
+            if !capture_enabled(id) { crate::lyrics_capture::close_all_output(&app, id)?; }
             else if id != "primary" {
                 let (title, visible) = {
                     let data = cache().lock().map_err(|e| e.to_string())?;
                     (window_title(&data, id), settings_from(&data, id).is_some_and(|(_, visible)| visible))
                 };
                 if let Some(title) = title { crate::lyrics_capture::title(id, &title)?; }
-                if window["visible"] != visible { crate::lyrics_capture::visibility(app.clone(), id.to_owned(), visible).await?; }
+                if window["running"] != visible { crate::lyrics_capture::visibility(app.clone(), id.to_owned(), visible).await?; }
             }
         }
     }
@@ -126,6 +126,37 @@ pub fn get_open_obs_lyrics_canvases(app: AppHandle) -> Result<Vec<Value>, String
     app.webview_windows().iter().filter_map(|(label, window)| label.strip_prefix("lyrics-canvas-").map(|id|
         window.is_visible().map(|visible| json!({"id":id,"visible":visible})).map_err(|e| e.to_string())
     )).collect()
+}
+#[tauri::command]
+pub fn get_obs_lyrics_outputs() -> Result<Vec<Value>, String> {
+    #[cfg(windows)]
+    { return crate::lyrics_capture::outputs(); }
+    #[cfg(not(windows))]
+    Ok(Vec::new())
+}
+#[tauri::command]
+pub async fn set_obs_lyrics_spout(app: AppHandle, id: String, enabled: bool) -> Result<(), String> {
+    if !valid_id(&id) { return Err("画布编号无效".into()); }
+    if enabled && (!capture_enabled(&id) || (id != "primary" && !settings(&id).is_some_and(|(_, visible)| visible))) {
+        return Err("请先显示并启用当前场景的歌词画布".into());
+    }
+    #[cfg(windows)]
+    {
+        let title = if id == "primary" { "透明歌词 - 播放器".to_owned() }
+            else if enabled { window_title(&*cache().lock().map_err(|e| e.to_string())?, &id).ok_or("歌词画布不存在")? }
+            else { String::new() };
+        crate::lyrics_capture::set_spout(app.clone(), id.clone(), title, enabled).await?;
+        if enabled && !capture_enabled(&id) {
+            crate::lyrics_capture::close_all_output(&app, &id)?;
+            return Err("场景已切换，Spout 输出已关闭".into());
+        }
+        if enabled && id != "primary" && !settings(&id).is_some_and(|(_, visible)| visible) {
+            crate::lyrics_capture::visibility(app, id, false).await?;
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    { let _ = app; Err("Spout 输出仅支持 Windows".into()) }
 }
 #[cfg(not(windows))]
 fn emit_window_state(app: &AppHandle, id: &str, open: bool, visible: bool) -> Result<(), String> {
@@ -172,7 +203,7 @@ pub async fn open_obs_lyrics_canvas(app: AppHandle, id: String) -> Result<(), St
             else { window_title(&*cache().lock().map_err(|e| e.to_string())?, &id).ok_or("歌词画布不存在")? };
         crate::lyrics_capture::open(app.clone(), id.clone(), title).await?;
         if !capture_enabled(&id) {
-            crate::lyrics_capture::close(&app, &id)?;
+            crate::lyrics_capture::close_all_output(&app, &id)?;
             return Err("场景已切换，歌词窗口已关闭".into());
         }
         if id != "primary" && !settings(&id).is_some_and(|(_, visible)| visible) {

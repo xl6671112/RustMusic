@@ -37,6 +37,7 @@ try {
         if (command === "get_obs_lyrics_canvases") return localStorage.getItem("canvases")||'{"enabled":false,"activeId":"","presets":[]}';
         if (command === "set_obs_lyrics_canvases") {localStorage.setItem("canvases",args.canvases);if(JSON.parse(args.canvases).enabled)window.primaryEvent(false);return null;}
         if (command === "get_open_obs_lyrics_canvases") return window.primaryWindows;
+        if (command === "get_obs_lyrics_outputs") return [];
         if (command === "open_obs_lyrics_canvas"||command === "close_obs_lyrics_canvas"||command === "set_obs_lyrics_canvas_visibility") {
           if(window.failPrimary)throw Error("native window failed");
           if(args.id!=="primary")throw Error("unexpected canvas");
