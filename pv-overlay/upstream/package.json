@@ -1,0 +1,33 @@
+{
+  "name": "pv-tool",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "lint": "eslint src/ && node scripts/check-svelte-headers.mjs"
+  },
+  "devDependencies": {
+    "@eslint/compat": "^2.0.3",
+    "@eslint/js": "^9.39.4",
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "eslint": "^10.1.0",
+    "eslint-plugin-header": "^3.1.1",
+    "svelte": "^5.51.0",
+    "svelte-check": "^4.4.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.57.2",
+    "vite": "^7.3.2"
+  },
+  "overrides": {
+    "@xmldom/xmldom": "^0.8.12"
+  },
+  "dependencies": {
+    "jieba-wasm": "^2.4.0",
+    "pixi.js": "^8.16.0",
+    "vanilla-colorful": "^0.7.2"
+  }
+}

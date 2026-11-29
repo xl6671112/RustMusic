@@ -428,6 +428,7 @@ fn main() {
             obs_lyrics_canvases::set_obs_lyrics_spout,
             obs_lyrics_canvases::set_obs_lyrics_canvas_visibility,
             obs_lyrics::import_obs_lyrics_font,
+            obs_lyrics::get_system_fonts,
             obs_lyrics::import_folia_image,
             commands::set_vocal_removal,
             commands::get_vocal_removal,

@@ -5831,6 +5831,30 @@
     "group": "歌词视觉效果"
   },
   {
+    "name": "jieba-wasm",
+    "version": "2.4.0",
+    "authors": ["fengkx"],
+    "license": "MIT",
+    "url": "https://github.com/fengkx/jieba-wasm",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "PV Tool",
+    "version": "62b2c2beb03d",
+    "authors": ["DanteAlighieri13210914", "VTB-LIVE 及项目贡献者"],
+    "license": "AGPL-3.0",
+    "url": "https://github.com/VTB-LINK/pv-tool",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "PixiJS",
+    "version": "8.21.0",
+    "authors": ["PixiJS Team"],
+    "license": "MIT",
+    "url": "https://github.com/pixijs/pixijs",
+    "group": "歌词视觉效果"
+  },
+  {
     "name": "Folia Web",
     "version": "0.7.29 · 095e7f84738e",
     "authors": [

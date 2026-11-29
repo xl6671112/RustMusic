@@ -1,0 +1,4 @@
+@import "tailwindcss" source(none);
+@source "../../src/components/LyricsFontPicker.tsx";
+@source "../../src/components/SystemFontList.tsx";
+@source "../../src/components/JizuraSettings.tsx";

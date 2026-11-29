@@ -2,6 +2,7 @@ fn main() {
     embed_remix_assets();
     embed_folia_workers();
     embed_jizura_assets();
+    embed_pv_assets();
     #[cfg(windows)]
     build_studio_one_bridge();
     #[cfg(windows)]
@@ -99,6 +100,30 @@ fn embed_jizura_assets() {
     code.push(']');
     let output = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo output"));
     std::fs::write(output.join("jizura-assets.rs"), code).expect("Embed JIZURA assets");
+}
+
+fn embed_pv_assets() {
+    let directory = std::path::Path::new("../pv-overlay/dist");
+    println!("cargo:rerun-if-changed=../pv-overlay/dist");
+    fn collect(directory: &std::path::Path, paths: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(directory).expect("Build PV assets with npm run build:pv-overlay before compiling") {
+            let path = entry.expect("Read PV asset").path();
+            if path.is_dir() { collect(&path, paths); } else { paths.push(path); }
+        }
+    }
+    let mut paths = Vec::new();
+    collect(directory, &mut paths);
+    paths.sort();
+    let mut code = String::from("&[");
+    for path in paths {
+        println!("cargo:rerun-if-changed={}", path.display());
+        let name = path.strip_prefix(directory).expect("PV asset path").to_string_lossy().replace('\\', "/");
+        let path = path.canonicalize().expect("PV asset path");
+        code.push_str(&format!("({name:?}, include_bytes!({:?}) as &[u8]),\n", path.to_string_lossy()));
+    }
+    code.push(']');
+    let output = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo output"));
+    std::fs::write(output.join("pv-assets.rs"), code).expect("Embed PV assets");
 }
 
 fn embed_folia_workers() {

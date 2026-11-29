@@ -1,0 +1,8 @@
+{
+  "name": "rustmusic-pv-overlay",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": { "build": "vite build --config vite.config.ts" },
+  "dependencies": { "jieba-wasm": "2.4.0", "pixi.js": "8.21.0" }
+}

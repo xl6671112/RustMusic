@@ -30,6 +30,7 @@
     for (const font of project.userFonts || []) {
       if (J.SAFE_FONT_KEY.test(font.key || "") && !J.FONTS[font.key]) {
         J.addUserFont(font.key, String(font.label || font.key), String(font.family || font.key), Number(font.weight) || 400);
+        if (font.family === "system-ui") J.FONTS[font.key].family = "system-ui";
       }
     }
   }

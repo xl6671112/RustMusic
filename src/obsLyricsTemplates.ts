@@ -18,6 +18,7 @@ export function templateSnapshot(draft: Config): Config {
     delete settings.foliaTunings; delete settings.foliaTuningEnabled; delete settings.foliaAppearance; delete settings.foliaAssets;
   }
   if (settings.preset !== "jizura") delete settings.jizura;
+  if (settings.preset !== "pv-tool") delete settings.pv;
   return loadLyricsSettings(settings);
 }
 
@@ -101,7 +102,7 @@ export async function importLyricsTemplate(blob: Blob): Promise<LyricsTemplate> 
   }
   // Copy only known OBS settings; imported links cannot carry application/account settings.
   const keys = [...Object.keys(initial), "styleSettings", "officialCss", "officialStyleId", "officialStyleVersion", "htmlTuningEnabled",
-    "jizura", "foliaTunings", "foliaTuningEnabled", "foliaAppearance", "foliaAssets"];
+    "jizura", "pv", "foliaTunings", "foliaTuningEnabled", "foliaAppearance", "foliaAssets"];
   const rawSettings = p.settings;
   const settings = loadLyricsSettings(Object.fromEntries(keys.filter(key => key in rawSettings).map(key => [key, rawSettings[key]])));
   await invoke("validate_obs_lyrics_template", { settings });

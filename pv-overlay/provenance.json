@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/VTB-LINK/pv-tool",
+  "commit": "62b2c2beb03d201710d089a296f784e30b0ce2ca",
+  "license": "AGPL-3.0-only",
+  "originalAuthor": "DanteAlighieri13210914",
+  "forkAuthor": "VTB-LIVE",
+  "modifications": "RustMusic local playback and canvas adapter; fallingText, verticalSubText and pixelTypewriter adapted to current lyrics, seeks and pauses on 2026-11-30. Other upstream engine, effects and templates are unmodified."
+}

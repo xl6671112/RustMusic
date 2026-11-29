@@ -1,0 +1,397 @@
+/* VTB-LIVE Fork - Copyright (c) 2026 VTB-LIVE */
+/* Licensed under AGPL-3.0. */
+
+/* ────────────────────────────────────────────────
+   PV Tool v2 — Design System
+   Glass-dark aesthetic with vibrant accent colors
+   ──────────────────────────────────────────────── */
+
+:root {
+  /* ── Color Tokens ── */
+  --pv-bg-base: #0a0a0f;
+  --pv-bg-surface: rgba(16, 16, 24, 0.85);
+  --pv-bg-elevated: rgba(24, 24, 36, 0.9);
+  --pv-bg-hover: rgba(40, 40, 60, 0.6);
+  --pv-bg-active: rgba(60, 60, 90, 0.4);
+
+  --pv-border: rgba(255, 255, 255, 0.06);
+  --pv-border-hover: rgba(255, 255, 255, 0.12);
+  --pv-border-focus: rgba(100, 130, 220, 0.5);
+
+  --pv-text: #e8e8f0;
+  --pv-text-secondary: rgba(255, 255, 255, 0.55);
+  --pv-text-muted: rgba(255, 255, 255, 0.3);
+
+  --pv-accent: #6b8aff;
+  --pv-accent-glow: rgba(107, 138, 255, 0.25);
+  --pv-accent-hover: #8aa4ff;
+  --pv-danger: #ff5c6c;
+  --pv-success: #4cd9a0;
+  --pv-warning: #ffbb44;
+
+  /* ── Typography ── */
+  --pv-font: 'Inter', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+  --pv-font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', 'Cascadia Mono', 'Consolas', 'Menlo', monospace;
+
+  /* ── Sizing ── */
+  --pv-radius-sm: 6px;
+  --pv-radius: 10px;
+  --pv-radius-lg: 14px;
+  --pv-radius-xl: 20px;
+
+  --pv-panel-width: 280px;
+  --pv-panel-gap: 12px;
+
+  /* ── Transitions ── */
+  --pv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pv-duration: 0.2s;
+  --pv-duration-slow: 0.4s;
+
+  /* ── Shadows ── */
+  --pv-shadow: 0 4px 24px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.3);
+  --pv-shadow-lg: 0 8px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --pv-glow: 0 0 20px var(--pv-accent-glow);
+}
+
+/* ── Reset ── */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--pv-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--pv-text);
+  background: var(--pv-bg-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Selection ── */
+::selection {
+  background: var(--pv-accent);
+  color: #fff;
+}
+
+/* ── Focus Visible ── */
+:focus-visible {
+  outline: 2px solid var(--pv-accent);
+  outline-offset: 2px;
+}
+
+/* ── Shared Form Controls ── */
+.pv-input,
+.pv-select {
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid var(--pv-border);
+  background: var(--pv-bg-elevated);
+  color: var(--pv-text);
+  outline: none;
+  transition: border-color var(--pv-duration), background var(--pv-duration);
+}
+
+.pv-input {
+  padding: 5px 8px;
+  font-size: 0.75rem;
+  font-family: inherit;
+}
+
+.pv-input-lg {
+  padding: 10px 12px;
+  border-radius: var(--pv-radius);
+  font-size: 0.85rem;
+}
+
+.pv-input::placeholder {
+  color: var(--pv-text-muted);
+}
+
+.pv-select {
+  padding: 5px 8px;
+  font-size: 0.75rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.pv-select option {
+  background: #1a1a2e;
+  color: var(--pv-text);
+}
+
+.pv-input:focus,
+.pv-select:focus {
+  border-color: var(--pv-border-focus);
+}
+
+.pv-input-compact,
+.pv-select-compact {
+  padding: 3px 6px;
+  font-size: 0.72rem;
+}
+
+.pv-input-mono,
+.pv-select-mono {
+  font-family: var(--pv-font-mono);
+}
+
+.pv-input-surface,
+.pv-select-surface {
+  background: var(--pv-bg-surface);
+}
+
+.pv-control-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.pv-control-full {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pv-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--pv-text-secondary);
+  cursor: pointer;
+  min-width: 0;
+  transition: color 0.15s;
+}
+
+.pv-check-row:hover {
+  color: var(--pv-text);
+}
+
+.pv-check-row-md {
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.pv-check-row input[type="checkbox"],
+.pv-check-row input[type="radio"] {
+  flex-shrink: 0;
+  accent-color: var(--pv-accent);
+  cursor: pointer;
+}
+
+.pv-check-text {
+  user-select: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Section Actions (lock + reset row) ── */
+.pv-section-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.pv-section-actions .toggle-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.pv-section-actions .toggle-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pv-section-reset-btn {
+  flex-shrink: 0;
+  font-size: 0.7rem !important;
+  padding: 3px 8px !important;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+
+.pv-section-reset-btn:hover {
+  opacity: 1;
+}
+
+.pv-section-reset-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ── Shared Buttons ── */
+.pv-btn {
+  padding: 6px 14px;
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid var(--pv-border);
+  background: var(--pv-bg-elevated);
+  color: var(--pv-text);
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--pv-duration), border-color var(--pv-duration), color var(--pv-duration), box-shadow var(--pv-duration);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pv-btn:hover {
+  background: var(--pv-bg-hover);
+  border-color: var(--pv-border-hover);
+}
+
+.pv-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pv-btn-sm {
+  padding: 3px 10px;
+  font-size: 0.72rem;
+}
+
+.pv-btn-xs {
+  padding: 2px 8px;
+  font-size: 0.65rem;
+}
+
+.pv-btn-lg {
+  padding: 10px 18px;
+  border-radius: var(--pv-radius);
+  font-size: 0.85rem;
+}
+
+.pv-btn-accent {
+  background: var(--pv-accent);
+  border-color: var(--pv-accent);
+  color: #fff;
+}
+
+.pv-btn-accent:hover {
+  background: var(--pv-accent-hover);
+  border-color: var(--pv-accent-hover);
+}
+
+.pv-btn-outline-accent {
+  background: transparent;
+  border-color: var(--pv-accent);
+  color: var(--pv-accent);
+}
+
+.pv-btn-outline-accent:hover {
+  background: var(--pv-accent);
+  border-color: var(--pv-accent);
+  color: #000;
+}
+
+.pv-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--pv-text-muted);
+}
+
+.pv-btn-ghost:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--pv-text);
+}
+
+.pv-btn-link {
+  background: none;
+  border: none;
+  color: var(--pv-text-muted);
+  font-size: 0.68rem;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 2px 0;
+  transition: color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.pv-btn-link:hover {
+  color: var(--pv-text);
+}
+
+.pv-btn-block {
+  width: 100%;
+}
+
+.pv-btn-grow {
+  flex: 1;
+}
+
+.pv-btn-cta {
+  border-color: var(--pv-accent);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(168, 85, 247, 0.1));
+  color: var(--pv-accent);
+  font-weight: 600;
+}
+
+.pv-btn-cta:hover {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(168, 85, 247, 0.25));
+  border-color: var(--pv-accent-glow);
+  box-shadow: 0 0 12px var(--pv-accent-glow);
+}
+
+.pv-btn-icon {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--pv-text-secondary);
+  font-size: 0.65rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.1s;
+}
+
+.pv-btn-icon:hover {
+  background: var(--pv-bg-hover);
+  color: var(--pv-text);
+}
+
+.pv-btn-icon-danger:hover {
+  background: rgba(255, 50, 50, 0.2);
+  color: var(--pv-danger);
+}

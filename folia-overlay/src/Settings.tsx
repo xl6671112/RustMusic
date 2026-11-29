@@ -13,6 +13,7 @@ import { parseSubtitleOverlayLayout } from "../../_third_party/folia-web/src/uti
 import { LYRIC_RENDER_SCALES, normalizeLyricRenderQuality } from "../../_third_party/folia-web/src/utils/lyricRenderQuality";
 import { imageUrls, resolveTheme, type Appearance, type AssetSlot, type FoliaSettings } from "./appearance";
 import i18n from "./i18n";
+import SystemFontList, { fontStack } from "../../src/components/SystemFontList";
 
 const tabs = [
   { id: "effects", label: "歌词动画" },
@@ -107,6 +108,7 @@ export default function Settings() {
     return <>
       <Row label="字体类型"><Select<Theme["fontStyle"]> options={[...fontOptions]} value={appearance[style] ?? "sans"} onChange={value => update(style, value)} /></Row>
       <Row label="系统字体"><input aria-label="系统字体" className="max-w-full rounded-md border border-current px-2 py-1" maxLength={120} placeholder="例如 Microsoft YaHei" value={appearance[family] ?? ""} onChange={e => update(family, e.target.value)} /></Row>
+      <Row label="已安装字体"><SystemFontList value={appearance[file] ? "" : appearance[family]} onChange={value => patch({ foliaAppearance: { ...appearance, [family]: fontStack(value), [file]: undefined } })} /></Row>
       <Row label="导入字体">
         <input aria-label="导入字体" className="max-w-full" type="file" accept=".ttf,.otf,.woff,.woff2" onChange={event => {
           const selected = event.currentTarget.files?.[0];

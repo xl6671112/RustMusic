@@ -1,0 +1,218 @@
+[
+  {
+    "id": "blueBold",
+    "label": "蓝色冲击",
+    "palette": {
+      "background": "#1122ee",
+      "primary": "#ffffff",
+      "secondary": "#e0e0e0",
+      "accent": "#0022aa",
+      "text": "#e0e0e0"
+    },
+    "speed": 2
+  },
+  {
+    "id": "kineticSplit",
+    "label": "斩击",
+    "palette": {
+      "background": "#f0ece8",
+      "primary": "#1a1a1a",
+      "secondary": "#ffffff",
+      "accent": "#8b1a1a",
+      "text": "#1a1a1a"
+    },
+    "speed": 2
+  },
+  {
+    "id": "bluePlane",
+    "label": "蓝色构成(建议配合视频使用)",
+    "palette": {
+      "background": "#f0ece6",
+      "primary": "#0028B4",
+      "secondary": "#c8c8c8",
+      "accent": "#3264E6",
+      "text": "#141414"
+    },
+    "speed": 2
+  },
+  {
+    "id": "cyberGrunge",
+    "label": "赛博废墟",
+    "palette": {
+      "background": "#000000",
+      "primary": "#ffffff",
+      "secondary": "#888888",
+      "accent": "#cccccc",
+      "text": "#ffffff"
+    },
+    "speed": 2
+  },
+  {
+    "id": "geometric",
+    "label": "几何",
+    "palette": {
+      "background": "#ffee00",
+      "primary": "#1a1a1a",
+      "secondary": "#ffffff",
+      "accent": "#888888",
+      "text": "#ffffff"
+    },
+    "speed": 2
+  },
+  {
+    "id": "rainCity",
+    "label": "黑客帝国",
+    "palette": {
+      "background": "#000000",
+      "primary": "#003b00",
+      "secondary": "#005500",
+      "accent": "#00ff41",
+      "text": "#00ff41"
+    },
+    "speed": 2
+  },
+  {
+    "id": "cyberpunkHud",
+    "label": "夜之城监控(建议配合视频使用)",
+    "palette": {
+      "background": "#0a0a0a",
+      "primary": "#FFFF00",
+      "secondary": "#323200",
+      "accent": "#FF0000",
+      "text": "#FFFFFF"
+    },
+    "speed": 2
+  },
+  {
+    "id": "emotionCinema",
+    "label": "情绪电影(建议配合视频使用)",
+    "palette": {
+      "background": "#0d1018",
+      "primary": "#c8c8d0",
+      "secondary": "#4455aa",
+      "accent": "#7788cc",
+      "text": "#e0e0e8"
+    },
+    "speed": 2
+  },
+  {
+    "id": "hystericNight",
+    "label": "歇斯底里之夜(光敏慎点)",
+    "palette": {
+      "background": "#ffffff",
+      "primary": "#1133aa",
+      "secondary": "#2244cc",
+      "accent": "#cccc00",
+      "text": "#1a1a1a"
+    },
+    "speed": 2
+  },
+  {
+    "id": "spiderWeb",
+    "label": "蛛网",
+    "palette": {
+      "background": "#000000",
+      "primary": "#ff2222",
+      "secondary": "#cc0000",
+      "accent": "#ff4444",
+      "text": "#ffffff"
+    },
+    "speed": 2
+  },
+  {
+    "id": "staggeredText",
+    "label": "错落文字",
+    "palette": {
+      "background": "#1a2a6c",
+      "primary": "#ffffff",
+      "secondary": "#8899cc",
+      "accent": "#4466dd",
+      "text": "#ffffff"
+    },
+    "speed": 3.4
+  },
+  {
+    "id": "calmVillain",
+    "label": "冷静的反派",
+    "palette": {
+      "background": "#f5c6d0",
+      "primary": "#2255cc",
+      "secondary": "#1a3388",
+      "accent": "#3377ff",
+      "text": "#1a2266"
+    },
+    "speed": 2
+  },
+  {
+    "id": "girlyClouds",
+    "label": "少女云朵",
+    "palette": {
+      "background": "#fef5f8",
+      "primary": "#fbbdbe",
+      "secondary": "#f8d7da",
+      "accent": "#ff9eb5",
+      "text": "#5a3a3f"
+    },
+    "speed": 1.5
+  },
+  {
+    "id": "sweetPink",
+    "label": "格子花边",
+    "palette": {
+      "background": "#fef5f8",
+      "primary": "#fab2b5",
+      "secondary": "#f8c7ca",
+      "accent": "#ecbfc0",
+      "text": "#fab2b5"
+    },
+    "speed": 1
+  },
+  {
+    "id": "flyMeToTheMoon",
+    "label": "Fly Me to the Moon",
+    "palette": {
+      "background": "#1122ee",
+      "primary": "#c0c0d0",
+      "secondary": "#888899",
+      "accent": "#6a6a8a",
+      "text": "#e0e0e0"
+    },
+    "speed": 3.7
+  },
+  {
+    "id": "kawaiPixel",
+    "label": "Kawaii像素",
+    "palette": {
+      "background": "#fef0f5",
+      "primary": "#ffb3d9",
+      "secondary": "#b3e5fc",
+      "accent": "#c8f7dc",
+      "text": "#5a3a5a"
+    },
+    "speed": 1
+  },
+  {
+    "id": "crimeScene",
+    "label": "Crime Scene",
+    "palette": {
+      "background": "#0a0a0a",
+      "primary": "#cccccc",
+      "secondary": "#666666",
+      "accent": "#8b0000",
+      "text": "#ffffff"
+    },
+    "speed": 2.5
+  },
+  {
+    "id": "springAfterglow",
+    "label": "Spring Afterglow",
+    "palette": {
+      "background": "#b3c7d6",
+      "primary": "#5e3f5c",
+      "secondary": "#82a9c4",
+      "accent": "#d98a86",
+      "text": "#4a3a50"
+    },
+    "speed": 0.85
+  }
+]

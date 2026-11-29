@@ -5,6 +5,7 @@ import { Copy, Eye, EyeOff, PanelsTopLeft, Plus, RotateCw, Trash2 } from "lucide
 import { defaultStyleValues, initial, presets, type Config } from "../obsLyricsPresets";
 import { readLyricsTemplates, templateSnapshot, type LyricsTemplate } from "../obsLyricsTemplates";
 import { createJizuraSettings, JIZURA_STYLES } from "../jizuraSettings";
+import { PV_STYLES } from "../pvSettings";
 import CanvasLyricsEditor from "./CanvasLyricsEditor";
 import { spoutName, useLyricsOutputs } from "../useLyricsOutputs";
 
@@ -112,7 +113,7 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
     const snapshot = JSON.stringify(templateSnapshot(canvas.settings));
     const local = templates.find(template => JSON.stringify(templateSnapshot(template.settings)) === snapshot);
     if (local) return `template:${local.id}`;
-    const id = canvas.settings.preset === "jizura" ? `jizura:${canvas.settings.jizura?.project?.style ?? "noir"}` : canvas.settings.preset;
+    const id = canvas.settings.preset === "pv-tool" ? `pv:${canvas.settings.pv?.template ?? "blueBold"}` : canvas.settings.preset === "jizura" ? `jizura:${canvas.settings.jizura?.project?.style ?? "noir"}` : canvas.settings.preset;
     const original = styleById(id);
     return original && JSON.stringify(original.settings) === snapshot ? id : "";
   }
@@ -122,6 +123,8 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
     if (preset) return { name: preset[1], settings: templateSnapshot({ ...initial, ...defaultStyleValues(id), preset: id }) };
     const jizura = JIZURA_STYLES.find(style => `jizura:${style.id}` === id);
     if (jizura) return { name: `JIZURA · ${jizura.label}`, settings: templateSnapshot({ ...initial, preset: "jizura", jizura: createJizuraSettings(jizura.id) }) };
+    const pv = PV_STYLES.find(([key]) => `pv:${key}` === id);
+    if (pv) return { name: `PV Tool · ${pv[1]}`, settings: templateSnapshot({ ...initial, preset: "pv-tool", pv: { template: pv[0] } }) };
   }
   async function updateCanvas(canvas: Canvas, patch: Partial<Canvas>, message: string) {
     if (active) await updateCanvases(active.canvases.map(item => item.id === canvas.id ? { ...item, ...patch } : item), message);
@@ -131,6 +134,7 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
     <optgroup label="播放器歌词样式">{presets.filter(([key]) => !key.startsWith("folia-")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</optgroup>
     <optgroup label="Folia 原版效果">{presets.filter(([key]) => key.startsWith("folia-")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</optgroup>
     <optgroup label="JIZURA 原版效果">{JIZURA_STYLES.map(style => <option key={style.id} value={`jizura:${style.id}`}>JIZURA · {style.label}</option>)}</optgroup>
+    <optgroup label="PV Tool 原版效果">{PV_STYLES.map(([id, name]) => <option key={id} value={`pv:${id}`}>PV Tool · {name}</option>)}</optgroup>
   </>;
   return <div className="mt-4 min-w-0 border-b border-[var(--line)] pb-4" aria-label="歌词场景设置">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">

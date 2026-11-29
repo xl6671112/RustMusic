@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { build, preview } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+const require = createRequire("C:/Users/xiaolan/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/.package.json");
+const { chromium } = require("playwright");
+const outDir = "outputs/system-fonts/fixture";
+await build({ configFile: false, plugins: [react(), tailwindcss()], build: { outDir, emptyOutDir: true, rollupOptions: { input: "scripts/fixtures/system-fonts.html" } } });
+const server = await preview({ configFile: false, build: { outDir }, preview: { host: "127.0.0.1", port: 1486, strictPort: true } });
+let browser;
+try {
+  browser = await chromium.launch({ headless: true, channel: "msedge" });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(30000);
+  await page.addInitScript(() => {
+    window.__fontCalls = [];
+    window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+      window.__fontCalls.push({ command, args });
+      if (command === "get_system_fonts") return ["Arial", "Microsoft YaHei", "SimSun"];
+      if (command === "import_obs_lyrics_font") return { fontFile: "new.ttf", fontName: "New import" };
+      throw new Error(command);
+    } };
+    window.FontFace = class { async load() { return this; } };
+  });
+  await page.goto("http://127.0.0.1:1486/scripts/fixtures/system-fonts.html", { waitUntil: "domcontentloaded" });
+  const selection = async () => JSON.parse(await page.locator("output").textContent());
+  assert.equal((await selection()).fontFile, "old.ttf", "opening settings preserves the imported font");
+  assert.equal(await page.evaluate(() => window.__fontCalls.length), 0, "collapsed lists do not enumerate fonts");
+  await page.locator("summary").click();
+  const arial = page.getByRole("button", { name: "Arial 歌词预览 Aa 123", exact: true });
+  await arial.waitFor();
+  assert.match(await arial.locator("span").last().evaluate(element => element.style.fontFamily), /Arial/, "the preview uses its own font family");
+  await arial.click();
+  assert.deepEqual(await selection(), { font: '"Arial", sans-serif', fontFile: "", fontName: "" }, "choosing a system family clears the imported file that otherwise wins rendering");
+  await page.getByRole("searchbox").fill("yahei");
+  assert.equal(await arial.count(), 0);
+  await page.getByRole("button", { name: "Microsoft YaHei 歌词预览 Aa 123", exact: true }).waitFor();
+  await page.getByRole("button", { name: "跟随系统默认", exact: true }).click();
+  assert.equal((await selection()).font, "system-ui, sans-serif", "system default follows the OS instead of hardcoding Arial");
+  await page.getByLabel("选择歌词字体文件").setInputFiles({ name: "new.ttf", mimeType: "font/ttf", buffer: Buffer.from([0, 1, 0, 0]) });
+  await page.waitForFunction(() => document.querySelector("output").textContent.includes("new.ttf"));
+  await page.locator("summary").click();
+  await page.locator("summary").click();
+  assert.equal(await page.evaluate(() => window.__fontCalls.filter(call => call.command === "get_system_fonts").length), 1, "reopening reuses the font list");
+  await page.setViewportSize({ width: 320, height: 740 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "font rows fit narrow settings panels");
+  await page.route("http://127.0.0.1:17842/jizura-assets/catalog.json", route => route.fulfill({ contentType: "application/json", path: "jizura-overlay/dist/catalog.json" }));
+  await page.route("http://127.0.0.1:17842/state", route => route.fulfill({ json: { trackKey: "test", positionMs: 0, durationMs: 10000, lyrics: { lines: [] } } }));
+  await page.goto("http://127.0.0.1:1486/scripts/fixtures/system-fonts.html?jizura");
+  await page.getByRole("tab", { name: "字体", exact: true }).click();
+  await page.locator("summary").first().click();
+  await page.getByRole("button", { name: "Microsoft YaHei 歌词预览 Aa 123", exact: true }).click();
+  const jizura = await selection();
+  assert.equal(jizura.project.userFonts.find(font => font.key === jizura.project.fonts.display).family, "Microsoft YaHei", "JIZURA stores the real local family in the selected display slot");
+  await page.locator("summary").nth(2).click();
+  await page.getByRole("button", { name: "跟随系统默认 歌词预览 Aa 123", exact: true }).last().click();
+  const jizuraDefault = await selection();
+  assert.equal(jizuraDefault.project.userFonts.find(font => font.key === jizuraDefault.project.fonts.body).family, "system-ui", "JIZURA auxiliary font can independently follow the OS");
+  assert.equal(jizuraDefault.project.fonts.display, jizura.project.fonts.display, "changing the auxiliary font leaves the display font intact");
+  await page.setViewportSize({ width: 1000, height: 950 });
+  const foliaOrigin = "http://127.0.0.1:17842";
+  await page.route(foliaOrigin + "/system-fonts", route => route.fulfill({ json: ["Arial", "Microsoft YaHei"] }));
+  await page.route(foliaOrigin + "/folia", route => route.fulfill({ contentType: "text/html", body: '<!doctype html><meta charset="utf-8"><div id="root"></div><link rel="stylesheet" href="/folia.css"><script type="module" src="/folia.js"></script>' }));
+  await page.route(foliaOrigin + "/folia.js", route => route.fulfill({ contentType: "text/javascript", path: "folia-overlay/dist/folia.js" }));
+  await page.route(foliaOrigin + "/folia.css", route => route.fulfill({ contentType: "text/css", path: "folia-overlay/dist/folia.css" }));
+  await page.evaluate(origin => {
+    document.body.innerHTML = '<iframe title="Folia fonts" style="width:100%;height:900px;border:0"></iframe>';
+    const frame = document.querySelector("iframe");
+    window.__foliaSettings = { preset: "folia-hanabi", foliaAppearance: { fontFile: "a".repeat(64) + ".ttf", subtitleFontFile: "b".repeat(64) + ".ttf", subtitleFontInheritsLyrics: false } };
+    addEventListener("message", event => {
+      if (event.data?.type === "folia-settings-ready") frame.contentWindow.postMessage({ type: "folia-settings-init", settings: window.__foliaSettings, altMode: "translation" }, origin);
+      if (event.data?.type === "folia-settings-change") Object.assign(window.__foliaSettings, event.data.values);
+    });
+    frame.src = origin + "/folia#settings";
+  }, foliaOrigin);
+  const folia = page.frameLocator('iframe[title="Folia fonts"]');
+  await folia.getByRole("tab", { name: "字体", exact: true }).click();
+  await folia.locator("summary").click();
+  await folia.getByRole("button", { name: "Microsoft YaHei 歌词预览 Aa 123", exact: true }).click();
+  let appearance = await page.evaluate(() => window.__foliaSettings.foliaAppearance);
+  assert.equal(appearance.fontFamily, '"Microsoft YaHei", sans-serif');
+  assert.equal(appearance.fontFile, undefined, "Folia clears its imported face so the chosen system family takes effect");
+  await folia.getByRole("tab", { name: "字幕", exact: true }).click();
+  await folia.locator("summary").click();
+  await folia.getByRole("button", { name: "跟随系统默认 歌词预览 Aa 123", exact: true }).click();
+  appearance = await page.evaluate(() => window.__foliaSettings.foliaAppearance);
+  assert.equal(appearance.subtitleFontFamily, "system-ui, sans-serif");
+  assert.equal(appearance.subtitleFontFile, undefined, "Folia subtitle defaults clear only their own imported face");
+  assert.equal(appearance.fontFamily, '"Microsoft YaHei", sans-serif');
+  console.log("System font selection, preview, defaults, import and caching verified.");
+} finally {
+  await browser?.close();
+  await new Promise(resolve => server.httpServer.close(resolve));
+}

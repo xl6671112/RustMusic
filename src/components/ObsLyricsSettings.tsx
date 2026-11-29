@@ -9,6 +9,8 @@ import { buildLyricHtmlDocument, readLyricHtmlSettings, validateLyricHtml } from
 import LyricHtmlGuide, { lyricHtmlExample } from "./WebLyricsCssEditor";
 import LyricsFontPicker from "./LyricsFontPicker";
 import { JIZURA_STYLES, createJizuraSettings } from "../jizuraSettings";
+import { PV_STYLES } from "../pvSettings";
+import PvSettings from "./PvSettings";
 import { useStore } from "../store";
 import { exportFoliaPackage, importFoliaPackage } from "../foliaPackage";
 import ObsLyricsApiSettings from "./ObsLyricsApiSettings";
@@ -132,7 +134,8 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
   useEffect(()=>{const receive=(event:MessageEvent)=>{if(event.origin!=="http://127.0.0.1:17842"||event.source!==frame.current?.contentWindow||event.data?.type!=="folia-tuning-defaults"||!event.data.defaults||typeof event.data.defaults!=="object")return;setFoliaDefaults(event.data.defaults)};window.addEventListener("message",receive);return()=>window.removeEventListener("message",receive)},[]);
   const foliaSelected=draft.preset.startsWith("folia-");
   const jizuraSelected=draft.preset==="jizura";
-  const isolatedSelected=foliaSelected||jizuraSelected;
+  const pvSelected=draft.preset==="pv-tool";
+  const isolatedSelected=foliaSelected||jizuraSelected||pvSelected;
   const foliaMode=draft.preset.replace(/^folia-/,"");
   const foliaTuning=draft.foliaTunings?.[foliaMode]??foliaDefaults[foliaMode]??{};
   const foliaEnabled=draft.foliaTuningEnabled?.[foliaMode]!==false;
@@ -140,6 +143,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     let sourceName=presets.find(([id])=>id===settings.preset)?.[1]??"自定义 HTML";
     if(settings.officialStyleId)sourceName=pack.styles.find(style=>style.id===settings.officialStyleId)?.name??"官网风格";
     if(settings.preset==="jizura")sourceName=`JIZURA · ${JIZURA_STYLES.find(style=>style.id===settings.jizura?.project?.style)?.label??"歌词"}`;
+    if(settings.preset==="pv-tool")sourceName=`PV Tool · ${PV_STYLES.find(([id])=>id===settings.pv?.template)?.[1]??"蓝色冲击"}`;
     if(settings.localStyleId)sourceName=styleTemplates?.find(style=>style.id===settings.localStyleId)?.name??"歌词";
     const baseName=styleName.trim()||`${[...sourceName].slice(0,77).join("")} 副本`;
     if([...baseName].length>80)throw new Error("风格名称需为 1–80 字");
@@ -213,6 +217,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
   }
   function field<K extends keyof Config>(key:K,value:Config[K]){setDraft(v=>{const next={...v,[key]:value};if((styleFields as readonly string[]).includes(key)){const active=styleKey(v),saved={...(v.styleSettings||{})};saved[active]={...(saved[active]||{}),[key]:value};next.styleSettings=saved}return next});setStatus("有未保存的修改")}
   function applyStyle(settings:Config){setDraft(previous=>({...settings,styleSettings:{...previous.styleSettings,[styleKey(settings)]:Object.fromEntries(styleFields.map(key=>[key,settings[key]]))}}))}
+  function patchPvSettings(settings:Partial<Config>){setDraft(previous=>{const next={...previous,...settings},key=styleKey(next);return {...next,styleSettings:{...previous.styleSettings,[key]:Object.fromEntries(styleFields.map(field=>[field,next[field]]))}}});setStatus("有未保存的修改")}
   function selectStyle(value:string){
     if(value.startsWith("template:")){
       const template=styleTemplates?.find(item=>`template:${item.id}`===value);
@@ -224,7 +229,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       saved[previous]=Object.fromEntries(styleFields.map(key=>[key,v[key]])) as NonNullable<Config["styleSettings"]>[string];
       const style=value.startsWith("official:")?pack.styles.find(x=>`official:${x.id}`===value):undefined;
       const base={...initial,autoUpdateStyles:v.autoUpdateStyles};
-      const target=value.startsWith("jizura:")?{...base,preset:"jizura",jizura:createJizuraSettings(value.slice(7))}:style?{...base,officialStyleId:style.id,officialStyleVersion:pack.version,officialCss:style.css}:value.startsWith("official:")?{...base,officialStyleId:v.officialStyleId,officialStyleVersion:v.officialStyleVersion,officialCss:v.officialCss}:{...base,preset:value,customHtmlEnabled:value==="custom-html"};
+      const target=value.startsWith("pv:")?{...base,preset:"pv-tool",pv:{template:value.slice(3)}}:value.startsWith("jizura:")?{...base,preset:"jizura",jizura:createJizuraSettings(value.slice(7))}:style?{...base,officialStyleId:style.id,officialStyleVersion:pack.version,officialCss:style.css}:value.startsWith("official:")?{...base,officialStyleId:v.officialStyleId,officialStyleVersion:v.officialStyleVersion,officialCss:v.officialCss}:{...base,preset:value,customHtmlEnabled:value==="custom-html"};
       const restore={...Object.fromEntries(styleFields.map(field=>[field,initial[field]])),...defaultStyleValues(style?"official":value)};
       return {...target,...restore,localStyleId:undefined,customHtml:value==="custom-html"&&!target.customHtml.trim()?lyricHtmlExample:target.customHtml,styleSettings:saved};
     });
@@ -254,7 +259,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     finally {setFoliaPackageBusy(false)}
   }
   const lyricsUrl="http://127.0.0.1:17842/lyrics";
-  const previewUrl=`http://127.0.0.1:17842/${foliaSelected?"folia":jizuraSelected?"jizura":"lyrics-preview"}`;
+  const previewUrl=`http://127.0.0.1:17842/${foliaSelected?"folia":jizuraSelected?"jizura":pvSelected?"pv":"lyrics-preview"}`;
   const customHtmlError=validateLyricHtml(draft.customHtml);
   const customFields=draft.customHtmlEnabled&&!customHtmlError?readLyricHtmlSettings(draft.customHtml):[];
   const customPreviewSrc=customHtmlError||!draft.customHtml.trim()?"":buildLyricHtmlDocument(draft.customHtml,draft.customHtmlValues);
@@ -286,11 +291,12 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       <div className="col-span-2 min-w-0 space-y-1.5 sm:col-span-1">
         <label htmlFor="lyrics-style-select" className="block">歌词风格</label>
         <div className="flex min-w-0 gap-2">
-        <select id="lyrics-style-select" aria-label="歌词风格" className={ctl+" block w-0 flex-1"} value={draft.localStyleId&&styleTemplates?.some(template=>template.id===draft.localStyleId)?`template:${draft.localStyleId}`:draft.officialStyleId?`official:${draft.officialStyleId}`:draft.preset==="jizura"?`jizura:${draft.jizura?.project?.style??"noir"}`:draft.customHtmlEnabled?"custom-html":draft.preset} onChange={e=>selectStyle(e.target.value)}>
+        <select id="lyrics-style-select" aria-label="歌词风格" className={ctl+" block w-0 flex-1"} value={draft.localStyleId&&styleTemplates?.some(template=>template.id===draft.localStyleId)?`template:${draft.localStyleId}`:draft.officialStyleId?`official:${draft.officialStyleId}`:pvSelected?`pv:${draft.pv?.template??"blueBold"}`:draft.preset==="jizura"?`jizura:${draft.jizura?.project?.style??"noir"}`:draft.customHtmlEnabled?"custom-html":draft.preset} onChange={e=>selectStyle(e.target.value)}>
           {!!styleTemplates?.length&&<optgroup label="我的歌词风格">{styleTemplates.map(template=><option key={template.id} value={`template:${template.id}`}>{template.name}</option>)}</optgroup>}
           <optgroup label="播放器歌词样式">{presets.filter(([key])=>!key.startsWith("folia-")).map(([k,n])=><option key={k} value={k}>{n}</option>)}</optgroup>
           <optgroup label="Folia 原版效果">{presets.filter(([key])=>key.startsWith("folia-")).map(([k,n])=><option key={k} value={k}>{n}</option>)}</optgroup>
           <optgroup label="JIZURA 原版效果">{JIZURA_STYLES.map(style=><option key={style.id} value={`jizura:${style.id}`}>JIZURA · {style.label}</option>)}</optgroup>
+          <optgroup label="PV Tool 原版效果">{PV_STYLES.map(([id,label])=><option key={id} value={`pv:${id}`}>PV Tool · {label}</option>)}</optgroup>
           <optgroup label="自定义 HTML"><option value="custom-html">自定义 HTML</option></optgroup>
           {draft.officialStyleId&&!pack.styles.some(x=>x.id===draft.officialStyleId)&&<optgroup label="官网歌词样式"><option value={`official:${draft.officialStyleId}`}>已保存的官网风格</option></optgroup>}
           {pack.styles.length>0&&<optgroup label="官网歌词样式">{pack.styles.map(x=><option key={`official:${x.id}`} value={`official:${x.id}`}>{x.name} · 官网</option>)}</optgroup>}
@@ -316,13 +322,13 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       {!isolatedSelected&&<>
       <label className="min-w-0 space-y-1.5">显示方式<select className={ctl+" block w-full"} value={draft.mode} onChange={e=>field("mode",e.target.value)}><option value="current">当前句</option><option value="current-next">当前句＋下一句</option><option value="multi">滚动多行</option></select></label>
       </>}
-      {!jizuraSelected&&<label className="min-w-0 space-y-1.5">歌词副行<select aria-label="网页歌词副行" className={ctl+" block w-full"} value={lyricsAltMode} onChange={e=>setLyricsAltMode(e.target.value==="romanization"?"romanization":"translation")}><option value="translation">翻译歌词</option><option value="romanization">音译歌词</option></select></label>}
+      {!jizuraSelected&&!pvSelected&&<label className="min-w-0 space-y-1.5">歌词副行<select aria-label="网页歌词副行" className={ctl+" block w-full"} value={lyricsAltMode} onChange={e=>setLyricsAltMode(e.target.value==="romanization"?"romanization":"translation")}><option value="translation">翻译歌词</option><option value="romanization">音译歌词</option></select></label>}
       {!isolatedSelected&&<>
       <label className="min-w-0 space-y-1.5">歌词时间轴<select aria-label="歌词时间轴" className={ctl+" block w-full"} value={draft.lyricTimeline} onChange={e=>field("lyricTimeline",e.target.value as Config["lyricTimeline"])}><option value="original">原歌词时间轴</option><option value="split">切分时间轴</option></select></label>
       <label className="col-span-2 min-w-0 space-y-1.5">歌词互动挂件<select aria-label="歌词互动挂件" disabled={draft.htmlTuningEnabled===false} className={ctl+" block w-full"} value={draft.widget} onChange={e=>field("widget",e.target.value)}>{widgets.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
       </>}
     </div>
-    {jizuraSelected?<Suspense fallback={<p role="status" className="mt-4 text-[12px] text-[var(--ink-3)]">正在加载 JIZURA 设置…</p>}><JizuraSettings value={draft.jizura} onChange={value=>field("jizura",value)}/></Suspense>:foliaSelected?<div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--shade)] p-3">
+    {pvSelected?<PvSettings value={draft} disabled={saving} onChange={patchPvSettings}/>:jizuraSelected?<Suspense fallback={<p role="status" className="mt-4 text-[12px] text-[var(--ink-3)]">正在加载 JIZURA 设置…</p>}><JizuraSettings value={draft.jizura} onChange={value=>field("jizura",value)}/></Suspense>:foliaSelected?<div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--shade)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h4 className="text-[12px] font-semibold text-[var(--ink)]">Folia 歌词样式设置</h4><p className="mt-1 text-[10px] text-[var(--ink-3)]">关闭自定义动画时，当前样式使用原版动画参数。</p></div>
         <div className="flex flex-wrap items-center gap-2">
@@ -417,9 +423,9 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     </div>
     </div>}
     </>}
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-5 text-[var(--ink-3)]"><span className="font-semibold text-[var(--ink-2)]">{foliaSelected?"Folia 原版预览":jizuraSelected?"JIZURA 实时歌词预览":"实时预览"}</span><span>跟随当前歌曲 · 当前歌词风格立即预览</span></div>
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-5 text-[var(--ink-3)]"><span className="font-semibold text-[var(--ink-2)]">{pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版预览":jizuraSelected?"JIZURA 实时歌词预览":"实时预览"}</span><span>跟随当前歌曲 · 当前歌词风格立即预览</span></div>
     <div className="mt-2 overflow-hidden rounded-xl border border-[var(--line)]" style={{backgroundColor:"#202127",backgroundImage:"conic-gradient(#2b2c33 25%,transparent 0 50%,#2b2c33 0 75%,transparent 0)",backgroundSize:"20px 20px"}}>
-      <iframe key={foliaSelected?"folia":jizuraSelected?"jizura":"lyrics"} ref={frame} title={foliaSelected?"Folia 原版歌词预览":jizuraSelected?"JIZURA 实时歌词预览":"OBS 歌词预览"} src={previewUrl} onLoad={()=>frame.current?.contentWindow?.postMessage({type:"obs-preview-settings",settings:draft},"http://127.0.0.1:17842")} className="block h-72 w-full border-0" />
+      <iframe key={foliaSelected?"folia":jizuraSelected?"jizura":pvSelected?"pv":"lyrics"} ref={frame} title={pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版歌词预览":jizuraSelected?"JIZURA 实时歌词预览":"OBS 歌词预览"} src={previewUrl} onLoad={()=>frame.current?.contentWindow?.postMessage({type:"obs-preview-settings",settings:draft},"http://127.0.0.1:17842")} className="block h-72 w-full border-0" />
     </div>
     <p className="mt-2 text-[10px] leading-relaxed text-[var(--ink-3)]">透明网格仅用于预览；没有播放歌曲或当前没有歌词时，此处保持空白。</p>
     <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-4">

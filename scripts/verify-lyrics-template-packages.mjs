@@ -59,6 +59,7 @@ try {
     size: 56, rawGlow: "#44aaff", fontFile: fontId, fontName: "Shared Font",
     styleSettings: { classic: { size: 12, fontFile: "" } },
     jizura: { transparent: false, sourceTrackKey: "private-track" },
+    pv: { template: "blueBold", speed: 2 },
   });
   const classicBefore = structuredClone(classic.settings);
   const snapshot = templateSnapshot(classic.settings);
@@ -67,6 +68,7 @@ try {
   assert.equal(snapshot.customHtmlEnabled, true);
   assert.equal(snapshot.htmlTuningEnabled, false, "the original-animation switch survives saving a template");
   assert.equal(snapshot.jizura, undefined, "an ordinary template does not include inactive song-specific JIZURA settings");
+  assert.equal(snapshot.pv, undefined, "ordinary templates must not retain an inactive PV style");
   snapshot.customHtmlValues.speed = 8;
   assert.deepEqual(classic.settings, classicBefore, "saved snapshots are independent and cannot mutate the current editor");
 
@@ -95,8 +97,12 @@ try {
     },
   });
 
+  const pv = make("PV 配色和动画", {
+    preset: "pv-tool", pv: { template: "blueBold", background: false, speed: 1.7, palette: { primary: "#33ffaa" } },
+    font: "system-ui, sans-serif", fontFile: fontId, fontName: "Shared Font",
+  });
   let foliaPackage;
-  for (const template of [classic, folia, jizura]) {
+  for (const template of [classic, folia, jizura, pv]) {
     const original = structuredClone(template.settings);
     const before = validationCalls;
     const blob = await exportLyricsTemplate(template);
@@ -120,6 +126,10 @@ try {
       for (const key of ["foliaAppearance", "foliaTunings", "foliaTuningEnabled", "foliaAssets"]) {
         assert.deepEqual(imported.settings[key], folia.settings[key], `${key} must survive sharing Folia colors, effects and animation switches`);
       }
+    } else if (template === pv) {
+      assert.deepEqual(imported.settings.pv, pv.settings.pv, "PV template selection, partial colors, animation and transparency must survive a share/import round trip");
+      assert.equal(imported.settings.fontFile, fontId, "PV imported fonts travel with the shared template");
+      assert.equal(imported.settings.font, "system-ui, sans-serif", "the recipient keeps the system font fallback");
     } else {
       for (const key of ["fx", "enabled", "colors", "fonts", "userFonts"]) {
         assert.deepEqual(imported.settings.jizura.project[key], jizura.settings.jizura.project[key], `JIZURA global ${key} must survive sharing`);
@@ -166,7 +176,7 @@ try {
   assert.equal(profileAssets.size, 2, "a shared link imports all required assets into a clean recipient profile");
   assert.equal(settingsWrites, 0, "template preview/import never silently changes active OBS settings");
   assert.equal(templateWrites, 0, "package validation never writes the local template collection by itself");
-  console.log("PASS: independent snapshots, HTML, Folia colors/animation/font/images, JIZURA global combinations/fonts, private song exclusion, clean-profile imports, corrupt/missing assets, native rejection and exact-origin links.");
+  console.log("PASS: independent snapshots, HTML, Folia colors/animation/font/images, JIZURA global combinations/fonts, PV template/colors/animation/font, private song exclusion, clean-profile imports, corrupt/missing assets, native rejection and exact-origin links.");
 } finally {
   globalThis.fetch = originalFetch;
   globalThis.window = originalWindow;

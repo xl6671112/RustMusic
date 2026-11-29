@@ -12,6 +12,7 @@ const MAX_BODY: usize = 8 * 1024 * 1024;
 static SERVER_ERROR: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 const DEFAULT_SETTINGS: &str = include_str!("../../docs/obs-lyrics-api-defaults.json");
 const FOLIA_CATALOG: &str = include_str!("../../docs/obs-lyrics-api-folia.json");
+const PV_CATALOG: &str = include_str!("../../pv-overlay/dist/catalog.json");
 const STYLE_FIELDS: &[&str] = &["htmlTuningEnabled","size","width","color","weight","align","font","fontFile","fontName","stroke","strokeWidth","shadow","lineHeight","letterSpacing","translationSize","rows","offsetY","rawEffectsEnabled","rawShadow","rawAccent","rawGlow","rawStroke","rawStrokeWidth"];
 
 #[derive(Serialize)]
@@ -142,8 +143,12 @@ fn merge(value: &mut Value, patch: Value) {
 }
 fn update_style_values(settings: &mut Value) {
     let active = settings.get("localStyleId").and_then(Value::as_str).filter(|id| !id.is_empty()).map(|id| format!("local:{id}"))
+        .or_else(|| (settings["preset"] == "pv-tool").then(|| format!("pv:{}", settings["pv"]["template"].as_str().unwrap_or("blueBold"))))
         .or_else(|| settings.get("officialStyleId").and_then(Value::as_str).filter(|id| !id.is_empty()).map(|id| format!("official:{id}")))
-        .unwrap_or_else(|| match settings["preset"].as_str().unwrap_or("classic") { "particle-dissolve" => "classic", preset => preset }.to_string());
+        .unwrap_or_else(|| match settings["preset"].as_str().unwrap_or("classic") {
+            "particle-dissolve" => "classic".to_string(),
+            preset => preset.to_string(),
+        });
     let values = STYLE_FIELDS.iter().filter_map(|field| settings.get(*field).cloned().map(|value| (field.to_string(), value))).collect::<serde_json::Map<_,_>>();
     if !settings["styleSettings"].is_object() { settings["styleSettings"] = json!({}); }
     settings["styleSettings"][active] = Value::Object(values);
@@ -166,7 +171,7 @@ fn apply_template(settings: Value, current: &Value, id: &str) -> Result<Value, A
 }
 fn patch_settings(mut current: Value, patch: Value) -> Result<Value, ApiError> {
     let changes = patch.as_object().ok_or((400, "设置修改必须是 JSON 对象".into()))?;
-    const FIELDS: &str = "preset mode lyricTimeline motion widget css customHtml customHtmlEnabled customHtmlValues size width color weight align font fontFile fontName stroke strokeWidth shadow lineHeight letterSpacing translationSize rows offsetY particleDissolve particleSize particleColor particleColorIntensity particleGlow particleGlowStrength particleHdr particleCount particleLifetime particleSpeed particleFragmentation particleEdgeHighlight lyricGlowStrength rawEffectsEnabled rawShadow rawAccent rawGlow rawStroke rawStrokeWidth bounceTrailType bounceTrailDuration bounceTrailLength htmlTuningEnabled jizura officialCss officialStyleId officialStyleVersion autoUpdateStyles foliaTunings foliaTuningEnabled foliaAppearance foliaAssets";
+    const FIELDS: &str = "preset mode lyricTimeline motion widget css customHtml customHtmlEnabled customHtmlValues size width color weight align font fontFile fontName stroke strokeWidth shadow lineHeight letterSpacing translationSize rows offsetY particleDissolve particleSize particleColor particleColorIntensity particleGlow particleGlowStrength particleHdr particleCount particleLifetime particleSpeed particleFragmentation particleEdgeHighlight lyricGlowStrength rawEffectsEnabled rawShadow rawAccent rawGlow rawStroke rawStrokeWidth bounceTrailType bounceTrailDuration bounceTrailLength htmlTuningEnabled jizura pv officialCss officialStyleId officialStyleVersion autoUpdateStyles foliaTunings foliaTuningEnabled foliaAppearance foliaAssets";
     for key in changes.keys() {
         if !FIELDS.split_whitespace().any(|field| field == key) { return Err((400, format!("不支持修改字段：{key}"))); }
     }
@@ -195,6 +200,7 @@ fn dispatch(app: &AppHandle, request: Request) -> Result<(&'static str, String),
         },
         ("GET", "/catalog/jizura") => serde_json::from_str(include_str!("../../jizura-overlay/dist/catalog.json")).map_err(|e| (500, e.to_string()))?,
         ("GET", "/catalog/folia") => serde_json::from_str(FOLIA_CATALOG).map_err(|e| (500, e.to_string()))?,
+        ("GET", "/catalog/pv") => serde_json::from_str(PV_CATALOG).map_err(|e| (500, e.to_string()))?,
         ("GET", "/templates") => saved_json(&state, "obs_lyrics_templates", "[]")?,
         ("POST", "/templates") => {
             let input = body()?;
@@ -250,7 +256,17 @@ fn settings_schema() -> Value {
     let fields = schema["properties"].as_object_mut().unwrap();
     let enumeration = |choices: &str| json!({"type":"string","enum":choices.split_whitespace().collect::<Vec<_>>()});
     let color = json!({"type":"string","pattern":"^#[a-fA-F0-9]{6}$"});
-    fields.insert("preset".into(), enumeration("classic karaoke neon minimal stage nowplaying nowplaying-liquid nowplaying-skeuo nowplaying-fly aurora hologram ripple danmaku jizura folia-cadenza folia-cappella folia-claddagh folia-classic folia-diorama folia-fume folia-hanabi folia-lumiere folia-machi folia-metaphor folia-monet folia-nebbia folia-partita folia-pendolo folia-prompt folia-sonnet folia-still folia-tempera folia-tilt"));
+    fields.insert("preset".into(), enumeration("classic karaoke neon minimal stage nowplaying nowplaying-liquid nowplaying-skeuo nowplaying-fly aurora hologram ripple danmaku jizura pv-tool folia-cadenza folia-cappella folia-claddagh folia-classic folia-diorama folia-fume folia-hanabi folia-lumiere folia-machi folia-metaphor folia-monet folia-nebbia folia-partita folia-pendolo folia-prompt folia-sonnet folia-still folia-tempera folia-tilt"));
+    let pv_catalog: Value = serde_json::from_str(PV_CATALOG).unwrap();
+    let pv_color = json!({"type":"string","pattern":"^#([a-fA-F0-9]{6}|[a-fA-F0-9]{8})$"});
+    let palette = ["background","primary","secondary","accent","text"].into_iter()
+        .map(|key| (key.to_string(), pv_color.clone())).collect::<serde_json::Map<_,_>>();
+    fields.insert("pv".into(),json!({"type":"object","additionalProperties":false,"properties":{
+        "template":{"type":"string","enum":pv_catalog.as_array().unwrap().iter().map(|item|item["id"].clone()).collect::<Vec<_>>()},
+        "palette":{"type":"object","properties":palette,"additionalProperties":false},
+        "speed":{"type":"number","minimum":0.1,"maximum":4},
+        "background":{"type":"boolean"},"font":{"type":"string","maxLength":120}
+    }}));
     for (field, choices) in [("mode","current current-next multi"),("lyricTimeline","original split"),("align","left center right"),("widget","preset none stars notes bars bounce"),("bounceTrailType","none single double particles")] { fields.insert(field.into(),enumeration(choices)); }
     for (field,min,max) in [("size",12.0,120.0),("width",240.0,3000.0),("strokeWidth",0.0,8.0),("lineHeight",1.0,3.0),("letterSpacing",-2.0,20.0),("translationSize",10.0,80.0),("rows",1.0,8.0),("offsetY",-500.0,500.0),("particleSize",0.2,20.0),("particleCount",1.0,100.0),("particleLifetime",200.0,3000.0),("particleSpeed",0.5,2.5),("particleGlowStrength",0.0,100.0),("particleColorIntensity",0.0,10.0),("particleFragmentation",0.0,100.0),("lyricGlowStrength",0.0,10.0),("bounceTrailDuration",100.0,3000.0),("bounceTrailLength",0.0,500.0)] {
         fields.insert(field.into(),json!({"type":if matches!(field,"size"|"width") {"integer"} else {"number"},"minimum":min,"maximum":max}));
@@ -328,6 +344,7 @@ fn openapi() -> Value {
         "/settings":{"get":operation("读取当前 OBS 歌词设置"),"patch":patch},
         "/catalog/jizura":{"get":operation("读取 JIZURA 默认配置、配色、字体和全部效果组合目录")},
         "/catalog/folia":{"get":operation("读取 Folia 19 种模式的真实默认动画参数、开关、选项与范围")},
+        "/catalog/pv":{"get":operation("读取 PV 原版模板及默认配色目录")},
         "/templates":{"get":operation("读取已保存模板"),"post":create},
         "/templates/{id}/apply":{"post":apply},"/templates/{id}":{"delete":delete}
     }})
@@ -380,6 +397,15 @@ mod tests {
         let changed = patch_settings(initial, json!({"color":"#11ff22"})).unwrap();
         assert_eq!(changed["styleSettings"]["local:saved-style"]["color"], "#11ff22", "reopening the editor must retain AI changes to the selected saved style");
         assert_eq!(changed["styleSettings"]["official:official-style"]["color"], "#123456", "editing a saved copy must preserve its original style cache");
+    }
+    #[test]
+    fn pv_edits_keep_template_identity_and_validate_animation_speed() {
+        let mut initial: Value = serde_json::from_str(DEFAULT_SETTINGS).unwrap();
+        initial["officialStyleId"] = json!("previous-official-style");
+        let changed = patch_settings(initial, json!({"preset":"pv-tool","pv":{"template":"blueBold","speed":1.5},"font":"system-ui, sans-serif"})).unwrap();
+        assert_eq!(changed["styleSettings"]["pv:blueBold"]["font"], "system-ui, sans-serif", "the editor must not replace the AI font with a stale template cache");
+        assert!(patch_settings(changed, json!({"pv":{"speed":0}})).is_err(), "invalid animation speed must never be saved");
+        assert_eq!(settings_schema()["properties"]["pv"]["properties"]["template"]["enum"].as_array().unwrap().len(), 18, "the API must expose all vendored templates");
     }
     #[test]
     fn new_template_discards_source_identity_and_stale_style_caches() {

@@ -628,7 +628,7 @@ export default function SettingsView() {
             </label>
             <div className="mt-4 max-w-2xl">
               <LyricsFontPicker
-                value={{ fontFile: dlyricsStyle.fontFile, fontName: dlyricsStyle.fontName }}
+                value={{ font: dlyricsStyle.font, fontFile: dlyricsStyle.fontFile, fontName: dlyricsStyle.fontName }}
                 onChange={(font) =>
                   setDlyricsStyle({
                     ...dlyricsStyle,

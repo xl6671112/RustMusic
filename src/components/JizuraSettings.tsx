@@ -3,6 +3,8 @@ import { Lock, RotateCcw, Search, Shuffle, Unlock, Upload } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import J from "../../jizura-overlay/dist/native-engine.mjs";
 import { initialJizuraSettings, type JizuraSettings as Settings } from "../jizuraSettings";
+import SystemFontList, { systemDefault } from "./SystemFontList";
+import { readSystemFonts } from "../systemFonts";
 
 type Item={id:string;label:string;desc?:string;set?:string;extra?:boolean;wa?:boolean;special?:boolean};
 type Group={id:string;label:string;items:Item[]};
@@ -82,7 +84,7 @@ export default function JizuraSettings({value,onChange}:{value?:Settings;onChang
       const source={...project,overrides:settings.lineEffectsTrackKey===state.trackKey?project.overrides:{}};
       const signature=JSON.stringify(project.userFonts||[]);
       if(signature!==registeredFonts.current){
-        for(const font of project.userFonts||[])J.addUserFont(font.key,font.label,font.family,font.weight,"custom");
+        for(const font of project.userFonts||[]){J.addUserFont(font.key,font.label,font.family,font.weight,"custom");if(font.family==="system-ui")J.FONTS[font.key].family="system-ui";}
         registeredFonts.current=signature;
       }
       const native=J.RustMusic.projectForState(source,state);
@@ -164,11 +166,11 @@ export default function JizuraSettings({value,onChange}:{value?:Settings;onChang
     }catch(reason){setError("字体导入失败："+String(reason))}
     finally{setFontBusy(false);if(fontInput.current)fontInput.current.value=""}
   };
-  const addLocalFont=()=>{
-    const family=localFont.trim();if(!family)return;
+  const addLocalFont=(selection=localFont.trim(),slot="display")=>{
+    const family=selection===systemDefault?"system-ui":selection;if(!family)return;
     const key="user_local_"+Array.from(new TextEncoder().encode(family)).map(byte=>byte.toString(16)).join("").slice(0,60);
-    const entry={key,label:family,family,weight:/bold|太|black|heavy|w[6-9]|[6-9]00/i.test(family)?700:400};
-    update({fonts:{...project.fonts,display:key},userFonts:[...(project.userFonts||[]).filter(item=>item.key!==key),entry]});
+    const entry={key,label:family==="system-ui"?"跟随系统默认":family,family,weight:/bold|太|black|heavy|w[6-9]|[6-9]00/i.test(family)?700:400};
+    update({fonts:{...project.fonts,[slot]:key},userFonts:[...(project.userFonts||[]).filter(item=>item.key!==key),entry]});
     setLocalFont("");
   };
   const swatch=catalog.styles.find(item=>item.id===project.style)?.schemes?.[0]||{};
@@ -193,7 +195,7 @@ export default function JizuraSettings({value,onChange}:{value?:Settings;onChang
         {!visible.length&&<p className="text-[12px] text-[var(--ink-2)]">没有匹配的效果</p>}
       </div>}
       {tab==="colors"&&<div className="space-y-4"><div className="flex flex-wrap gap-5"><Toggle label="自定义背景与文字色" value={!!project.colors.enabled} onChange={next=>update({colors:{...project.colors,enabled:next}})}/><Toggle label="自定义强调与错位色" value={!!project.colors.accentOn} onChange={next=>update({colors:{...project.colors,accentOn:next}})}/><button type="button" className={tool} onClick={()=>update({colors:{...project.colors,...J.randomPalette(String(project.colors.bg||swatch.bg||"#000000")),accentOn:true}})}><Shuffle size={14}/>随机配色</button></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[["bg","背景"],["fg","文字"],["sub","辅助文字"],["accent","强调色"],["ghostA","错位色 A"],["ghostB","错位色 B"]].map(([key,label])=><Field key={key} label={label}><input type="color" aria-label={"JIZURA "+label} className={control+" !p-1"} value={String(project.colors[key]||swatch[key]||"#ffffff")} onChange={event=>update({colors:{...project.colors,[key]:event.currentTarget.value,[["bg","fg","sub"].includes(key)?"enabled":"accentOn"]:true}})}/></Field>)}</div>{select("背景模式","keyBg",[["off","原版背景"],["green","绿幕"],["black","黑幕"]])}</div>}
-      {tab==="fonts"&&<div className="space-y-4"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{[["display","主歌词字体"],["serif","衬线字体"],["body","辅助字体"],["mono","等宽字体"]].map(([key,label])=><Field key={key} label={label}><select className={control} aria-label={label} value={project.fonts[key]||""} onChange={event=>update({fonts:{...project.fonts,[key]:event.currentTarget.value}})}><option value="">跟随风格</option>{[...catalog.fonts,...(project.userFonts||[]).map(font=>({id:font.key,label:font.label}))].map(font=><option key={font.id} value={font.id}>{font.label}</option>)}</select></Field>)}</div>{select("歌词语言","lang",[["auto","自动"],["zh-Hans","简体中文"],["zh-Hant","繁体中文"],["ja","日语"],["ko","韩语"]])}<div className="flex flex-wrap gap-2"><input type="text" className={control+" !w-auto min-w-32 flex-1"} aria-label="本机字体名称" placeholder="本机字体名称" value={localFont} onChange={event=>setLocalFont(event.currentTarget.value)}/><button type="button" className={tool} disabled={!localFont.trim()} onClick={addLocalFont}>添加字体</button><button type="button" className={tool} disabled={fontBusy} onClick={()=>fontInput.current?.click()}><Upload size={14}/>{fontBusy?"正在导入…":"导入字体"}</button><input ref={fontInput} type="file" accept=".ttf,.otf,.woff,.woff2" aria-label="导入 JIZURA 字体文件" className="hidden" onChange={event=>{const file=event.currentTarget.files?.[0];if(file)void importFont(file)}}/></div></div>}
+      {tab==="fonts"&&<div className="space-y-4"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{[["display","主歌词字体"],["serif","衬线字体"],["body","辅助字体"],["mono","等宽字体"]].map(([key,label])=><Field key={key} label={label}><select className={control} aria-label={label} value={project.fonts[key]||""} onChange={event=>update({fonts:{...project.fonts,[key]:event.currentTarget.value}})}><option value="">跟随风格</option>{[...catalog.fonts,...(project.userFonts||[]).map(font=>({id:font.key,label:font.label}))].map(font=><option key={font.id} value={font.id}>{font.label}</option>)}</select><SystemFontList value={(project.userFonts||[]).find(font=>font.key===project.fonts[key])?.family} loadFonts={readSystemFonts} onChange={family=>addLocalFont(family,key)}/></Field>)}</div>{select("歌词语言","lang",[["auto","自动"],["zh-Hans","简体中文"],["zh-Hant","繁体中文"],["ja","日语"],["ko","韩语"]])}<div className="flex flex-wrap gap-2"><input type="text" className={control+" !w-auto min-w-32 flex-1"} aria-label="本机字体名称" placeholder="本机字体名称" value={localFont} onChange={event=>setLocalFont(event.currentTarget.value)}/><button type="button" className={tool} disabled={!localFont.trim()} onClick={()=>addLocalFont()}>添加字体</button><button type="button" className={tool} disabled={fontBusy} onClick={()=>fontInput.current?.click()}><Upload size={14}/>{fontBusy?"正在导入…":"导入字体"}</button><input ref={fontInput} type="file" accept=".ttf,.otf,.woff,.woff2" aria-label="导入 JIZURA 字体文件" className="hidden" onChange={event=>{const file=event.currentTarget.files?.[0];if(file)void importFont(file)}}/></div></div>}
       {tab==="global"&&<div className="space-y-4"><div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{select("画面比例","aspect",["16:9","9:16","4:3","3:4","1:1","4:5","21:9"])}{select("分辨率","res",[["720","720p"],["1080","1080p"],["1440","1440p"],["2160","4K"]],true)}{select("帧率","fps",["24","30","60"],true)}<Field label="随机种子"><div className="flex gap-2"><input className={control} type="number" step={1} aria-label="JIZURA 随机种子" value={project.seed} onChange={event=>update({seed:Number(event.currentTarget.value)})}/><button type="button" className={tool+" w-9 !px-0"} title="生成新随机种子" aria-label="生成新随机种子" onClick={()=>update({seed:Math.floor(Math.random()*1e9)})}><Shuffle size={14}/></button></div></Field>{select("随机主题","themeId",[["","不指定主题"],...catalog.themes.map(item=>[item.id,item.label] as [string,string])])}{select("中央留白方向","centerDir",[["tb","上下"],["lr","左右"]])}</div><div className="flex flex-wrap gap-5">{[["unify","统一构图"],["typeset","文字排版"],["centerFree","中央留白"]].map(([key,label])=><Toggle key={key} label={label} value={!!project[key]} onChange={next=>update({[key]:next})}/>)}</div><div className="flex flex-wrap gap-2"><button type="button" className={tool} onClick={randomize}><Shuffle size={14}/>随机组合</button><button type="button" className={tool} onClick={()=>update({fx:{...catalog.defaults.fx},enabled:{...catalog.defaults.enabled},locks:{tech:{},params:{}},overrides:{}},{lineEffectsTrackKey:undefined})}><RotateCcw size={14}/>重置动画与组合</button></div></div>}
       {tab==="lines"&&<div className="space-y-4">{lines.length?<>
         <p className="text-[12px] text-[var(--ink)]">{state?.title}{state?.artist?" · "+state.artist:""}</p>

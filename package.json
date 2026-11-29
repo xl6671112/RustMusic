@@ -1,15 +1,16 @@
 {
   "name": "rustmusic",
   "private": true,
-  "version": "1.1.10",
+  "version": "1.2.1",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "predev": "npm run build:jizura",
+    "predev": "npm run build:jizura && npm run build:pv-overlay",
     "dev": "vite",
-    "build": "node scripts/apply-folia-patches.mjs && node docs/generate-lyrics-api-catalog.mjs && npm run build:jizura && tsc --noEmit && vite build && npm run build:folia-overlay",
+    "build": "node scripts/apply-folia-patches.mjs && node docs/generate-lyrics-api-catalog.mjs && npm run build:jizura && npm run build:pv-overlay && tsc --noEmit && vite build && npm run build:folia-overlay",
     "build:jizura": "node scripts/build-jizura.mjs",
     "build:folia-overlay": "vite build --config folia-overlay/vite.config.ts",
+    "build:pv-overlay": "vite build --config pv-overlay/vite.config.ts",
     "preview": "vite preview",
     "tauri": "tauri"
   },

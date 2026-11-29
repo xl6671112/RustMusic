@@ -21,6 +21,8 @@ const MAX_FONT_BYTES: usize = 20 * 1024 * 1024;
 const FOLIA_WORKERS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/folia-workers.rs"));
 const JIZURA_ASSETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/jizura-assets.rs"));
 const JIZURA_PAGE: &str = include_str!("../../jizura-overlay/dist/lyrics.html");
+const PV_ASSETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/pv-assets.rs"));
+const PV_PAGE: &str = include_str!("../../pv-overlay/dist/lyrics.html");
 #[cfg(feature = "acceptance-tests")]
 pub static ACCEPTANCE_DROP_STATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 #[cfg(feature = "acceptance-tests")]
@@ -52,6 +54,8 @@ fn lyrics_page_for_settings(settings: &Value) -> &'static str {
         FOLIA_PAGE
     } else if settings.get("preset").and_then(Value::as_str) == Some("jizura") {
         JIZURA_PAGE
+    } else if settings.get("preset").and_then(Value::as_str) == Some("pv-tool") {
+        PV_PAGE
     } else {
         regular_lyrics_page()
     }
@@ -106,6 +110,47 @@ pub async fn import_obs_lyrics_font(state: State<'_, AppState>, name: String, da
     let directory = state.app_data.join("lyrics-fonts");
     tauri::async_runtime::spawn_blocking(move || store_font(&directory, &name, &data))
         .await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn get_system_fonts() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(system_font_families).await.map_err(|error| error.to_string())?
+}
+
+#[cfg(windows)]
+fn system_font_families() -> Result<Vec<String>, String> {
+    use windows::Win32::Graphics::DirectWrite::{DWriteCreateFactory, IDWriteFactory, DWRITE_FACTORY_TYPE_SHARED};
+    use windows::core::w;
+    let read = || -> windows::core::Result<Vec<String>> {
+        unsafe {
+            let factory: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
+            let mut collection = None;
+            factory.GetSystemFontCollection(&mut collection, true)?;
+            let collection = collection.ok_or_else(windows::core::Error::from_win32)?;
+            let mut fonts = Vec::new();
+            for index in 0..collection.GetFontFamilyCount() {
+                let names = collection.GetFontFamily(index)?.GetFamilyNames()?;
+                let mut name_index = 0;
+                let mut exists = windows::core::BOOL(0);
+                names.FindLocaleName(w!("zh-cn"), &mut name_index, &mut exists)?;
+                if !exists.as_bool() { names.FindLocaleName(w!("en-us"), &mut name_index, &mut exists)?; }
+                if !exists.as_bool() { name_index = 0; }
+                let mut name = vec![0u16; names.GetStringLength(name_index)? as usize + 1];
+                names.GetString(name_index, &mut name)?;
+                let name = String::from_utf16_lossy(&name[..name.len() - 1]);
+                if !name.is_empty() { fonts.push(name); }
+            }
+            fonts.sort_by_key(|font| font.to_lowercase());
+            fonts.dedup();
+            Ok(fonts)
+        }
+    };
+    read().map_err(|error| format!("读取系统字体失败：{error}"))
+}
+
+#[cfg(not(windows))]
+fn system_font_families() -> Result<Vec<String>, String> {
+    Err("当前平台暂不支持读取系统字体清单".into())
 }
 
 #[tauri::command]
@@ -248,9 +293,32 @@ fn validate_settings(v: &Value) -> Result<(), String> {
     if o.get("officialCss").is_some_and(|v| v.as_str().map_or(true, |s| s.len()>6000 || ["url","@import","expression","image-set","\\","<",">"].iter().any(|x| s.to_lowercase().contains(x)))) { return Err("官网歌词风格无效".into()); }
     if !matches!(
         o.get("preset").and_then(Value::as_str),
-        Some("jizura" | "classic" | "karaoke" | "neon" | "minimal" | "stage" | "nowplaying" | "nowplaying-liquid" | "nowplaying-skeuo" | "nowplaying-fly" | "aurora" | "hologram" | "ripple" | "danmaku" | "particle-dissolve" | "folia-cadenza" | "folia-cappella" | "folia-claddagh" | "folia-classic" | "folia-diorama" | "folia-fume" | "folia-hanabi" | "folia-lumiere" | "folia-machi" | "folia-metaphor" | "folia-monet" | "folia-nebbia" | "folia-partita" | "folia-pendolo" | "folia-prompt" | "folia-sonnet" | "folia-still" | "folia-tempera" | "folia-tilt")
+Some("pv-tool" | "jizura" | "classic" | "karaoke" | "neon" | "minimal" | "stage" | "nowplaying" | "nowplaying-liquid" | "nowplaying-skeuo" | "nowplaying-fly" | "aurora" | "hologram" | "ripple" | "danmaku" | "particle-dissolve" | "folia-cadenza" | "folia-cappella" | "folia-claddagh" | "folia-classic" | "folia-diorama" | "folia-fume" | "folia-hanabi" | "folia-lumiere" | "folia-machi" | "folia-metaphor" | "folia-monet" | "folia-nebbia" | "folia-partita" | "folia-pendolo" | "folia-prompt" | "folia-sonnet" | "folia-still" | "folia-tempera" | "folia-tilt")
     ) {
         return Err("Invalid lyrics preset".into());
+    }
+    if let Some(pv) = o.get("pv") {
+        let settings = pv.as_object().ok_or("Invalid PV settings")?;
+        if !settings.get("template").and_then(Value::as_str).is_some_and(|id| matches!(id,
+            "blueBold" | "kineticSplit" | "bluePlane" | "cyberGrunge" | "geometric" | "rainCity"
+            | "cyberpunkHud" | "emotionCinema" | "hystericNight" | "spiderWeb" | "staggeredText" | "calmVillain"
+            | "girlyClouds" | "sweetPink" | "flyMeToTheMoon" | "kawaiPixel" | "crimeScene" | "springAfterglow"))
+            || settings.get("speed").is_some_and(|value| !value.as_f64().is_some_and(|speed| (0.1..=4.0).contains(&speed)))
+            || settings.get("background").is_some_and(|value| !value.is_boolean())
+            || settings.get("font").is_some_and(|value| !value.as_str().is_some_and(|font| font.len() <= 120))
+        {
+            return Err("Invalid PV template or animation settings".into());
+        }
+        if let Some(palette) = settings.get("palette") {
+            let palette = palette.as_object().ok_or("Invalid PV palette")?;
+            if palette.iter().any(|(key, value)| {
+                !matches!(key.as_str(), "background" | "primary" | "secondary" | "accent" | "text") || !value.as_str().is_some_and(|color| {
+                    matches!(color.len(), 7 | 9) && color.starts_with('#') && color[1..].bytes().all(|c| c.is_ascii_hexdigit())
+                })
+            }) {
+                return Err("Invalid PV palette colors".into());
+            }
+        }
     }
     if let Some(jizura) = o.get("jizura") {
         let settings = jizura.as_object().ok_or("Invalid JIZURA settings")?;
@@ -499,6 +567,14 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
         );
         return;
     }
+    if path == "/system-fonts" {
+        let (status, body) = match system_font_families() {
+            Ok(fonts) => ("200 OK", serde_json::to_string(&fonts).unwrap_or_else(|_| "[]".into())),
+            Err(error) => ("500 Internal Server Error", error),
+        };
+        let _ = write!(stream, "HTTP/1.1 {status}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}", body.len());
+        return;
+    }
     if let Some(id) = path.strip_prefix("/fonts/") {
         serve_asset(&mut stream, read_font(font_directory, id));
         return;
@@ -525,6 +601,23 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
         let asset = FOLIA_WORKERS.iter().find(|(worker, _)| *worker == name)
             .map(|(_, bytes)| ("text/javascript; charset=utf-8", bytes.to_vec()));
         serve_asset(&mut stream, asset);
+        return;
+    }
+    if let Some(name) = path.strip_prefix("/pv-assets/").or_else(|| matches!(path, "/pv.js" | "/pv.css").then(|| &path[1..])) {
+        let asset = PV_ASSETS.iter().find(|(asset, _)| *asset == name).map(|(_, bytes)| {
+            let mime = if name.ends_with(".js") { "text/javascript; charset=utf-8" }
+                else if name.ends_with(".css") { "text/css; charset=utf-8" }
+                else if name.ends_with(".json") { "application/json" }
+                else if name.ends_with(".wasm") { "application/wasm" }
+                else { "application/octet-stream" };
+            (mime, bytes.to_vec())
+        });
+        if let Some((mime, bytes)) = asset {
+            let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", bytes.len());
+            let _ = stream.write_all(&bytes);
+        } else {
+            let _ = write!(stream, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        }
         return;
     }
     if let Some(name) = path.strip_prefix("/jizura-assets/") {
@@ -570,6 +663,7 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
             FOLIA_PAGE.into(),
         ),
         "/jizura" | "/jizura/" => ("text/html; charset=utf-8", JIZURA_PAGE.into()),
+        "/pv" | "/pv/" => ("text/html; charset=utf-8", PV_PAGE.into()),
         "/folia.js" => (
             "text/javascript; charset=utf-8",
             include_str!("../../folia-overlay/dist/folia.js").to_string(),
@@ -631,7 +725,7 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
         }
         _ => ("text/plain", "Not found".into()),
     };
-    let status = if matches!(path, "/lyrics" | "/lyrics/" | "/lyrics-preview" | "/state" | "/custom-lyrics" | "/folia" | "/folia/" | "/folia.js" | "/folia.css" | "/jizura" | "/jizura/") {
+    let status = if matches!(path, "/lyrics" | "/lyrics/" | "/lyrics-preview" | "/state" | "/custom-lyrics" | "/folia" | "/folia/" | "/folia.js" | "/folia.css" | "/jizura" | "/jizura/" | "/pv" | "/pv/") {
         "200 OK"
     } else {
         "404 Not Found"
@@ -647,6 +741,22 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn system_fonts_reads_valid_sorted_unique_installed_families() {
+        let fonts = system_font_families().expect("installed fonts must be readable through DirectWrite");
+        assert!(!fonts.is_empty(), "the font picker must offer the machine's installed font families");
+        for family in &fonts {
+            assert!(!family.trim().is_empty(), "blank font names cannot be selected");
+            assert!(!family.chars().any(|character| character.is_control() || character == '\u{fffd}'),
+                "font names must survive UTF-16 conversion without invalid characters: {family:?}");
+        }
+        assert!(fonts.windows(2).all(|pair| pair[0].to_lowercase() <= pair[1].to_lowercase()),
+            "installed fonts must remain sorted for browsing");
+        let unique: std::collections::HashSet<_> = fonts.iter().collect();
+        assert_eq!(fonts.len(), unique.len(), "the font picker must not show duplicate families");
+    }
 
     #[test]
     fn named_templates_validate_every_snapshot_without_changing_active_settings() {
@@ -705,6 +815,28 @@ mod tests {
         assert_ne!(jizura, lyrics_page_for_settings(&test_settings("folia-hanabi")));
         assert_ne!(jizura, regular_lyrics_page());
         assert!(!jizura.contains("/folia.js"));
+    }
+
+    #[test]
+    fn pv_templates_use_their_own_renderer_and_reject_broken_shared_parameters() {
+        let catalog: Value = serde_json::from_slice(PV_ASSETS.iter().find(|(name, _)| *name == "catalog.json").unwrap().1).unwrap();
+        for template in catalog.as_array().unwrap() {
+            let mut settings = test_settings("pv-tool");
+            settings["pv"] = json!({"template":template["id"],"speed":1.5,"background":false,"palette":{"text":"#ffcc44"}});
+            assert!(validate_settings(&settings).is_ok(), "every shipped PV template must remain usable by saved styles and scene canvases: {template}");
+            assert_eq!(lyrics_page_for_settings(&settings), PV_PAGE);
+            assert!(!uses_audio_visualizer(&settings), "PV uses the shared lyric timeline without starting unused spectrum processing");
+            assert_ne!(PV_PAGE, regular_lyrics_page());
+            settings["pv"]["template"] = json!("unknown");
+            assert!(validate_settings(&settings).is_err(), "shared styles cannot select a missing template");
+        }
+        let mut settings = test_settings("pv-tool");
+        settings["pv"] = json!({"template":"blueBold","palette":{"text":"url(https://example.com)"}});
+        assert!(validate_settings(&settings).is_err(), "palette values must be colors rather than external resources");
+        settings["pv"] = json!({"template":"blueBold","speed":0});
+        assert!(validate_settings(&settings).is_err(), "zero speed cannot replace the animation toggle");
+        settings["pv"] = json!({"template":"blueBold","background":"true"});
+        assert!(validate_settings(&settings).is_err());
     }
 
     #[test]

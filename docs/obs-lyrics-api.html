@@ -11,7 +11,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;pad
 </style>
 <main>
 <h1>RustMusic 本机 OBS 歌词 API</h1>
-<p>此页可直接交给电脑上的 AI 工具读取。控制范围：普通歌词、自定义 HTML、Folia、JIZURA 与已保存模板。修改成功后立即保存并同步 OBS。</p>
+<p>此页可直接交给电脑上的 AI 工具读取。控制范围：普通歌词、自定义 HTML、Folia、JIZURA、PV 与已保存模板。修改成功后立即保存并同步 OBS。</p>
 <p>地址：<code>http://127.0.0.1:17844</code> · <a href="/openapi.json">OpenAPI 文档与全部字段</a></p>
 <h2>认证</h2>
 <p>在播放器歌词设置中复制 API Key。除了此页和 OpenAPI，其余接口均须携带 <code>Authorization: Bearer YOUR_API_KEY</code>。只能由本机工具直接调用，不接受网页跨域请求。关闭开关后全部控制接口返回 503，更换密钥后旧密钥立即失效。文档中不会显示密钥。</p>
@@ -26,6 +26,7 @@ curl -X PATCH http://127.0.0.1:17844/settings -H "Authorization: Bearer YOUR_API
 <tr><td>PATCH /settings</td><td>部分修改，立即保存与应用</td></tr>
 <tr><td>GET /catalog/folia</td><td>19 种模式的真实默认动画参数，以及可调整字段的上下限、开关和选项</td></tr>
 <tr><td>GET /catalog/jizura</td><td>JIZURA 默认项目、效果选项、字体、配色完整目录</td></tr>
+<tr><td>GET /catalog/pv</td><td>PV 的 18 套原版模板和默认配色</td></tr>
 <tr><td>GET /templates</td><td>读取本地模板，返回 id、name、settings</td></tr>
 <tr><td>POST /templates</td><td>正文 {"name":"我的模板"} 保存当前设置；可附加完整 settings 对象。最多 100 个模板，同名返回 409。</td></tr>
 <tr><td>POST /templates/{id}/apply</td><td>立即应用模板，无需正文</td></tr>
@@ -46,6 +47,9 @@ curl -X PATCH http://127.0.0.1:17844/settings -H "Authorization: Bearer YOUR_API
 <p>先 GET /catalog/jizura，读取 defaults 和可选项。jizura.project 保存视觉项目：style、fx、enabled、colors、fonts、locks、seed 等；支持原版全部效果组合。修改可只传需要改变的嵌套字段。</p>
 <p>fx.motion/glitch/chroma/decor/density/texture/bgSwitch 为 0–1。enabled[分类][效果 id] 是布尔值，分类与 id 使用目录中的 groups。自定义 colors 使用 enabled 控制 bg/fg/sub，accentOn 控制 accent/ghostA/ghostB。不要把分析数据、歌曲标识或逐行绑定改成其他歌曲。</p>
 <pre>{"preset":"jizura","customHtmlEnabled":false,"officialStyleId":"","officialCss":"","jizura":{"transparent":true,"project":{"style":"noir","fx":{"motion":0.6,"glitch":0.2},"colors":{"accentOn":true,"accent":"#50e3c2"}}}}</pre>
+<h2>PV</h2>
+<p>先 GET /catalog/pv 读取模板 id 和默认配色。preset 使用 pv-tool，pv.template 为模板 id；pv.speed 为 0.1–4，pv.background 控制原版背景。字体沿用 font、fontFile、fontName，font 为 system-ui, sans-serif 时跟随系统默认。pv.palette 可部分覆盖 background、primary、secondary、accent、text，颜色为 #RRGGBB 或 #RRGGBBAA。</p>
+<pre>{"preset":"pv-tool","customHtmlEnabled":false,"pv":{"template":"blueBold","speed":1,"background":false},"font":"system-ui, sans-serif"}</pre>
 <h2>错误与核实</h2>
 <p>错误返回 JSON {"error":"原因"}。400 参数或正文无效，401 密钥错误，403 来源/Host 无效，404 接口或模板不存在，409 模板同名，413 正文过大，415 类型错误，503 已关闭。每次修改后再 GET /settings 核实结果；不要不断重试 400 或 401。API 只调整歌词，不提供运行程序、文件读写或账户控制。</p>
 </main>
