@@ -18,6 +18,8 @@ cargo build --release --features custom-protocol
 
 ## 上游项目与许可
 
+主要引用项目的链接、源码位置、固定提交与许可证见 [引用项目与来源](docs/UPSTREAM-PROJECTS.md)。完整依赖和作者信息见 [开源署名清单](src/openSourceNotices.json)。
+
 构建会在固定的 Folia 子模块上校验并应用 `patches/folia-glow-colors.patch`，保留原版光晕动画并支持独立选色。补丁可重复应用，无需更换子模块来源。
 
 - 播放器框架来自 [LingyunStudio/RustMusic](https://github.com/LingyunStudio/RustMusic)。
