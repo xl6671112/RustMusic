@@ -2,7 +2,7 @@
 use std::{cell::RefCell, path::PathBuf, sync::{Arc, Condvar, Mutex, mpsc, atomic::{AtomicBool, Ordering}}, time::Duration};
 use tauri::AppHandle;
 use webview2_com::{Microsoft::Web::WebView2::Win32::*, CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler, CreateCoreWebView2CompositionControllerCompletedHandler, NavigationCompletedEventHandler};
-use windows::{core::{Interface, HSTRING, PCWSTR}, Graphics::{Capture::{Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession}, DirectX::{Direct3D11::IDirect3DDevice, DirectXPixelFormat}, SizeInt32}, System::{DispatcherQueue, DispatcherQueueController}, UI::Composition::{Compositor, ContainerVisual}, Win32::{Foundation::{HWND, RECT}, System::WinRT::{CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT}}};
+use windows::{core::{Interface, HSTRING, PCWSTR}, Graphics::{Capture::{Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession}, DirectX::{Direct3D11::IDirect3DDevice, DirectXPixelFormat}, SizeInt32}, System::{DispatcherQueue, DispatcherQueueController}, UI::Composition::{Compositor, ContainerVisual, Desktop::DesktopWindowTarget}, Win32::{Foundation::{HWND, RECT}, System::WinRT::{Composition::ICompositorDesktopInterop, CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT}}};
 
 type FrameSlot = Arc<(Mutex<Option<Result<Direct3D11CaptureFrame, String>>>, Condvar, AtomicBool)>;
 struct CompositionState {
@@ -10,6 +10,7 @@ struct CompositionState {
     _compositor: Compositor,
     root: ContainerVisual,
     _web_visual: ContainerVisual,
+    preview: DesktopWindowTarget,
     controller: ICoreWebView2Controller,
     _composition: ICoreWebView2CompositionController,
     _environment: ICoreWebView2Environment,
@@ -24,6 +25,7 @@ impl Drop for CompositionState {
         let _ = self.pool.RemoveFrameArrived(self.frame_token);
         let _ = self.session.Close();
         let _ = self.pool.Close();
+        let _ = self.preview.Close();
         unsafe { let _ = self.controller.Close(); }
     }
 }
@@ -102,6 +104,19 @@ impl GpuSource {
                             let web_visual = compositor.CreateContainerVisual().map_err(|e| e.to_string())?;
                             web_visual.SetRelativeSizeAdjustment(windows_numerics::Vector2 { X: 1.0, Y: 1.0 }).map_err(|e| e.to_string())?;
                             root.Children().and_then(|children| children.InsertAtTop(&web_visual)).map_err(|e| e.to_string())?;
+                            // Display the original composition over black; the hooked swap chain retains straight alpha.
+                            let preview_root = compositor.CreateContainerVisual().map_err(|e| e.to_string())?;
+                            preview_root.SetRelativeSizeAdjustment(windows_numerics::Vector2 { X: 1.0, Y: 1.0 }).map_err(|e| e.to_string())?;
+                            let backdrop = compositor.CreateSpriteVisual().map_err(|e| e.to_string())?;
+                            backdrop.SetRelativeSizeAdjustment(windows_numerics::Vector2 { X: 1.0, Y: 1.0 }).map_err(|e| e.to_string())?;
+                            let black = compositor.CreateColorBrushWithColor(windows::UI::Color { A: 255, R: 0, G: 0, B: 0 }).map_err(|e| e.to_string())?;
+                            backdrop.SetBrush(&black).map_err(|e| e.to_string())?;
+                            let children = preview_root.Children().map_err(|e| e.to_string())?;
+                            children.InsertAtBottom(&backdrop).map_err(|e| e.to_string())?;
+                            children.InsertAtTop(&root).map_err(|e| e.to_string())?;
+                            let desktop: ICompositorDesktopInterop = compositor.cast().map_err(|e| e.to_string())?;
+                            let preview = desktop.CreateDesktopWindowTarget(HWND(hwnd as *mut _), true).map_err(|e| e.to_string())?;
+                            preview.SetRoot(&preview_root).map_err(|e| e.to_string())?;
                             let controller3: ICoreWebView2Controller3 = controller.cast().map_err(|e| e.to_string())?;
                             controller3.SetShouldDetectMonitorScaleChanges(false).map_err(|e| e.to_string())?;
                             controller3.SetRasterizationScale(1.0).map_err(|e| e.to_string())?;
@@ -145,7 +160,7 @@ impl GpuSource {
                             let session = pool.CreateCaptureSession(&item).map_err(|e| e.to_string())?;
                             session.StartCapture().map_err(|e| e.to_string())?;
                             core.Navigate(&HSTRING::from(&url)).map_err(|e| e.to_string())?;
-                            STATE.with(|state| *state.borrow_mut() = Some(CompositionState { _queue: queue, _compositor: compositor, root, _web_visual: web_visual, controller, _composition: composition.clone(), _environment: environment.clone(), _item: item, pool, frame_token, session, device: device.clone() }));
+                            STATE.with(|state| *state.borrow_mut() = Some(CompositionState { _queue: queue, _compositor: compositor, root, _web_visual: web_visual, preview, controller, _composition: composition.clone(), _environment: environment.clone(), _item: item, pool, frame_token, session, device: device.clone() }));
                             Ok(())
                         };
                         let _ = ready.send(initialize());
