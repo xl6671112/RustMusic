@@ -1,5 +1,6 @@
 import {
   Check,
+  ChevronRight,
   Clock3,
   Cloud,
   Heart,
@@ -19,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "../store";
 import { useI18n } from "../i18n";
@@ -42,6 +44,44 @@ const NAV: { key: ViewName; zh: string; en: string; icon: typeof Library }[] = [
   { key: "accompaniment", zh: "AI 伴奏", en: "AI Accompaniments", icon: Music2 },
   { key: "playlist-pages", zh: "网页歌单", en: "Web Playlists", icon: ListMusic },
 ];
+
+const PLAYLIST_GROUPS = [
+  { key: "local", zh: "本地歌单", en: "Local Playlists" },
+  { key: "netease", zh: "网易云歌单", en: "NetEase Playlists" },
+  { key: "qq", zh: "QQ 音乐歌单", en: "QQ Music Playlists" },
+  { key: "kugou", zh: "酷狗歌单", en: "KuGou Playlists" },
+  { key: "bilibili", zh: "哔哩哔哩歌单", en: "Bilibili Playlists" },
+  { key: "navidrome", zh: "Navidrome 歌单", en: "Navidrome Playlists" },
+  { key: "other", zh: "其他平台歌单", en: "Other Playlists" },
+];
+const EXPANDED_GROUPS_KEY = "rustmusic.playlistExpandedGroups";
+
+function PlaylistGroup({ id, label, count, expanded, onToggle, onReorder, children }: {
+  id: string;
+  label: string;
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+  onReorder: (from: number, to: number) => void;
+  children: (rowProps: ReturnType<typeof useDragList>["rowProps"]) => ReactNode;
+}) {
+  const { rowProps } = useDragList(onReorder);
+  return (
+    <section>
+      <button
+        className="w-full h-9 px-2 flex items-center gap-2 rounded-lg text-[12px] text-[var(--ink-2)] hover:bg-[var(--shade-hover)] transition-colors"
+        aria-expanded={expanded}
+        aria-controls={`playlist-group-${id}`}
+        onClick={onToggle}
+      >
+        <ChevronRight size={14} className={`shrink-0 transition-transform ${expanded ? "rotate-90" : ""}`} />
+        <span className="truncate">{label}</span>
+        <span className="ml-auto shrink-0 text-[11px] text-[var(--ink-3)] tabular-nums">{count}</span>
+      </button>
+      {expanded && <div id={`playlist-group-${id}`} className="flex flex-col gap-1 pl-3">{children(rowProps)}</div>}
+    </section>
+  );
+}
 
 export default function Sidebar() {
   const branding = useBranding();
@@ -76,13 +116,25 @@ export default function Sidebar() {
   // 右键删除二次确认：第一次点"删除"只置位，再点"确认删除"才真删
   const [confirmDel, setConfirmDel] = useState<number | null>(null);
   const [skinOpen, setSkinOpen] = useState(false);
-  // 长按拖动排序：行序列 = 本地 state 的播放列表顺序
-  const { rowProps } = useDragList((from, to) => {
-    const ids = playlists.map((p) => p.id);
-    const [moved] = ids.splice(from, 1);
-    ids.splice(to, 0, moved);
-    void reorderPlaylists(ids);
+  const [expandedGroups, setExpandedGroups] = useState<string[]>(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(EXPANDED_GROUPS_KEY) ?? "[]");
+      return Array.isArray(saved) ? saved.filter((key): key is string => typeof key === "string") : [];
+    } catch { return []; }
   });
+  const playlistGroups = useMemo(() => PLAYLIST_GROUPS.map((group) => ({
+    ...group,
+    playlists: playlists.filter((playlist) => {
+      const kind = playlist.remoteKind || "local";
+      return kind === group.key || (group.key === "other" && !PLAYLIST_GROUPS.some((known) => known.key === kind));
+    }),
+  })).filter((group) => group.playlists.length > 0), [playlists]);
+
+  const toggleGroup = (key: string) => {
+    const next = expandedGroups.includes(key) ? expandedGroups.filter((value) => value !== key) : [...expandedGroups, key];
+    setExpandedGroups(next);
+    try { localStorage.setItem(EXPANDED_GROUPS_KEY, JSON.stringify(next)); } catch { /* Keep the selection for this session. */ }
+  };
 
   // 计数 = 本地喜欢 + 在线喜欢（与“我喜欢”视图显示的内容一致）
   const likedCount = useMemo(
@@ -332,7 +384,24 @@ export default function Sidebar() {
         </div>
 
         <div className="flex flex-col gap-1">
-          {playlists.map((p, i) => {
+          {playlistGroups.map((group) => (
+            <PlaylistGroup
+              key={group.key}
+              id={group.key}
+              label={tr(group.zh, group.en)}
+              count={group.playlists.length}
+              expanded={expandedGroups.includes(group.key)}
+              onToggle={() => toggleGroup(group.key)}
+              onReorder={(from, to) => {
+                const ids = group.playlists.map((p) => p.id);
+                const [moved] = ids.splice(from, 1);
+                ids.splice(to, 0, moved);
+                const members = new Set(ids);
+                let index = 0;
+                void reorderPlaylists(playlists.map((p) => members.has(p.id) ? ids[index++] : p.id));
+              }}
+            >
+            {(rowProps) => group.playlists.map((p, i) => {
             const active = view === "playlist" && viewParam === p.id;
             const checked = batchMode && batchSel.has(p.id);
             const originTip =
@@ -433,7 +502,9 @@ export default function Sidebar() {
                 </div>
               </div>
             );
-          })}
+            })}
+            </PlaylistGroup>
+          ))}
           {!playlists.length && (
             <button
               onClick={() => setPlModalOpen(true)}
