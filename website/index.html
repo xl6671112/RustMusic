@@ -6,24 +6,35 @@
   <meta name="description" content="不止听歌，更能玩歌。AI 伴奏与人声提取、多模型选择、OBS 透明歌词和电音插件联动，让练唱与直播更轻松。">
   <meta name="theme-color" content="#fbfaf6">
   <title>播放器 · 不止听歌，更能玩歌</title>
-  <link rel="stylesheet" href="/site.css">
-  <script src="/site.js" defer></script>
+  <link rel="stylesheet" href="/site.css?v=20261130-download">
+  <script src="/site.js?v=20261130-download" defer></script>
   <script src="/lyric-community.js" defer></script>
 </head>
 <body>
-  <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="nav wrap">
     <a class="brand" href="#" aria-label="播放器首页"><span class="logo">♫</span>播放器<span class="brand-note">MUSIC, REIMAGINED.</span></a>
-    <nav aria-label="主导航"><a href="#features">探索功能</a><a href="#showcase">交互体验</a><a class="button small customize-link" href="/downloads/player-packager.exe" download="播放器打包工具.exe" aria-describedby="packager-tip">免费定制安装包 ↓</a><a class="button small community-link" href="https://qun.qq.com/universal-share/share?ac=1&amp;authKey=G1smP5qDKJToxq0OPGTGNGSnVW0BtEarMlJcSq%2BjtfWlB7eY4hvNxC3BKYwQ381u&amp;busi_data=eyJncm91cENvZGUiOiIxMDgwMzkwNjkwIiwidG9rZW4iOiJ3V0dScWllS0ZQOG9HUWdxQ1hGL2dlWmUyTHJkQ0xMU2JRbUZaZFNLZ3JSQWFaU1JYQkRCd00xakNzbmVGUENMIiwidWluIjoiMjY0MDA3OTQ0MCJ9&amp;data=cX95HDtNtcZ8d3Xg7w2cH3rHjKCzAVfbxDL13Wt2ppbkLb2Uz9wwsNm1a-bCR1bRz3MMo0dOjeymFH9i-RtLnw&amp;svctype=4&amp;tempid=h5_group_info" target="_blank" rel="noopener noreferrer">加入 QQ 群 · 1080390690 ↗</a><a class="button small" href="#download">立即体验 ↗</a></nav>
+    <nav aria-label="主导航"><a href="#features">探索功能</a><a href="#showcase">交互体验</a><a class="button small customize-link" href="/downloads/player-packager.exe" download="播放器打包工具.exe" aria-describedby="packager-tip">免费定制安装包 ↓</a><a class="button small community-link" href="https://qun.qq.com/universal-share/share?ac=1&amp;authKey=G1smP5qDKJToxq0OPGTGNGSnVW0BtEarMlJcSq%2BjtfWlB7eY4hvNxC3BKYwQ381u&amp;busi_data=eyJncm91cENvZGUiOiIxMDgwMzkwNjkwIiwidG9rZW4iOiJ3V0dScWllS0ZQOG9HUWdxQ1hGL2dlWmUyTHJkQ0xMU2JRbUZaZFNLZ3JSQWFaU1JYQkRCd00xakNzbmVGUENMIiwidWluIjoiMjY0MDA3OTQ0MCJ9&amp;data=cX95HDtNtcZ8d3Xg7w2cH3rHjKCzAVfbxDL13Wt2ppbkLb2Uz9wwsNm1a-bCR1bRz3MMo0dOjeymFH9i-RtLnw&amp;svctype=4&amp;tempid=h5_group_info" target="_blank" rel="noopener noreferrer">加入 QQ 群 · 1080390690 ↗</a><a class="button small" href="/download">下载安装包 ↓</a></nav>
   </header>
-  <p class="wrap packager-tip" id="packager-tip">免费定制安装包：下载打包工具后，请放入播放器根目录（与 rustmusic.exe 同目录），双击运行即可修改名称、图标并生成安装包。</p>
   <main>
-    <div class="wrap lyric-community-entry"><a class="button small" href="#lyric-community">歌词社区 ↗</a></div>
+    <section class="download-section" id="download" aria-labelledby="download-title">
+      <div class="wrap download-lead">
+        <span class="download-kicker"><span class="download-levels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>音乐，准备就绪</span>
+        <h1 id="download-title">播放器</h1>
+        <p class="download-description">听歌、练唱、直播。<br>伴奏、人声与动态歌词，一次拥有。</p>
+        <a class="button primary download-primary" href="/download" id="download-button">下载安装包 <span aria-hidden="true">↓</span></a>
+        <small id="download-info" aria-live="polite">Windows 10 / 11 · 64 位 · 最新正式版</small>
+        <div class="download-options"><label class="download-route">下载线路 <select id="download-route" aria-label="下载线路"><option value="">使用当前推荐线路</option></select></label><a class="text-link" href="#showcase">先看看播放器 ↘</a></div>
+        <details class="download-notes"><summary>安装说明</summary><p>安装包包含播放器依赖、AI 运行环境和两款离线模型。AI 提取速度取决于歌曲、模型和硬件。电音插件联动需激活，请仅处理你有权使用的音乐。</p></details>
+      </div>
+      <div class="download-bottom wrap"><span>AI 伴奏 / 逐字歌词 / 直播输出</span><a href="#showcase">探索播放器 ↓</a></div>
+    </section>
     <section class="section wrap showcase" id="showcase">
       <div class="section-heading reveal"><span class="eyebrow">PLAY WITH IT</span><h2>不是图片，真的可以点。</h2><p>直接体验播放器的真实界面：点击功能导览查看箭头说明，再试试底栏按钮。</p></div>
-      <div class="interactive-shell reveal"><iframe id="player-demo" src="/demo/" title="播放器可点击功能体验"></iframe></div>
+      <div class="interactive-shell reveal"><iframe id="player-demo" src="/demo/" loading="lazy" title="播放器可点击功能体验"></iframe></div>
       <p class="caption">真实播放器组件 · 演示数据 · 不连接账号、不播放音频、不操作本机插件</p>
     </section>
+    <p class="wrap packager-tip" id="packager-tip">免费定制安装包：下载打包工具后，请放入播放器根目录（与 rustmusic.exe 同目录），双击运行即可修改名称、图标并生成安装包。</p>
+    <div class="wrap lyric-community-entry"><a class="button small" href="#lyric-community">歌词社区 ↗</a></div>
     <section class="hero wrap">
       <div class="hero-copy reveal">
         <span class="eyebrow"><i></i> 给音乐，多一种可能</span>
@@ -83,9 +94,6 @@
           <p id="lyric-community-feedback" role="status"></p>
         </div>
       </div>
-    </section>
-    <section class="section wrap" id="download">
-      <div class="download reveal"><span class="eyebrow">LET THE MUSIC BEGIN</span><h2>下一首，<br>换你上场。</h2><p>听歌、练唱、直播。把音乐的更多可能，留在身边。</p><a class="button primary" href="/download" id="download-button">下载 Windows 安装包 ↓</a><label class="download-route">下载线路 <select id="download-route" aria-label="下载线路"><option value="">使用当前推荐线路</option></select></label><small id="download-info">v1.0.0 · Windows x64 · 约 300 MB · 含 AI 运行环境与两款模型</small><details><summary>使用前了解一下</summary><p>AI 提取速度与效果取决于歌曲、模型和硬件。逐字效果需要逐字歌词。电音插件联动需卡密激活，并非所有插件和宿主组合均已实测。请仅处理你有权使用的音乐。</p></details></div>
     </section>
   </main>
   <footer class="wrap"><a class="brand" href="#"><span class="logo">♫</span>播放器</a><p>不止听歌，更能玩歌。<br><a href="https://beian.miit.gov.cn/">吉ICP备2025031352号-3</a></p><a href="https://music.xn--hlr32k.com/admin" rel="nofollow">管理入口 ↗</a></footer>

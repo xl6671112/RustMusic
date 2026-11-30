@@ -26,6 +26,7 @@ document.querySelectorAll(".demo-tabs button").forEach((button,index,buttons) =>
   });
 });
 document.addEventListener("visibilitychange", () => {
+  document.body.toggleAttribute("data-page-hidden", document.hidden);
   document.querySelectorAll(".vinyl,.bars i,.wave i,.ambient i,.ticker div").forEach(el => {
     el.style.animationPlayState = document.hidden ? "paused" : "running";
   });
