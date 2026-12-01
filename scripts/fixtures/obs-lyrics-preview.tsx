@@ -15,6 +15,7 @@ declare global {
 }
 
 window.__lyricsSettings = { preset: "folia-partita" };
+let templates = "[]";
 window.__TAURI_INTERNALS__ = {
   transformCallback: (callback) => {
     (window as unknown as Record<string, unknown>).__callback = callback;
@@ -23,6 +24,10 @@ window.__TAURI_INTERNALS__ = {
   convertFileSrc: (path) => path,
   invoke: async (command, args) => {
     if (command === "get_obs_lyrics_settings") return JSON.stringify(window.__lyricsSettings);
+    if (command === "get_obs_lyrics_canvases") return JSON.stringify({ enabled: false, captureEnabled: false, previewEnabled: false, activeId: "", presets: [] });
+    if (command === "get_open_obs_lyrics_canvases" || command === "get_obs_lyrics_outputs" || command === "get_system_fonts") return [];
+    if (command === "get_obs_lyrics_templates") return templates;
+    if (command === "set_obs_lyrics_templates") { templates = String(args?.templates); return null; }
     if (command === "fetch_lyrics_styles") return { version: "1.0.0", styles: [] };
     if (command === "import_folia_image" && String(args?.data).startsWith("iVBORw0KGgo")) return `${"a".repeat(64)}.png`;
     if (command === "set_obs_lyrics_settings") {

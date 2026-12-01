@@ -105,6 +105,7 @@ try {
     && window.__lyricsSettings.foliaAppearance?.glowColors?.partita === "#ff2244"
     && window.__lyricsSettings.foliaAppearance?.subtitleFontScale === 1.4);
   const style = settings.getByLabel("歌词风格", { exact: true });
+  const savedPartita = await style.inputValue();
   await panel.getByRole("tab", { name: "歌词动画" }).click();
   const modes = (await style.locator('optgroup[label="Folia 原版效果"] option').evaluateAll(options =>
     options.map(option => option.value))).filter(mode => mode !== "folia-partita");
@@ -126,12 +127,16 @@ try {
     && window.__lyricsSettings.foliaTunings?.monet?.portraitSource === "custom");
   await panel.getByRole("tab", { name: "配色", exact: true }).click();
   await panel.getByLabel("光晕颜色", { exact: true }).fill("#2244ff");
-  await style.selectOption("folia-partita");
-  assert.equal(await panel.getByLabel("光晕颜色", { exact: true }).inputValue(), "#ff2244", "each Folia style restores its own halo color");
+  await settings.getByRole("button", { name: "保存设置", exact: true }).click();
+  const savedMonet = await style.inputValue();
+  await style.selectOption(savedPartita);
+  assert.equal(await panel.getByLabel("光晕颜色", { exact: true }).inputValue(), "#ff2244", "saved Folia styles restore their own halo color");
   await panel.getByRole("button", { name: "原版光晕配色", exact: true }).click();
   await settings.getByRole("button", { name: "保存设置", exact: true }).click();
-  await page.waitForFunction(() => window.__lyricsSettings.foliaAppearance?.glowColors?.partita === undefined
-    && window.__lyricsSettings.foliaAppearance?.glowColors?.monet === "#2244ff");
+  await page.waitForFunction(() => window.__lyricsSettings.foliaAppearance?.glowColors?.partita === undefined);
+  await style.selectOption(savedMonet);
+  await panel.getByRole("tab", { name: "配色", exact: true }).click();
+  assert.equal(await panel.getByLabel("光晕颜色", { exact: true }).inputValue(), "#2244ff", "resetting one saved style preserves another saved style");
   await settings.getByRole("button", { name: "收起设置" }).click();
   assert.equal(await settings.locator('iframe[title="Folia 歌词样式设置"]').count(), 0);
   await settings.getByLabel("歌词风格", { exact: true }).selectOption("classic");
@@ -147,9 +152,11 @@ try {
   await settings.getByLabel("装饰动效", { exact: true }).uncheck();
   const htmlEnabled = settings.getByRole("switch", { name: "自定义动画", exact: true });
   await htmlEnabled.uncheck();
+  await settings.getByRole("button", { name: "保存设置", exact: true }).click();
+  const savedHtml = await style.inputValue();
   await style.selectOption("neon");
   assert.equal(await htmlEnabled.isChecked(), true, "disabling customization belongs to the selected HTML style");
-  await style.selectOption("classic");
+  await style.selectOption(savedHtml);
   assert.equal(await htmlEnabled.isChecked(), false, "switching back restores the saved animation choice");
   await previewFrame.locator('#lyrics[data-motion="on"][data-particle-dissolve="false"]').waitFor({ state: "attached" });
   assert.equal(await settings.getByLabel("粒子溶解装饰", { exact: true }).isEnabled(), false);

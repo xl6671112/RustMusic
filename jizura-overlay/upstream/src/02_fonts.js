@@ -155,8 +155,8 @@ J.metrics = {
    each can be flown, shattered or dropped independently. Works with any
    font the browser can render, including local and uploaded ones.        */
 class GlyphCache {
-  constructor() { this.map = new Map(); this.tint = new Map(); this.count = 0; this.maxRes = 512; }
-  clear() { this.map.clear(); this.tint.clear(); }
+  constructor() { this.map = new Map(); this.tint = new Map(); this.tintPixels = 0; this.count = 0; this.maxRes = 512; }
+  clear() { this.map.clear(); this.tint.clear(); this.tintPixels = 0; }
   bucket(px) { let r = 64; while (r < px && r < this.maxRes) r *= 2; return r; }
   get(fontKey, ch, px) {
     const res = this.bucket(px);
@@ -165,16 +165,22 @@ class GlyphCache {
     if (!g) { g = decompose(fontKey, ch, res); this.map.set(key, g); if (this.map.size > 1800) this.evict(); }
     return g;
   }
-  evict() { let n = 0; for (const k of this.map.keys()) { this.map.delete(k); if (++n > 600) break; } this.tint.clear(); }
+  evict() { let n = 0; for (const k of this.map.keys()) { this.map.delete(k); if (++n > 600) break; } this.tint.clear(); this.tintPixels = 0; }
   sprite(piece, color) {              // tinted copy of a white piece sprite
     if (color === '#ffffff' || color === '#fff') return piece.cv;
-    let m = this.tint.get(piece.id);
-    if (!m) { m = new Map(); this.tint.set(piece.id, m); }
-    let c = m.get(color);
+    const key = piece.id + '|' + color;
+    let c = this.tint.get(key);
     if (!c) {
       c = document.createElement('canvas'); c.width = piece.cv.width; c.height = piece.cv.height;
       const x = c.getContext('2d'); x.drawImage(piece.cv, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
-      m.set(color, c);
+      this.tint.set(key, c);
+      this.tintPixels += c.width * c.height;
+      // Animated colors must not retain a canvas for every frame indefinitely.
+      while (this.tint.size > 512 || this.tintPixels > 4 * 1024 * 1024) {
+        const oldest = this.tint.keys().next().value, old = this.tint.get(oldest);
+        this.tintPixels -= old.width * old.height;
+        this.tint.delete(oldest);
+      }
     }
     return c;
   }

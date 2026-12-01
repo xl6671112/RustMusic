@@ -73,6 +73,13 @@ export default function NowPlaying() {
   const lastActiveRef = useRef(-1);
   const renderFrameRef = useRef<() => void>(() => {});
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
+  const selectedLineRef = useRef<number | null>(null);
+  const selectLine = (index: number) => {
+    selectedLineRef.current = index;
+    const container = scrollRef.current;
+    if (container) container.scrollTo({ top: container.scrollTop, behavior: "instant" });
+    setSelectedLine(index);
+  };
 
   // 歌词键：本地曲目 / 网易云 / QQ / 酷狗 / B站 / Navidrome
   const lyricsKey =
@@ -114,6 +121,7 @@ export default function NowPlaying() {
   );
 
   useEffect(() => {
+    selectedLineRef.current = null;
     setSelectedLine(null);
   }, [lyricsKey, syncedLines]);
 
@@ -176,7 +184,7 @@ export default function NowPlaying() {
         }
         const cur = lineRefs.current[activeIdx];
         const container = scrollRef.current;
-        if (cur && container) {
+        if (cur && container && selectedLineRef.current == null) {
           const top =
             cur.offsetTop - container.clientHeight / 2 + cur.clientHeight / 2;
           container.scrollTo({ top, behavior: "smooth" });
@@ -707,14 +715,15 @@ export default function NowPlaying() {
                     ref={(el) => {
                       lineRefs.current[i] = el;
                     }}
-                    onClick={() => setSelectedLine(i)}
+                  onClick={() => selectLine(i)}
+                  onMouseDown={(event) => { if (event.button === 0) event.preventDefault(); }}
                     tabIndex={0}
                     onKeyDown={(event) => {
                       if (event.target !== event.currentTarget) return;
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
                         event.stopPropagation();
-                        setSelectedLine(i);
+                      selectLine(i);
                       }
                     }}
                     data-selected={selectedLine === i}
@@ -743,7 +752,9 @@ export default function NowPlaying() {
                         onClick={(event) => {
                           event.stopPropagation();
                           if (l.timeMs == null) return;
-                          seek(l.timeMs);
+                        selectedLineRef.current = null;
+                        lastActiveRef.current = -1;
+                        seek(Math.max(0, l.timeMs - (useStore.getState().lyricOffsetMs ?? 0)));
                           renderFrameRef.current();
                           setSelectedLine(null);
                         }}

@@ -107,6 +107,33 @@ try {
       await page.waitForTimeout(100);
       assert.equal(await page.locator(".lyric-line.active").count(), 1, "Normal playback still tracks and fills the active lyric");
       await page.evaluate(() => window.__play(false));
+      await rows.nth(2).click();
+      await page.evaluate(() => {
+        const container = document.querySelector('.lyrics-mask');
+        window.__followScrolls = 0;
+        container.scrollTo = () => { window.__followScrolls++; };
+        window.__position(60000, 1000);
+        window.__play(true);
+      });
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__followScrolls), 0, 'Changing the singing line must not move a selected confirmation button');
+      assert.equal(await rows.nth(2).getAttribute('data-selected'), 'true');
+      await page.locator('.lyric-seek-button').click();
+      assert.equal(await page.evaluate(() => window.__seeks.at(-1)), 119000, 'Confirmation subtracts a positive lyric offset to reach the chosen line');
+      assert((await page.evaluate(() => window.__followScrolls)) > 0, 'Confirming resumes following at the requested line');
+      await page.evaluate(() => {
+        delete document.querySelector('.lyrics-mask').scrollTo;
+        window.__play(false);
+        window.__position(60000, -1000);
+      });
+      await rows.nth(2).click();
+      await page.locator('.lyric-seek-button').click();
+      assert.equal(await page.evaluate(() => window.__seeks.at(-1)), 121000, 'Negative lyric offsets also seek to the chosen line');
+      await page.evaluate(() => window.__position(60000, 1000));
+      await rows.nth(0).click();
+      await page.locator('.lyric-seek-button').click();
+      assert.equal(await page.evaluate(() => window.__seeks.at(-1)), 0, 'Offset correction never seeks before the start');
+      await page.evaluate(() => window.__position(0));
       checks.push({ theme, width, scale, twoStepSeek: true, keyboard: true, wraps: true, timestamp: { hover: true, selected: true, bounds } });
     }
   }

@@ -8,6 +8,7 @@
   let position = 0, anchoredAt = 0, time = 0, error = "", lastFrame = -Infinity;
   let stopped = false, generation = 0, lastDraw = "";
   let connectionError = "", renderError = "";
+  const importedFonts = new Map();
 
   function fail(message, source = "connection") {
     if (source === "render") renderError = message;
@@ -35,16 +36,31 @@
     }
   }
   function prepareFonts(project, audio, activeGeneration) {
+    const wantedFonts = new Set(Object.entries(settings.fontFiles || {}).map(([key, file]) => key + '|' + file));
+    for (const [id, face] of importedFonts) {
+      if (!wantedFonts.has(id)) {
+        document.fonts.delete(face);
+        importedFonts.delete(id);
+        const font = J.FONTS[id.split('|')[0]];
+        if (font) font.loaded = false;
+      }
+    }
     const imported = Object.entries(settings.fontFiles || {}).map(async ([key, file]) => {
       const font = J.FONTS[key];
       if (!font || !/^[a-f0-9]{64}\.(ttf|otf|woff2?)$/i.test(file)) return;
+      const id = key + '|' + file;
+      if (importedFonts.has(id)) return;
       const face = new FontFace(J.safeFamily((project.userFonts || []).find(item => item.key === key)?.family || key), `url("/fonts/${file}")`);
       await face.load();
       if (activeGeneration !== generation) return;
       document.fonts.add(face);
+      importedFonts.set(id, face);
       font.loaded = true;
     });
-    Promise.allSettled(imported).then(() => J.restoreUserFonts(project.userFonts || [])).then(() => {
+    Promise.allSettled(imported).then(() => {
+      if (activeGeneration !== generation || !plan) return;
+      return J.restoreUserFonts(project.userFonts || []);
+    }).then(() => {
       if (activeGeneration !== generation || !plan) return;
       return J.ensureFonts(project.lyrics + project.title + project.artist, J.fontsOfPlan(plan));
     }).then(() => {

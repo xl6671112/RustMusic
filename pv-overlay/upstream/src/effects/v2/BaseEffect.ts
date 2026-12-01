@@ -3,6 +3,7 @@
 // Effects V2 — Base class with schema, hot-update, and lifecycle
 
 import * as PIXI from 'pixi.js';
+import { destroyEffectContainer } from '../destroyEffectContainer';
 import type { ColorPalette, UpdateContext } from '../../types/engine';
 import type { EffectMeta } from './schema';
 
@@ -38,10 +39,7 @@ export abstract class BaseEffectV2 {
   /** Cleanup */
   destroy(): void {
     try {
-      this._ownContainer.removeChildren().forEach(c => {
-        try { c.destroy({ children: true }); } catch { /* already gone */ }
-      });
-      this._ownContainer.destroy();
+      destroyEffectContainer(this._ownContainer);
     } catch { /* container already destroyed */ }
   }
 

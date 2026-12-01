@@ -32,5 +32,6 @@ fixture.__theme = (ui: "standard" | "liquid" | "skeuo", theme: "dark" | "light",
 fixture.__changeTrack = () => useStore.setState({ current: { ...useStore.getState().current!, id: (useStore.getState().current!.id ?? 0) + 1 } });
 fixture.__replaceLyrics = () => useStore.setState({ lyrics: { synced: true, lines: [...lines] } });
 fixture.__play = (playing: boolean) => useStore.setState({ playing });
+fixture.__position = (pos: number, lyricOffsetMs = 0) => useStore.setState({ pos, lyricOffsetMs });
 fixture.__theme("standard", "dark");
 createRoot(document.getElementById("root")!).render(<NowPlaying />);

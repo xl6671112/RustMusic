@@ -91,6 +91,7 @@ export function resetVipFailStreak() {
 }
 /** set_eq IPC 防抖定时器 */
 let eqTimer: ReturnType<typeof setTimeout> | null = null;
+let seekSeq = 0;
 
 /** 队列项显示名（失败提示用；取不到返回占位） */
 function titleOfQueueItem(
@@ -835,14 +836,15 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
 
   seek(ms) {
     // scrubbing 保持锁定直到后端 seek 完成（FLAC 重建耗时数百 ms）
-    set({ pos: ms });
+    const seq = ++seekSeq;
+    set({ pos: ms, scrubbing: true });
     // 暂停中拖动进度条不会有后续 pos 事件帧（引擎只在播放中发）：
     // 主动推一帧，否则桌面歌词停在旧行不动
     pushDesktopLyrics(get());
     api
       .seek(Math.round(ms))
       .catch((e) => get().toast(tr(`跳转失败：${e}`, `Seek failed: ${e}`), "error"))
-      .finally(() => set({ scrubbing: false }));
+      .finally(() => { if (seq === seekSeq) set({ scrubbing: false }); });
   },
 
   seekForward(stepMs = 5000) {

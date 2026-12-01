@@ -49,6 +49,7 @@ class Renderer {
     x.fillStyle = 'rgba(60,50,40,0.25)';
     for (let i = 0; i < 1400; i++) { x.fillRect(Math.random() * w, Math.random() * h, Math.random() * 1.6, Math.random() * 1.6); }
     this.paperCache.set(key, p);
+    if (this.paperCache.size > 2) this.paperCache.delete(this.paperCache.keys().next().value);
     return p;
   }
 

@@ -6,6 +6,7 @@
 // Licensed under AGPL-3.0. For commercial use, see COMMERCIAL.md
 
 import * as PIXI from 'pixi.js';
+import { destroyEffectContainer } from '../destroyEffectContainer';
 import type { ColorPalette, UpdateContext } from '../../types/engine';
 
 export abstract class BaseEffect {
@@ -31,10 +32,7 @@ export abstract class BaseEffect {
 
   destroy(): void {
     try {
-      this._ownContainer.removeChildren().forEach(c => {
-        try { c.destroy({ children: true }); } catch { /* already gone */ }
-      });
-      this._ownContainer.destroy();
+      destroyEffectContainer(this._ownContainer);
     } catch { /* container already destroyed */ }
   }
 }

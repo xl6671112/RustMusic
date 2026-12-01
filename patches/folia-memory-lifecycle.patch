@@ -1,0 +1,139 @@
+diff --git a/src/components/visualizer/cadenza/VisualizerCadenza.tsx b/src/components/visualizer/cadenza/VisualizerCadenza.tsx
+index 7d5706e..c0a851d 100644
+--- a/src/components/visualizer/cadenza/VisualizerCadenza.tsx
++++ b/src/components/visualizer/cadenza/VisualizerCadenza.tsx
+@@ -130,6 +130,7 @@ const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
+         // Prepared line state caches per-word highlight colors derived from the active theme.
+         // Include accentColor so daylight/default resets invalidate already-seen lyric lines immediately.
+         return [
++            props.seed ?? '',
+             showText ? '1' : '0',
+             viewport.width,
+             viewport.height,
+@@ -144,6 +145,7 @@ const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
+             wordColorSignature,
+         ].join('|');
+     }, [
++        props.seed,
+         theme.accentColor,
+         showText,
+         theme.animationIntensity,
+@@ -188,6 +190,11 @@ const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
+     }, []);
+ 
+     const preparedState = useMemo<PreparedState | null>(() => {
++        // Keep the playback working set, rather than every line of every song visited.
++        const wanted = new Set([activeLine, upcomingLine].filter(Boolean).map(line => getPreparedStateCacheKey(line!)));
++        preparedStateCacheRef.current.forEach((_state, key) => {
++            if (!wanted.has(key)) preparedStateCacheRef.current.delete(key);
++        });
+         const getOrPrepareState = (line: Line | null | undefined) => {
+             if (!line) {
+                 return null;
+diff --git a/src/components/visualizer/diorama/dioramaParticleSurfaces.ts b/src/components/visualizer/diorama/dioramaParticleSurfaces.ts
+index 3c3d4af..e3e6d35 100644
+--- a/src/components/visualizer/diorama/dioramaParticleSurfaces.ts
++++ b/src/components/visualizer/diorama/dioramaParticleSurfaces.ts
+@@ -1,4 +1,5 @@
+ import { type DioramaParticleClusterAnchor } from './dioramaGeometry';
++import { rememberBounded } from '../textMeasureCache';
+ 
+ // src/components/visualizer/diorama/dioramaParticleSurfaces.ts
+ // Builds each primitive's point lattice. Two rules here are the whole reason sharp-edged shapes now
+@@ -40,6 +41,7 @@ export interface DioramaStructuredSurface {
+ }
+ 
+ const surfaceCache = new Map<string, DioramaStructuredSurface>();
++const SURFACE_CACHE_LIMIT = 32;
+ const TWO_PI = Math.PI * 2;
+ 
+ const BOX_HALF = 0.55;
+@@ -237,6 +239,5 @@ export const buildDioramaStructuredSurface = (
+         // Into the unit space the shader reads the field in (position / radius).
+         spacing: out.spacing / radius,
+     };
+-    surfaceCache.set(cacheKey, surface);
+-    return surface;
++    return rememberBounded(surfaceCache, cacheKey, surface, SURFACE_CACHE_LIMIT);
+ };
+diff --git a/src/components/visualizer/nebbia/createNebbiaRuntime.ts b/src/components/visualizer/nebbia/createNebbiaRuntime.ts
+index 4987e5b..532312f 100644
+--- a/src/components/visualizer/nebbia/createNebbiaRuntime.ts
++++ b/src/components/visualizer/nebbia/createNebbiaRuntime.ts
+@@ -137,7 +137,10 @@ export class NebbiaRuntime {
+     }
+ 
+     setSong(song: NebbiaSong) {
+-        if (song.seed !== this.song.seed) this.clock.songChanged();
++        if (song.seed !== this.song.seed) {
++            this.clock.songChanged();
++            this.glyphs.clear();
++        }
+         this.song = song;
+         this.rebuild();
+     }
+diff --git a/src/components/visualizer/nebbia/nebbiaGlyphs.ts b/src/components/visualizer/nebbia/nebbiaGlyphs.ts
+index 00b27ee..96089ac 100644
+--- a/src/components/visualizer/nebbia/nebbiaGlyphs.ts
++++ b/src/components/visualizer/nebbia/nebbiaGlyphs.ts
+@@ -3,6 +3,7 @@ import { clamp } from './nebbiaConstants';
+ import { ICON_PREFIX } from './nebbiaChars';
+ import { skeletonPolys } from './nebbiaSkeleton';
+ import { getNebbiaStrokeMedians } from './nebbiaStrokes';
++import { rememberBounded } from '../textMeasureCache';
+ 
+ // src/components/visualizer/nebbia/nebbiaGlyphs.ts
+ // 字形 = 按书写顺序的几笔中线（em 坐标 0..1，y 向下）。来源依次是：lucide 图标（每个 SVG 元素一笔）、
+@@ -114,8 +115,7 @@ export class NebbiaGlyphCache {
+         else if (medians) polys = medians.map(m => catmull(m.map(([x, y]): Pt => [x / 1024, y / 1024]), 6));
+         else if (ch.trim()) polys = skeletonPolys(ch, this.fontFamily, this.fontWeight);
+         const glyph = polys ? measureGlyph(polys) : null;
+-        this.cache.set(ch, glyph);
+-        return glyph;
++        return rememberBounded(this.cache, ch, glyph, 1024);
+     }
+ }
+ 
+diff --git a/src/components/visualizer/pixiSceneCache.ts b/src/components/visualizer/pixiSceneCache.ts
+index b302687..71c6c21 100644
+--- a/src/components/visualizer/pixiSceneCache.ts
++++ b/src/components/visualizer/pixiSceneCache.ts
+@@ -82,6 +82,8 @@ export class PixiSceneCache<TScene> {
+ 
+     /** 整批换下：摘离场景层但不销毁，留给 drainRetired 一帧一个地释放。 */
+     retireAll() {
++        // A new handover must not keep older, already detached batches waiting for idle frames.
++        this.retired.splice(0).forEach(scene => this.hooks.destroy(scene));
+         this.scenes.forEach(scene => {
+             this.hooks.detach?.(scene);
+             this.retired.push(scene);
+diff --git a/src/components/visualizer/prompt/createPromptPixiRuntime.ts b/src/components/visualizer/prompt/createPromptPixiRuntime.ts
+index 9aafdd1..2dd9c37 100644
+--- a/src/components/visualizer/prompt/createPromptPixiRuntime.ts
++++ b/src/components/visualizer/prompt/createPromptPixiRuntime.ts
+@@ -6,6 +6,7 @@ import { loadPixi } from '../pixi/loadPixi';
+ import { makePixiContext } from '../pixi/pixiWebGLContext';
+ import { linkPixiPrograms } from '../pixi/pixiProgramLinks';
+ import { resolveWordColor } from '../wordColoring';
++import { rememberBounded } from '../textMeasureCache';
+ import { buildPromptCard, PROMPT_MONO_STACK, PROMPT_PALETTE, type PromptCardView } from './promptBox';
+ import type { PromptBoxPlan } from './promptProgram';
+ 
+@@ -536,8 +537,7 @@ export class PromptPixiRuntime {
+          */
+         const resolved = resolveWordColor(key, colors, '');
+         const value = resolved ? themeColor(this.pixi, resolved, PROMPT_PALETTE.bone, 0.55) : null;
+-        this.highlightMap.set(key, value);
+-        return value;
++        return rememberBounded(this.highlightMap, key, value, 1024);
+     }
+ 
+     /** 一整句的姿势：字的落下与高亮、下划线、以及整块窗的镜头。 */
+@@ -691,6 +691,7 @@ export class PromptPixiRuntime {
+     swapSong(song: PromptSongContext) {
+         if (this.destroyed) return;
+         const previous = this.options.song;
++        if (song.seed !== previous.seed) this.highlightMap.clear();
+         const sameProgram = song.boxes === previous.boxes;
+         const sameLook = song.theme?.fontStyle === previous.theme?.fontStyle
+             && song.fontScale === previous.fontScale;
