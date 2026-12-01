@@ -1520,6 +1520,11 @@ async init(parent: HTMLElement, options?: { fixedWidth?: number, fixedHeight?: n
     this.glitchFilter.time = time % 600;
   }
 
+  setViewportSize(width: number, height: number): void {
+    this.app.renderer.resize(width, height);
+    this.rebuildAllEffects();
+  }
+
   get canvas(): HTMLCanvasElement {
     return this.app.canvas as HTMLCanvasElement;
   }

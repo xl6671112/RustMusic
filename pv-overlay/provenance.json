@@ -4,5 +4,5 @@
   "license": "AGPL-3.0-only",
   "originalAuthor": "DanteAlighieri13210914",
   "forkAuthor": "VTB-LIVE",
-  "modifications": "RustMusic local playback and canvas adapter; fallingText, verticalSubText and pixelTypewriter adapted to current lyrics, seeks and pauses on 2026-11-30. Other upstream engine, effects and templates are unmodified."
+  "modifications": "RustMusic local playback, canvas and palette adapters; fallingText, verticalSubText and pixelTypewriter adapted to current lyrics, seeks and pauses on 2026-11-30. centeredSquares supports a custom lyric text color on 2026-12-01. PVEngine supports changing the actual render dimensions for portrait lyrics and video exports on 2026-12-01. Other upstream engine behavior, effects and templates are unmodified."
 }

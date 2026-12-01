@@ -36,6 +36,7 @@ import AiRuntimeSettings from "../components/AiRuntimeSettings";
 import AiModelDownloads from "../components/AiModelDownloads";
 import UserAccountSettings from "../components/UserAccountSettings";
 import LyricsFontPicker from "../components/LyricsFontPicker";
+import PlayerShortcutsSettings from "../components/PlayerShortcutsSettings";
 import type { DesktopLyricsStyle } from "../theme";
 
 const EQ_FREQS = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
@@ -400,6 +401,7 @@ export default function SettingsView() {
               "Audio continues playing in the tray; use the tray icon to reopen the window or quit."
             )}
           </p>
+          <PlayerShortcutsSettings />
         </section>
 
         {/* 外观 */}

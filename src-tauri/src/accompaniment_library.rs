@@ -2,6 +2,121 @@
 use super::{AccompanimentResult, valid_wav};
 use std::{collections::HashSet, fs, io::Write, path::Path};
 
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Management {
+    deleted: HashSet<String>,
+    defaults: std::collections::HashMap<String, String>,
+}
+
+static MANAGEMENT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn item_key(result: &AccompanimentResult) -> String {
+    if result.path.starts_with("cloud:") {
+        format!("{}:{}", result.cloud_account.as_deref().unwrap_or(""), result.path)
+    } else { result.path.replace('\\', "/").to_lowercase() }
+}
+
+fn source_key(result: &AccompanimentResult) -> String {
+    if !result.source_kind.is_empty() && !result.source_id.is_empty() {
+        format!("{}:{}:{}", result.source_kind, result.source_id, super::shared::stem(result))
+    } else if let Some(path) = &result.original_source {
+        format!("path:{}:{}", path.replace('\\', "/").to_lowercase(), super::shared::stem(result))
+    } else {
+        format!("metadata:{}:{}:{}:{}:{}", result.title.trim().to_lowercase(), result.artist.trim().to_lowercase(),
+            result.album.trim().to_lowercase(), result.duration_ms, super::shared::stem(result))
+    }
+}
+
+fn read_management(directory: &Path) -> Result<Management, String> {
+    match fs::read(directory.join("library-management.json")) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| format!("读取伴奏管理设置失败: {e}")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Management::default()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+fn save_management(directory: &Path, value: &Management) -> Result<(), String> {
+    fs::create_dir_all(directory).map_err(|e| e.to_string())?;
+    let target = directory.join("library-management.json");
+    let temp = target.with_extension(format!("{}.partial", rand::random::<u64>()));
+    fs::write(&temp, serde_json::to_vec(value).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    fs::rename(temp, target).map_err(|e| e.to_string())
+}
+
+pub(super) fn managed(directory: &Path, mut results: Vec<AccompanimentResult>) -> Result<Vec<AccompanimentResult>, String> {
+    let _guard = MANAGEMENT_LOCK.lock().map_err(|e| e.to_string())?;
+    let management = read_management(directory)?;
+    results.retain(|result| !management.deleted.contains(&item_key(result)));
+    for result in &mut results {
+        result.is_default = management.defaults.get(&source_key(result)) == Some(&item_key(result));
+        if let Some(path) = result.vocals_path.clone().or_else(|| result.vocals_cloud_id.map(|id| format!("cloud:{id}"))) {
+            let mut vocal = result.clone(); vocal.path = path; vocal.stem = "vocals".into();
+            if management.deleted.contains(&item_key(&vocal)) { result.vocals_path = None; result.vocals_cloud_id = None; }
+        }
+    }
+    Ok(results)
+}
+
+pub(super) fn set_default(directory: &Path, result: &AccompanimentResult) -> Result<(), String> {
+    let _guard = MANAGEMENT_LOCK.lock().map_err(|e| e.to_string())?;
+    let mut management = read_management(directory)?;
+    management.defaults.insert(source_key(result), item_key(result));
+    save_management(directory, &management)
+}
+
+pub(super) fn has_cloud_default(directory: &Path, result: &AccompanimentResult) -> Result<bool, String> {
+    let _guard = MANAGEMENT_LOCK.lock().map_err(|e| e.to_string())?;
+    Ok(read_management(directory)?.defaults.get(&source_key(result)).is_some_and(|key| key.contains(":cloud:")))
+}
+
+pub(super) fn restore_generated(directory: &Path, result: &AccompanimentResult) -> Result<(), String> {
+    let _guard = MANAGEMENT_LOCK.lock().map_err(|e| e.to_string())?;
+    let mut management = read_management(directory)?;
+    let mut changed = management.deleted.remove(&item_key(result));
+    if let Some(id) = result.cloud_id {
+        changed |= management.deleted.remove(&format!("{}:cloud:{id}", result.cloud_account.as_deref().unwrap_or("")));
+    }
+    if changed { save_management(directory, &management)?; }
+    Ok(())
+}
+
+pub(super) fn delete(directory: &Path, result: &AccompanimentResult) -> Result<(), String> {
+    let _guard = MANAGEMENT_LOCK.lock().map_err(|e| e.to_string())?;
+    let mut management = read_management(directory)?;
+    let previous = management.clone();
+    let key = item_key(result);
+    // Validate the exact generated file before recording deletion; source songs are never accepted.
+    let audio = if result.path.starts_with("cloud:") { None } else {
+        let root = fs::canonicalize(directory).map_err(|e| e.to_string())?;
+        let path = fs::canonicalize(&result.path).map_err(|e| e.to_string())?;
+        if !path.starts_with(&root) || path.extension().is_none_or(|ext| !ext.eq_ignore_ascii_case("wav"))
+            || result.original_source.as_deref().and_then(|p| fs::canonicalize(p).ok()).as_ref() == Some(&path) {
+            return Err("只能删除已生成的伴奏文件".into());
+        }
+        Some(path)
+    };
+    management.deleted.insert(key.clone());
+    if let Some(id) = result.cloud_id {
+        management.deleted.insert(format!("{}:cloud:{id}", result.cloud_account.as_deref().unwrap_or("")));
+    }
+    management.defaults.retain(|_, value| value != &key);
+    // Persist the tombstone first so an interrupted cleanup cannot resurrect the item via cloud sync.
+    save_management(directory, &management)?;
+    if let Some(audio) = audio {
+        if let Err(error) = fs::remove_file(&audio) {
+            save_management(directory, &previous)?;
+            return Err(format!("删除伴奏失败，请先停止播放此音轨: {error}"));
+        }
+        for sidecar in [audio.with_extension("wav.result.json"), audio.with_extension("wav.cache.json")] {
+            match fs::remove_file(sidecar) {
+                Ok(()) => {}, Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}, Err(e) => return Err(e.to_string()),
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn persist(result: &AccompanimentResult) -> Result<(), String> {
     let audio = Path::new(&result.path);
     if !valid_wav(audio) { return Err("Cannot save an invalid accompaniment".into()); }
@@ -74,6 +189,52 @@ mod tests {
             model:super::super::MODEL.into(),upload_status:"failed_local_preserved".into(),
             upload_error:Some("fixture network failure".into()),source_kind:"netease".into(),source_id:"42".into(),
             cover:"https://fixture/real-cover.jpg".into(),duration_ms:234567, ..Default::default() }
+    }
+    #[test]
+    fn deleting_one_generated_version_preserves_source_and_other_versions() {
+        let dir = directory();
+        let source = dir.parent().unwrap().join(format!("original-{}.wav", rand::random::<u64>()));
+        fs::write(&source, b"original song must survive").unwrap();
+        let mut first = fixture(&dir, "first");
+        first.original_source = Some(source.to_string_lossy().into_owned());
+        first.cloud_id = Some(42); first.cloud_account = Some("account".into());
+        let second = fixture(&dir, "second");
+        persist(&first).unwrap(); persist(&second).unwrap();
+        set_default(&dir, &first).unwrap();
+        let known = managed(&dir, list(&dir).unwrap()).unwrap();
+        assert!(known.iter().find(|r| r.path == first.path).unwrap().is_default);
+        delete(&dir, &first).unwrap();
+        assert!(!Path::new(&first.path).exists());
+        assert!(!Path::new(&first.path).with_extension("wav.result.json").exists());
+        assert_eq!(fs::read(&source).unwrap(), b"original song must survive");
+        let mut cloud = first.clone(); cloud.path = "cloud:42".into();
+        let remaining = managed(&dir, vec![first.clone(), second.clone(), cloud]).unwrap();
+        assert_eq!(remaining.len(), 1, "A deleted local version must not resurrect through its cloud mirror");
+        assert_eq!(remaining[0].path, second.path);
+        assert!(!remaining[0].is_default, "Deleting the default must clear its selection without deleting alternatives");
+        let regenerated = fixture(&dir, "first"); persist(&regenerated).unwrap();
+        restore_generated(&dir, &regenerated).unwrap();
+        assert_eq!(managed(&dir, list(&dir).unwrap()).unwrap().len(), 2,
+            "An explicitly regenerated same-path render must be available again after deletion");
+        let mut dangerous = first.clone(); dangerous.path = source.to_string_lossy().into_owned();
+        assert!(delete(&dir, &dangerous).is_err(), "Outside source audio is never a generated library deletion target");
+        fs::remove_file(source).unwrap(); fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn cloud_defaults_and_deletions_are_local_and_account_scoped() {
+        let dir = directory();
+        let cloud = AccompanimentResult { path:"cloud:42".into(), cloud_id:Some(42), cloud_account:Some("one".into()),
+            source_kind:"qq".into(), source_id:"song".into(), ..Default::default() };
+        let mut other = cloud.clone(); other.cloud_account = Some("two".into());
+        set_default(&dir, &cloud).unwrap();
+        assert!(has_cloud_default(&dir, &cloud).unwrap());
+        let visible = managed(&dir, vec![cloud.clone(), other.clone()]).unwrap();
+        assert!(visible[0].is_default && !visible[1].is_default);
+        delete(&dir, &cloud).unwrap();
+        let visible = managed(&dir, vec![cloud, other]).unwrap();
+        assert_eq!(visible.len(), 1);
+        assert_eq!(visible[0].cloud_account.as_deref(), Some("two"), "Hiding this account's cloud result never hides another account's same numeric ID");
+        fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn restart_reads_real_metadata_and_preserves_local_after_upload_failure() {

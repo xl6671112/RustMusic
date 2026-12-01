@@ -167,7 +167,7 @@ pub(super) fn list(directory: &Path, account: &str) -> Result<Vec<AccompanimentR
         vocal.vocals_cloud_id = None;
     }
     results.extend(vocals);
-    let Some(cookie) = crate::credentials::get("netease_music_u") else { return Ok(results); };
+    let Some(cookie) = crate::credentials::get("netease_music_u") else { return library::managed(directory, results); };
     let available = rows(&cookie)?;
     reconcile_local(&mut results, &available, account)?;
     let references = list_references(directory, account)?;
@@ -195,7 +195,7 @@ pub(super) fn list(directory: &Path, account: &str) -> Result<Vec<AccompanimentR
             ..Default::default()
         });
     }
-    Ok(results)
+    library::managed(directory, results)
 }
 
 pub(super) fn publish(result: &mut AccompanimentResult, directory: &Path, account: &str, replace: bool) -> Result<(), String> {

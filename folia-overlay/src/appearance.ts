@@ -40,6 +40,7 @@ export type Asset = { id: string; name: string; file: string };
 export const imageUrls = (assets?: Asset[]) => assets?.map(({id, name, file}) => ({ id, name, url: `/folia-images/${file}` }));
 
 export type FoliaSettings = {
+  canvasOrientation?: "landscape" | "portrait";
   preset?: string;
   lyricTimeline?: "original" | "split";
   foliaTunings?: Record<string, Record<string, unknown>>;

@@ -1,18 +1,22 @@
 import { PVEngine } from "../upstream/src/engine/PVEngine";
 import type { ColorPalette, TemplateConfig } from "../upstream/src/types/engine";
 import { catalog, resolveTemplate } from "./templates";
+import { applyPalette } from "./applyPalette";
 import "./style.css";
 
 type Lyric = { timeMs: number | null; text: string; words?: { startMs: number; endMs: number; text: string }[] };
 type PvSettings = { template?: string; palette?: Partial<ColorPalette>; font?: string; speed?: number; background?: boolean };
-type Settings = { preset?: string; pv?: PvSettings; font?: string; fontFile?: string; motion?: boolean; lyricTimeline?: string };
+type Settings = { canvasOrientation?: "landscape" | "portrait"; preset?: string; pv?: PvSettings; font?: string; fontFile?: string; motion?: boolean; lyricTimeline?: string };
 type State = { canvasEnabled?: boolean; trackKey?: string; durationMs?: number; positionMs?: number; lyricOffsetMs?: number; playbackRate?: number; playing?: boolean; lyrics?: { synced?: boolean; lines?: Lyric[] }; settings?: Settings };
 
 const stage = document.getElementById("pv-stage")!;
 const errorLabel = document.getElementById("pv-error")!;
 const engine = new PVEngine();
+let renderWidth = 1280, renderHeight = 720;
 function fitStage() {
-  stage.style.setProperty("--pv-scale", String(Math.min(innerWidth / 1280, innerHeight / 720)));
+  stage.style.width = `${renderWidth}px`;
+  stage.style.height = `${renderHeight}px`;
+  stage.style.setProperty("--pv-scale", String(Math.min(innerWidth / renderWidth, innerHeight / renderHeight)));
 }
 const canvasId = /^\/canvas\/([a-zA-Z0-9-]+)\/?$/.exec(location.pathname)?.[1]
   ?? new URLSearchParams(location.search).get("canvas");
@@ -74,6 +78,14 @@ async function importFont(settings: Settings) {
 function apply(next: State) {
   state = next;
   const settings = preview ?? next.settings ?? {};
+  const portrait = settings.canvasOrientation === "portrait", exporting = location.pathname.startsWith("/video-export/");
+  const width = exporting ? innerWidth : portrait ? 720 : 1280, height = exporting ? innerHeight : portrait ? 1280 : 720;
+  if (renderWidth !== width || renderHeight !== height) {
+    renderWidth = width; renderHeight = height;
+    engine.setViewportSize(width, height);
+    fitStage();
+  }
+  stage.dataset.canvasOrientation = portrait ? "portrait" : "landscape";
   const pv = settings.pv ?? {};
   const hasLyrics = next.lyrics?.lines?.some(line => line.text?.trim());
   stage.hidden = next.canvasEnabled === false || !hasLyrics;
@@ -82,10 +94,7 @@ function apply(next: State) {
     settingsSignature = signature;
     const original = resolveTemplate(pv.template);
     const template: TemplateConfig = structuredClone(original);
-    for (const key of ["background", "primary", "secondary", "accent", "text"] as const) {
-      const value = pv.palette?.[key];
-      if (value && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(value)) template.palette[key] = value;
-    }
+    applyPalette(template, pv.palette);
     const imported = importedFace && loadedFont === settings.fontFile;
     const font = imported ? `RustMusic-${settings.fontFile!.split(".")[0]}` : pv.font || settings.font || original.fontFamily;
     engine.fontFamily = font || null;

@@ -49,7 +49,7 @@ const FOLIA_PAGE: &str = r#"<!doctype html><html lang="zh-CN"><head><meta charse
 fn regular_lyrics_page() -> &'static str {
     include_str!("../../src/obs-lyrics.html")
 }
-fn lyrics_page_for_settings(settings: &Value) -> &'static str {
+pub(crate) fn lyrics_page_for_settings(settings: &Value) -> &'static str {
     if uses_folia_renderer(settings) {
         FOLIA_PAGE
     } else if settings.get("preset").and_then(Value::as_str) == Some("jizura") {
@@ -70,6 +70,10 @@ pub fn publish_obs_lyrics(state: State<'_, AppState>, payload: Value) {
         *cache = payload;
     }
     let _ = &state;
+}
+
+pub(crate) fn video_snapshot() -> Result<Value, String> {
+    lyric_cache().lock().map(|snapshot| snapshot.clone()).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -408,6 +412,9 @@ Some("pv-tool" | "jizura" | "classic" | "karaoke" | "neon" | "minimal" | "stage"
     ) {
         return Err("Invalid lyrics display mode".into());
     }
+    if o.get("canvasOrientation").is_some_and(|value| !matches!(value.as_str(), Some("landscape" | "portrait"))) {
+        return Err("Invalid lyrics canvas orientation".into());
+    }
     if o.get("motion").and_then(Value::as_bool).is_none()
         || o.get("htmlTuningEnabled").is_some_and(|value| !value.is_boolean())
         || o.get("css")
@@ -567,6 +574,7 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
         );
         return;
     }
+    if crate::lyrics_video_export::serve(&mut stream, path) { return; }
     if path == "/system-fonts" {
         let (status, body) = match system_font_families() {
             Ok(fonts) => ("200 OK", serde_json::to_string(&fonts).unwrap_or_else(|_| "[]".into())),
@@ -782,6 +790,18 @@ mod tests {
             "strokeWidth": 0, "lineHeight": 1.25, "letterSpacing": 0,
             "translationSize": 23, "rows": 3, "offsetY": 0
         })
+    }
+
+    #[test]
+    fn canvas_orientation_is_optional_for_old_templates_and_rejects_unknown_values() {
+        let mut settings = test_settings("classic");
+        assert!(validate_settings(&settings).is_ok(), "saved templates from older versions must keep loading");
+        for orientation in ["landscape", "portrait"] {
+            settings["canvasOrientation"] = json!(orientation);
+            assert!(validate_settings(&settings).is_ok(), "both output directions must be persistable");
+        }
+        settings["canvasOrientation"] = json!("sideways");
+        assert!(validate_settings(&settings).is_err(), "invalid shared templates must not select an undefined output size");
     }
 
     #[test]

@@ -1,4 +1,5 @@
 {
+  "canvasOrientation": "landscape",
   "autoUpdateStyles": true,
   "preset": "classic",
   "mode": "current-next",

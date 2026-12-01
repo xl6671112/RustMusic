@@ -205,8 +205,12 @@ impl GpuSource {
     }
 
     pub(super) fn next_frame(&self) -> Result<Option<GpuFrame>, String> {
+        self.next_frame_wait(Duration::from_millis(100))
+    }
+
+    pub(super) fn next_frame_wait(&self, timeout: Duration) -> Result<Option<GpuFrame>, String> {
         let mut slot = self.frames.0.lock().map_err(|e| e.to_string())?;
-        if slot.is_none() { slot = self.frames.1.wait_timeout(slot, Duration::from_millis(100)).map_err(|e| e.to_string())?.0; }
+        if slot.is_none() && !timeout.is_zero() { slot = self.frames.1.wait_timeout(slot, timeout).map_err(|e| e.to_string())?.0; }
         slot.take().transpose().map(|frame| frame.map(GpuFrame))
     }
 }

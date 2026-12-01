@@ -11,6 +11,9 @@ import LyricsFontPicker from "./LyricsFontPicker";
 import { JIZURA_STYLES, createJizuraSettings } from "../jizuraSettings";
 import { PV_STYLES } from "../pvSettings";
 import PvSettings from "./PvSettings";
+import LyricsVideoExport from "./LyricsVideoExport";
+import LyricsOrientationSettings from "./LyricsOrientationSettings";
+import { lyricOrientationForAspect, lyricsPreviewStyle, withLyricsOrientation } from "../lyricsOrientation";
 import { useStore } from "../store";
 import { exportFoliaPackage, importFoliaPackage } from "../foliaPackage";
 import ObsLyricsApiSettings from "./ObsLyricsApiSettings";
@@ -328,7 +331,8 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       <label className="col-span-2 min-w-0 space-y-1.5">歌词互动挂件<select aria-label="歌词互动挂件" disabled={draft.htmlTuningEnabled===false} className={ctl+" block w-full"} value={draft.widget} onChange={e=>field("widget",e.target.value)}>{widgets.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
       </>}
     </div>
-    {pvSelected?<PvSettings value={draft} disabled={saving} onChange={patchPvSettings}/>:jizuraSelected?<Suspense fallback={<p role="status" className="mt-4 text-[12px] text-[var(--ink-3)]">正在加载 JIZURA 设置…</p>}><JizuraSettings value={draft.jizura} onChange={value=>field("jizura",value)}/></Suspense>:foliaSelected?<div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--shade)] p-3">
+    <div className="mt-4"><LyricsOrientationSettings value={draft.canvasOrientation} disabled={saving} onChange={orientation=>{setDraft(previous=>withLyricsOrientation(previous,orientation));setStatus("有未保存的修改")}}/></div>
+    {pvSelected?<PvSettings value={draft} disabled={saving} onChange={patchPvSettings}/>:jizuraSelected?<Suspense fallback={<p role="status" className="mt-4 text-[12px] text-[var(--ink-3)]">正在加载 JIZURA 设置…</p>}><JizuraSettings value={draft.jizura} onChange={value=>{setDraft(previous=>({...previous,jizura:value,canvasOrientation:lyricOrientationForAspect(value.project?.aspect)}));setStatus("有未保存的修改")}}/></Suspense>:foliaSelected?<div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--shade)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h4 className="text-[12px] font-semibold text-[var(--ink)]">Folia 歌词样式设置</h4><p className="mt-1 text-[10px] text-[var(--ink-3)]">关闭自定义动画时，当前样式使用原版动画参数。</p></div>
         <div className="flex flex-wrap items-center gap-2">
@@ -425,9 +429,10 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     </>}
     <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-5 text-[var(--ink-3)]"><span className="font-semibold text-[var(--ink-2)]">{pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版预览":jizuraSelected?"JIZURA 实时歌词预览":"实时预览"}</span><span>跟随当前歌曲 · 当前歌词风格立即预览</span></div>
     <div className="mt-2 overflow-hidden rounded-xl border border-[var(--line)]" style={{backgroundColor:"#202127",backgroundImage:"conic-gradient(#2b2c33 25%,transparent 0 50%,#2b2c33 0 75%,transparent 0)",backgroundSize:"20px 20px"}}>
-      <iframe key={foliaSelected?"folia":jizuraSelected?"jizura":pvSelected?"pv":"lyrics"} ref={frame} title={pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版歌词预览":jizuraSelected?"JIZURA 实时歌词预览":"OBS 歌词预览"} src={previewUrl} onLoad={()=>frame.current?.contentWindow?.postMessage({type:"obs-preview-settings",settings:draft},"http://127.0.0.1:17842")} className="block h-72 w-full border-0" />
+      <iframe key={foliaSelected?"folia":jizuraSelected?"jizura":pvSelected?"pv":"lyrics"} ref={frame} title={pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版歌词预览":jizuraSelected?"JIZURA 实时歌词预览":"OBS 歌词预览"} src={previewUrl} onLoad={()=>frame.current?.contentWindow?.postMessage({type:"obs-preview-settings",settings:draft},"http://127.0.0.1:17842")} className="block border-0" style={lyricsPreviewStyle(draft)} />
     </div>
     <p className="mt-2 text-[10px] leading-relaxed text-[var(--ink-3)]">透明网格仅用于预览；没有播放歌曲或当前没有歌词时，此处保持空白。</p>
+    <LyricsVideoExport settings={draft} disabled={!loaded||saving}/>
     <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-4">
       <button type="button" disabled={saving||creatingStyle||styleTemplates===null} className={ctl+" !border-transparent !bg-[var(--accent)] !text-[var(--accent-on)] font-medium"} onClick={save}>{saving?"保存中…":"保存设置"}</button>
       <button type="button" className={ctl} onClick={()=>{if(window.confirm("确定重置歌词样式和自定义歌词 HTML？此操作会覆盖当前设置。")){setDraft({...initial});setStatus("重置待保存")}}}>重置…</button>

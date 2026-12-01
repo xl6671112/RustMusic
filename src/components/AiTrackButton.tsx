@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { useStore } from "../store";
 import type { CurrentTrack } from "../types";
-import { rememberAccompaniment } from "../accompanimentAvailability";
+import { getAccompanimentRevision, rememberAccompaniment, subscribeAccompanimentChanges } from "../accompanimentAvailability";
 import { hasPendingAccompaniment, enqueueAccompanimentTask, type AccompanimentResult, getAccompanimentTasks, subscribeAccompanimentTasks } from "../accompanimentTasks";
 
 type Stem = "instrumental" | "vocals";
@@ -20,6 +20,7 @@ export default function AiTrackButton() {
   const [requestedStem, setRequestedStem] = useState<Stem>("instrumental");
   const [accompanimentStatus, setAccompanimentStatus] = useState<{ path: string; checked: boolean; ready: boolean }>({ path: "", checked: false, ready: false });
   const tasks = useSyncExternalStore(subscribeAccompanimentTasks, getAccompanimentTasks);
+  const libraryRevision = useSyncExternalStore(subscribeAccompanimentChanges, getAccompanimentRevision);
   const currentRef = useRef(current);
   const accompanimentStatusRef = useRef(accompanimentStatus);
   const toggleRef = useRef<(stem: Stem) => Promise<void>>(async () => {});
@@ -47,6 +48,11 @@ export default function AiTrackButton() {
     setAccompanimentStatus(checking);
     void invoke<AccompanimentResult | null>("find_accompaniment", { query: queryFor(track) }).then((result) => {
       if (disposed) return;
+      const previous = session.current;
+      if (libraryRevision > 0 && selectedRef.current && previous?.path === track.path && previous.result.path !== result?.path) {
+        selectedRef.current = null; setSelected(null);
+        void invoke("switch_accompaniment", { expectedPath: track.path, target: track, instrumental: false }).catch((reason) => setError(String(reason)));
+      }
       if (result?.path) { session.current = { path: track.path, result }; rememberAccompaniment(result); }
       else if (session.current?.path === track.path) session.current = undefined;
       const next = { path: track.path, checked: true, ready: !!result?.path };
@@ -61,7 +67,7 @@ export default function AiTrackButton() {
       setError(String(reason));
     });
     return () => { disposed = true; };
-  }, [current?.path, completed]);
+  }, [current?.path, completed, libraryRevision]);
   const queryFor = (track: CurrentTrack) => ({
     kind: track.kind, id: String(track.nid ?? track.qid ?? track.kgid ?? track.id ?? track.path),
     title: track.title, artist: track.artist, album: track.album, cover: track.cover,

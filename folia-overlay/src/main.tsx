@@ -170,6 +170,9 @@ function FoliaOverlay({ state, live }: {
   const tunings = state.settings?.foliaTuningEnabled?.[mode] === false ? undefined : state.settings?.foliaTunings;
   const appearance = state.settings?.foliaAppearance;
   const showBackground = appearance?.showOriginalBackground === true;
+  const portrait = state.settings?.canvasOrientation === "portrait";
+  const ratio = portrait ? 9 / 16 : 16 / 9;
+  const exporting = location.pathname.startsWith("/video-export/");
   const assets = state.settings?.foliaAssets;
   useFoliaFont("RustMusicFoliaLyrics", appearance?.fontFile);
   useFoliaFont("RustMusicFoliaSubtitles", appearance?.subtitleFontFile);
@@ -305,7 +308,7 @@ function FoliaOverlay({ state, live }: {
   return (
     <LyricRenderQualityGlobalContext.Provider value={normalizeLyricRenderQuality(appearance?.renderQuality)}>
       <VisualizerBackdropContext.Provider value={FRAME}>
-        <div ref={viewportRef} className="relative h-full w-full overflow-hidden" style={{ background: "transparent", fontFamily: theme.fontFamily }}>
+        <div ref={viewportRef} data-canvas-orientation={portrait ? "portrait" : "landscape"} className="absolute overflow-hidden" style={{ background: "transparent", fontFamily: theme.fontFamily, left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: exporting ? "100%" : `min(100vw, ${100 * ratio}vh)`, height: exporting ? "100%" : `min(100vh, ${100 / ratio}vw)` }}>
           {showBackground && originalBackground !== false && <div data-folia-original-background className="pointer-events-none absolute inset-0"><Suspense fallback={null}>
             <VisualizerBackgroundRenderer theme={theme} audioPower={audioPower} audioBands={EMPTY_BANDS}
               config={originalBackground?.(rendererProps) ?? rendererProps.background}

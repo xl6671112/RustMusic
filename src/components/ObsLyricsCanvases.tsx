@@ -8,6 +8,7 @@ import { createJizuraSettings, JIZURA_STYLES } from "../jizuraSettings";
 import { PV_STYLES } from "../pvSettings";
 import CanvasLyricsEditor from "./CanvasLyricsEditor";
 import { spoutName, useLyricsOutputs } from "../useLyricsOutputs";
+import { lyricsPreviewStyle } from "../lyricsOrientation";
 
 type Canvas = { id: string; name: string; settings: Config; enabled?: boolean; visible?: boolean };
 type CanvasPreset = { id: string; name: string; canvases: Canvas[] };
@@ -154,7 +155,7 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
         {active.canvases.length === 0 ? <p className="mt-2 text-[11px] text-[var(--ink-3)]">暂无歌词画布</p> : <div className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2">
           {active.canvases.map((canvas, index) => <div key={canvas.id} className="min-w-0 overflow-hidden rounded-md border border-[var(--line)] bg-black/10">
             <p className="truncate px-2 py-1 text-[11px] text-[var(--ink-2)]">{index + 1}. {canvas.name}</p>
-            <iframe title={`画布 ${index + 1} 预览`} src={canvasUrl(canvas.id)} loading="lazy" className="block aspect-video w-full border-0 bg-transparent" />
+            <iframe title={`画布 ${index + 1} 预览`} src={canvasUrl(canvas.id)} loading="lazy" className="block border-0 bg-transparent" style={lyricsPreviewStyle(canvas.settings)} />
           </div>)}
         </div>}
       </section>}

@@ -13,6 +13,7 @@ export type AccompanimentOnlineInput = {
 };
 
 export type AccompanimentResult = {
+  isDefault?: boolean;
   path: string;
   device: string;
   model: string;
@@ -208,6 +209,11 @@ export function subscribeAccompanimentTasks(listener: () => void) {
 
 export function getAccompanimentTasks() {
   return snapshot;
+}
+
+export function forgetAccompanimentTaskResult(path: string) {
+  tasks = tasks.filter((task) => task.result?.path !== path);
+  publish();
 }
 
 export function hasPendingAccompaniment(kind: string, id: string, path: string, modelId?: string) {

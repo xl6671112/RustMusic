@@ -83,6 +83,27 @@ try {
     checks.push({ name: template.id, pixels: stats, textTree });
   }
   await page.screenshot({ path: path.join(output, "desktop-transparent.png"), omitBackground: true });
+  fixture.settings.pv.palette = { text: "#17d54b", background: "#8a1347" };
+  fixture.settings.pv.background = true;
+  for (const template of catalog) {
+    fixture.settings.pv.template = template.id;
+    position(2500);
+    await page.waitForFunction(id => document.querySelector("canvas")?.dataset.template === id, template.id);
+    await page.waitForTimeout(200);
+    const colors = await page.evaluate(() => {
+      const visit = node => [typeof node.text === "string" && node.text ? node.style?.fill : null, ...(node.children || []).flatMap(visit)];
+      const engine = rustMusicPv.engine;
+      return { fill: visit(engine.app.stage).filter(Boolean), background: engine.palette.background, effects: engine.currentTemplate.effects };
+    });
+    assert.equal(colors.background, "#8a1347", `${template.id}: background color is applied to the renderer`);
+    const expected = /^(?:#17d54b|1561931)$/i;
+    const shard = colors.effects.find(effect => effect.type === "shardTextV2");
+    assert(colors.fill.some(color => expected.test(String(color))) || shard?.config.shardColor === "#17d54b", `${template.id}: user font color reaches actual lyric text instead of an unused palette entry: ${JSON.stringify(colors.fill)}`);
+  }
+  delete fixture.settings.pv.palette;
+  fixture.settings.pv.background = false;
+  position(2500);
+  checks.push({ name: "all 18 templates apply custom lyric and background colors to rendered effects" });
   const paused = (await runtime()).time;
   await page.waitForTimeout(350);
   assert(Math.abs((await runtime()).time - paused) < 0.03, "paused lyrics stay on the native player position");

@@ -127,6 +127,10 @@
 .lyrics[data-motion="on"] .lyric-exiting{position:absolute;pointer-events:none;animation:var(--lyric-exit,lyric-depart .25s ease-in both)}
 .lyrics[data-playing="false"] *,.lyrics[data-playing="false"] *::before,.lyrics[data-playing="false"] *::after{animation-play-state:paused!important}
 @keyframes lyric-depart{to{opacity:0;transform:translateY(-8px)}}
+body{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16))}
+body[data-canvas-orientation="portrait"]{width:min(100vw,calc(100vh * 9 / 16));height:min(100vh,calc(100vw * 16 / 9))}
+body[data-video-export="true"]{width:100%;height:100%}
+.lyrics{width:min(92%,var(--width,900px))}
 </style></head><body><main id="lyrics" class="lyrics" data-preset="classic" data-mode="current-next" data-motion="on"><div class="current" id="current"></div><div class="next" id="next"></div><div class="widgets" id="widgets"><span class="widget widget-orbit">✦</span><span class="widget widget-spark">♪</span><span class="widget-bars"><i></i><i></i><i></i><i></i><i></i></span><span class="widget-bars widget-bars-right"><i></i><i></i><i></i><i></i><i></i></span></div></main><script>
 const root=document.querySelector('#lyrics'),cur=document.querySelector('#current'),next=document.querySelector('#next'),trailCanvas=document.createElement('canvas'),bounceWidget=document.createElement('span'),customFrame=document.createElement('iframe');trailCanvas.id='bounce-trail';trailCanvas.setAttribute('aria-hidden','true');bounceWidget.id='bounce-widget';bounceWidget.setAttribute('aria-hidden','true');bounceWidget.textContent='✦';root.append(trailCanvas,bounceWidget);customFrame.title='自定义歌词';customFrame.setAttribute('sandbox','allow-scripts');customFrame.setAttribute('aria-label','隔离的自定义歌词页面');Object.assign(customFrame.style,{position:'fixed',inset:'0',width:'100%',height:'100%',border:'0',background:'transparent',pointerEvents:'none',display:'none',zIndex:'10'});document.body.append(customFrame);let signature='',styleSignature='',customDocumentSignature='',previewSettings=null,activeSettings={},customState=null,customDeclaredFields=[],widgetBeat='',bounceFlight=null,bouncePosition=null,trailPoints=[],lastBounceIndex=-1,lastBounceTrack='',trailDpr=1;
 function customSettingFields(html,values={}){const parsed=new DOMParser().parseFromString(html,'text/html'),seen=new Set(),fields=[];for(const el of parsed.querySelectorAll('[data-rustmusic-setting]')){const id=el.getAttribute('data-rustmusic-setting')||'',type=el.getAttribute('data-rustmusic-type'),fallback=el.getAttribute('data-rustmusic-default')||'',label=el.getAttribute('data-rustmusic-label')||'';if(!/^[a-z][a-z0-9-]{0,31}$/.test(id)||seen.has(id)||!label||label.length>32)continue;seen.add(id);let value;if(type==='color'&&/^#[0-9a-f]{6}$/i.test(fallback))value=values[id]||fallback;else if(type==='number'){const min=Number(el.getAttribute('data-rustmusic-min')),max=Number(el.getAttribute('data-rustmusic-max')),step=Number(el.getAttribute('data-rustmusic-step')||1),defaultValue=Number(fallback);if(![min,max,step,defaultValue].every(Number.isFinite)||min>defaultValue||defaultValue>max||step<=0)continue;const selected=Number(values[id]),safe=Number.isFinite(selected)?Math.max(min,Math.min(max,selected)):defaultValue;value={min,max,step,value:safe}}else continue;fields.push({id,type,label,value})}return fields}
@@ -210,6 +214,9 @@ const fontStyle=document.createElement('style'),presetStyle=document.createEleme
 document.head.append(fontStyle,presetStyle,customStyle);
 customFrame.addEventListener('load',publishCustomState);
 function applySettings(x={}){
+ document.body.dataset.canvasOrientation=x.canvasOrientation==='portrait'?'portrait':'landscape';
+ document.body.dataset.videoExport=String(location.pathname.startsWith('/video-export/'));
+ customFrame.style.position='absolute';
  const sig=JSON.stringify(x);
  if(sig===styleSignature)return;
  styleSignature=sig;

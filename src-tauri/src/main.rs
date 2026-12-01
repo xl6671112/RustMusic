@@ -20,6 +20,10 @@ mod pitch;
 mod tonality;
 mod studio_one;
 mod studio_one_shortcuts;
+mod player_shortcuts;
+mod lyrics_video_export;
+#[cfg(windows)]
+mod lyrics_video_renderer;
 #[cfg(windows)]
 mod studio_one_window;
 mod user_account;
@@ -104,6 +108,8 @@ fn is_virtual_machine() -> bool {
 
 fn main() {
     #[cfg(windows)]
+    if lyrics_video_renderer::run_if_requested() { return; }
+    #[cfg(windows)]
     if lyrics_capture_renderer::run_if_requested() { return; }
     // WebKitGTK 2.4x 默认的 DMABUF 渲染器在虚拟机（vmwgfx）等无 DMA-BUF
     // 支持的显卡驱动上整窗黑屏（界面与音频均正常，仅画面不绘制）。
@@ -136,6 +142,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(studio_one_shortcuts::Shortcuts::default())
+        .manage(player_shortcuts::Shortcuts::default())
         .on_window_event(|window, event| {
             if window.label() == "host-console" && matches!(event, tauri::WindowEvent::Destroyed) {
                 let app = window.app_handle().clone();
@@ -368,6 +375,8 @@ fn main() {
             });
 
             obs_lyrics_canvases::init(&app.state::<AppState>());
+            let shortcut_handle = handle.clone();
+            std::thread::spawn(move || player_shortcuts::init(&shortcut_handle));
             obs_lyrics::start_server(eng, obs_settings, app_data.join("lyrics-fonts"));
             obs_lyrics_api::start(app.handle().clone());
 
@@ -391,6 +400,13 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            player_shortcuts::player_shortcuts_get,
+            player_shortcuts::player_shortcut_set,
+            lyrics_video_export::start_lyrics_video_export,
+            lyrics_video_export::lyrics_video_export_status,
+            lyrics_video_export::cancel_lyrics_video_export,
+            accompaniment::delete_accompaniment,
+            accompaniment::set_default_accompaniment,
             tonality::detect_track_key,
             branding::get_branding,
             user_account::user_account_request,

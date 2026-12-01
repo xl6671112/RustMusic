@@ -28,7 +28,7 @@ try {
       transformCallback: () => 1,
       invoke: async (command, args) => {
         if (command === "plugin:event|listen") return 1;
-        if (command === "plugin:event|unlisten" || command === "validate_obs_lyrics_template") return null;
+        if (command === "plugin:event|unlisten" || command === "validate_obs_lyrics_template" || command === "lyrics_video_export_status") return null;
         if (command === "get_obs_lyrics_settings") return localStorage.getItem("settings") || '{}';
         if (command === "set_obs_lyrics_settings") { localStorage.setItem("settings", args.settings); return null; }
         if (command === "get_obs_lyrics_templates") return localStorage.getItem("templates") || '[]';
@@ -46,7 +46,7 @@ try {
   let failCatalog = true;
   await page.route("http://127.0.0.1:17842/**", route => {
     if (new URL(route.request().url()).pathname === "/pv-assets/catalog.json") return failCatalog ? route.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "unavailable" }) : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: catalog });
-    return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Preview fixture</title>" });
+    return route.fulfill({ contentType: "text/html", body: '<!doctype html><title>Preview fixture</title><script>addEventListener("message",event=>{if(event.data?.type==="obs-preview-settings")window.previewSettings=event.data.settings})</script>' });
   });
   await page.goto(`http://127.0.0.1:1464/${html}`, { waitUntil: "domcontentloaded", timeout: 120000 });
   const styles = page.getByLabel("歌词风格", { exact: true });
@@ -69,9 +69,26 @@ try {
   await page.getByLabel("PV 文字色", { exact: true }).waitFor();
   assert.equal(await page.getByLabel("PV 动画速度").inputValue(), String(catalog.at(-1).speed), "unmodified settings must display the actual original template speed");
   await styles.selectOption("pv:blueBold");
+  const landscape = page.getByRole("radio", { name: "横屏 16:9", exact: true });
+  const portrait = page.getByRole("radio", { name: "竖屏 9:16", exact: true });
+  const preview = page.getByTitle("PV Tool 实时歌词预览", { exact: true });
+  assert.equal(await landscape.getAttribute("aria-checked"), "true", "legacy and original lyric styles default to landscape");
+  async function previewRatio(expected) {
+    const ratio = await preview.evaluate(element => element.clientWidth / element.clientHeight);
+    assert.ok(Math.abs(ratio - expected) < 0.01, `preview must render the selected aspect ratio, actual ${ratio}`);
+  }
+  await previewRatio(16 / 9);
+  await portrait.click();
+  await previewRatio(9 / 16);
+  const previewFrame = await (await preview.elementHandle()).contentFrame();
+  await previewFrame.waitForFunction(() => window.previewSettings?.canvasOrientation === "portrait");
+  assert.equal(await page.getByLabel("视频画幅", { exact: true }).inputValue(), "16:9", "export dimensions remain independent from the live lyric canvas");
   await page.getByLabel("PV 动画速度").fill("1.8");
   await page.getByLabel("显示背景", { exact: true }).check();
   await page.getByLabel("PV 文字色", { exact: true }).fill("#123abc");
+  await page.getByLabel("显示背景", { exact: true }).uncheck();
+  await page.getByLabel("PV 背景色", { exact: true }).fill("#21ab43");
+  assert.equal(await page.getByLabel("显示背景", { exact: true }).isChecked(), true, "choosing a background color makes the background visible immediately");
   await page.getByLabel("新歌词风格名称", { exact: true }).fill("我的 PV");
   const save = page.getByRole("button", { name: "保存设置", exact: true });
   await save.click();
@@ -80,8 +97,11 @@ try {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("templates"))[0]);
   assert.equal(saved.settings.pv.template, "blueBold");
   assert.equal(saved.settings.pv.palette.text, "#123abc");
+  assert.equal(saved.settings.pv.palette.background, "#21ab43");
+  assert.equal(saved.settings.pv.palette.primary, undefined, "editing individual colors preserves the original effect colors until explicitly changed");
   assert.equal(saved.settings.pv.speed, 1.8);
   assert.equal(saved.settings.pv.background, true);
+  assert.equal(saved.settings.canvasOrientation, "portrait", "saving an original style as a copy must retain its portrait canvas");
   await page.getByLabel("PV 动画速度").fill("2.4");
   await save.click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("templates"))[0].settings.pv.speed === 2.4);
@@ -92,12 +112,21 @@ try {
   await page.getByRole("button", { name: "展开设置", exact: true }).click();
   await page.getByLabel("PV 文字色", { exact: true }).waitFor();
   assert.equal(await page.getByLabel("PV 动画速度").inputValue(), "2.4");
+  assert.equal(await portrait.getAttribute("aria-checked"), "true", "the saved orientation must survive returning to settings");
+  await previewRatio(9 / 16);
+  await page.getByLabel("新歌词风格名称", { exact: true }).fill("竖屏歌词副本");
+  await page.getByRole("button", { name: "另存为新风格", exact: true }).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("templates") || '[]').length === 2);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("templates"))[1].settings.canvasOrientation), "portrait", "save-as must carry the canvas orientation into the new style");
   assert.equal(await page.getByLabel("PV 主色", { exact: true }).inputValue(), catalog[0].palette.primary, "partial palette settings must keep all other original template colors");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("main > section")).opacity === "1");
   await page.screenshot({ path: `${out}/desktop.png`, fullPage: true, animations: "disabled" });
   await page.setViewportSize({ width: 390, height: 900 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await previewRatio(9 / 16);
   await page.screenshot({ path: `${out}/narrow.png`, fullPage: true, animations: "disabled" });
+  await landscape.click();
+  await previewRatio(16 / 9);
   await page.getByRole("switch", { name: "启用场景模式", exact: true }).check();
   console.log("Checking PV scene canvas creation and replacement.");
   const newCanvas = page.getByLabel("新画布歌词风格", { exact: true });
@@ -120,7 +149,7 @@ try {
   assert.equal((await scenes()).presets[0].canvases[0].settings.pv.template, "rainCity", "canvas edits must preserve the selected original template");
   await page.screenshot({ path: `${out}/scene-narrow.png`, fullPage: true, animations: "disabled" });
   assert.deepEqual(errors, []);
-  console.log("PASS: 18 PV styles, folded settings, original speed, catalog retry, colors, editable saved copy, persistence, scene creation/replacement/editing, narrow layout.");
+  console.log("PASS: 18 PV styles, folded settings, colors, horizontal/vertical preview and messages, orientation save/save-as/persistence, independent export ratio, scene creation/replacement/editing, narrow layout.");
 } finally {
   await browser?.close(); await server?.close();
   await unlink(html).catch(() => {}); await unlink(entry).catch(() => {});

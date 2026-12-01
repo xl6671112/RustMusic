@@ -100,7 +100,7 @@ export class CenteredSquares extends BaseEffect {
           fontFamily: this.config.fontFamily ?? '"Noto Sans JP", sans-serif',
           fontSize,
           fontWeight: '900' as PIXI.TextStyleFontWeight,
-          fill: '#ffffff',
+          fill: resolveColor(this.config.textColor ?? '#ffffff', this.palette),
         },
       });
       ct.anchor.set(0.5);

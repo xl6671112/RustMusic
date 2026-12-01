@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { CloudUpload, Globe, ListMusic, Music2, Play, RefreshCw, Search } from "lucide-react";
+import { CloudUpload, Globe, ListMusic, Music2, Play, RefreshCw, Search, Star, Trash2 } from "lucide-react";
+import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../i18n";
 import { useStore } from "../store";
 import ViewShell from "../components/ViewShell";
 import CoverImg from "../components/CoverImg";
 import { openPlaylistPageEditor } from "../playlistPages";
+import { updateAccompanimentLibrary } from "../accompanimentAvailability";
+import { clampMenuPos } from "../utils";
+import { ConfirmModal } from "../components/Dialogs";
 import {
   formatStemTitle,
   stemLibraryItems,
@@ -25,6 +29,9 @@ export default function AccompanimentView({ stem = "instrumental" }: { stem?: "i
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [menu, setMenu] = useState<{ x: number; y: number; item: AccompanimentResult } | null>(null);
+  const [deleting, setDeleting] = useState<AccompanimentResult | null>(null);
+  const [managing, setManaging] = useState(false);
   const vocals = stem === "vocals";
   const displayTitle = (title: string) => formatStemTitle(title, stem);
   const completionKey = tasks
@@ -55,6 +62,27 @@ export default function AccompanimentView({ stem = "instrumental" }: { stem?: "i
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("click", close); window.removeEventListener("keydown", onKey); };
+  }, [menu]);
+
+  const manage = async (item: AccompanimentResult, action: "delete" | "default") => {
+    setManaging(true);
+    try {
+      await updateAccompanimentLibrary(item.path, action);
+      if (action === "delete") setItems((current) => current.filter((result) => result.path !== item.path
+        && !(item.cloudId != null && result.path === `cloud:${item.cloudId}` && result.cloudAccount === item.cloudAccount)));
+      await refresh();
+      toast(action === "delete" ? tr("伴奏已删除", "Accompaniment deleted") : tr("已设为默认伴奏", "Default accompaniment set"), "success");
+    } catch (reason) { toast(String(reason), "error"); }
+    finally { setManaging(false); }
+  };
 
   useEffect(() => {
     if (completionKey === previousCompletion.current) return;
@@ -132,12 +160,13 @@ export default function AccompanimentView({ stem = "instrumental" }: { stem?: "i
               data-accompaniment-path={item.path}
               className="grid grid-cols-[minmax(0,1fr)_minmax(80px,0.45fr)_minmax(70px,0.4fr)_128px] items-center gap-3 border-b border-[var(--line)]/60 px-6 py-2.5 text-[12px] hover:bg-[var(--shade-hover)]"
               onDoubleClick={() => play(item)}
+              onContextMenu={(event) => { event.preventDefault(); if (!managing) setMenu({ x: event.clientX, y: event.clientY, item }); }}
               title={tr("双击播放", "Double-click to play")}
             >
               <span className="flex min-w-0 items-center gap-2.5">
                 <CoverImg src={item.cover} seed={`${item.artist}-${item.album}`} className="h-8 w-8 shrink-0 rounded-lg" small />
                 <span className="min-w-0">
-                  <span className="block truncate font-medium text-[var(--ink)]">{displayTitle(item.title)}</span>
+                  <span className="flex items-center gap-1 min-w-0 font-medium text-[var(--ink)]"><span className="truncate">{displayTitle(item.title)}</span>{item.isDefault && <Star size={12} className="shrink-0 text-[var(--accent)]" fill="currentColor" aria-label={tr("默认伴奏", "Default accompaniment")} />}</span>
                   {item.album && <span className="block truncate text-[10.5px] text-[var(--ink-3)]">{item.album}</span>}
                   {item.uploadError && <span className="block truncate text-[10.5px] text-amber-400" title={item.uploadError}>{tr("云盘同步未完成，本地音轨已保留", "Cloud sync pending; local audio preserved")}</span>}
                   {item.uploadWarning && <span className="block truncate text-[10.5px] text-amber-400" title={item.uploadWarning}>{item.uploadWarning}</span>}
@@ -161,6 +190,13 @@ export default function AccompanimentView({ stem = "instrumental" }: { stem?: "i
           {!search && <div className="text-[11px] text-[var(--ink-3)]">{vocals ? tr("选择“人声 + 伴奏”提取后，人声会保存在这里。", "Choose Vocals + Instrumental to save vocals here.") : tr("提取完成后，伴奏会保存在这里。", "Completed accompaniments will appear here.")}</div>}
         </div>
       )}
+      {menu && createPortal(<div role="menu" className="fixed z-[75] w-[180px] rounded-lg glass-strong p-1.5 shadow-2xl" style={(() => { const pos = clampMenuPos(menu.x, menu.y, 180, 88); return { left: pos.x, top: pos.y }; })()}>
+        {!vocals && <button role="menuitem" className="w-full h-8 px-2.5 rounded flex items-center gap-2 text-[12px] hover:bg-[var(--shade-strong)] disabled:opacity-50" disabled={menu.item.isDefault} onClick={() => { void manage(menu.item, "default"); setMenu(null); }}><Star size={13} />{tr("设为默认伴奏", "Set as default")}</button>}
+        <button role="menuitem" className="w-full h-8 px-2.5 rounded flex items-center gap-2 text-[12px] text-rose-400 hover:bg-[var(--shade-strong)]" onClick={() => { setDeleting(menu.item); setMenu(null); }}><Trash2 size={13} />{tr("删除音轨", "Delete track")}</button>
+      </div>, document.body)}
+      <ConfirmModal open={!!deleting} title={tr("删除已生成音轨", "Delete generated track")} danger confirmText={tr("删除", "Delete")} onClose={() => setDeleting(null)} onConfirm={async () => { const item = deleting; setDeleting(null); if (item) await manage(item, "delete"); }}>
+        <p className="text-[12px] text-[var(--ink-2)]">{tr(`删除“${deleting?.title ?? ""}”的此版本？原曲和其他版本会保留，已同步的云盘歌曲保留并从本机列表隐藏。`, `Delete this version of “${deleting?.title ?? ""}”? The original and other versions are preserved. Synced cloud songs are kept and hidden from this library.`)}</p>
+      </ConfirmModal>
     </ViewShell>
   );
 }

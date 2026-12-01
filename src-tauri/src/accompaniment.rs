@@ -93,6 +93,8 @@ fn run_worker(mut command: Command, app: &tauri::AppHandle, task_id: &str) -> st
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccompanimentResult {
+    #[serde(default)]
+    pub is_default: bool,
     pub path: String,
     pub device: String,
     pub model: String,
@@ -158,6 +160,33 @@ pub async fn list_accompaniments(
         .await.map_err(|error| error.to_string())?
 }
 
+#[tauri::command]
+pub async fn delete_accompaniment(state: tauri::State<'_, crate::AppState>, path: String) -> Result<(), String> {
+    let directory = state.app_data.join("Instrumental");
+    let account = crate::db::get_setting(&state.db.lock(), "netease_uid").unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || {
+        let item = saved_accompaniment(&directory, &account, &path)?;
+        library::delete(&directory, &item)
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn set_default_accompaniment(state: tauri::State<'_, crate::AppState>, path: String) -> Result<(), String> {
+    let directory = state.app_data.join("Instrumental");
+    let account = crate::db::get_setting(&state.db.lock(), "netease_uid").unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || {
+        let item = saved_accompaniment(&directory, &account, &path)?;
+        library::set_default(&directory, &item)
+    }).await.map_err(|e| e.to_string())?
+}
+
+fn saved_accompaniment(directory: &Path, account: &str, path: &str) -> Result<AccompanimentResult, String> {
+    let mut local = library::list(directory)?;
+    local.extend(library::list(&directory.join("Vocals"))?);
+    if let Some(item) = library::managed(directory, local)?.into_iter().find(|item| item.path == path) { return Ok(item); }
+    cloud::list(directory, account)?.into_iter().find(|item| item.path == path).ok_or_else(|| "伴奏已不存在".into())
+}
+
 fn finish_accompaniment(mut result: AccompanimentResult, directory: &Path, account: &str, replace: bool) -> Result<AccompanimentResult, String> {
     result.pending_replace = replace;
     // Make the finished local audio visible even while upload is pending/fails.
@@ -182,6 +211,7 @@ fn finish_accompaniment(mut result: AccompanimentResult, directory: &Path, accou
         }
     }
     library::persist(&result)?;
+    library::restore_generated(directory, &result)?;
     Ok(result)
 }
 
@@ -597,7 +627,10 @@ pub async fn extract_accompaniment(
         emit_progress(&app, &task_id, "cloud_check");
         if !force && model_id.as_deref().is_none_or(str::is_empty) {
             if let Some(existing) = cloud::reuse(&identity, &directory, &account)? {
-                if !both || existing.vocals_path.is_some() || existing.vocals_cloud_id.is_some() { return Ok(existing); }
+                if !both || existing.vocals_path.is_some() || existing.vocals_cloud_id.is_some() {
+                    library::restore_generated(&directory, &existing)?;
+                    return Ok(existing);
+                }
             }
         }
         let downloaded = if let Some(request) = online {
@@ -951,8 +984,22 @@ pub async fn find_accompaniment(state: tauri::State<'_, crate::AppState>, query:
             source_id:query.id.clone(), original_source,
             online:(query.kind != "track").then_some(query), ..Default::default()
         };
-        if let Some(local) = find_local_accompaniment(&library::list(&directory)?, &original) { return Ok(Some(local)); }
-        cloud::reuse(&original, &directory, &account)
+        let local = library::managed(&directory, library::list(&directory)?)?;
+        if let Some(selected) = find_local_accompaniment(&local, &original) {
+            if selected.is_default { return Ok(Some(selected)); }
+            // An explicitly selected cloud version wins over the first local render.
+            if library::has_cloud_default(&directory, &original)? {
+                if let Ok(items) = cloud::list(&directory, &account) {
+                    if let Some(default) = find_local_accompaniment(&items, &original).filter(|item| item.is_default) { return Ok(Some(default)); }
+                }
+            }
+            return Ok(Some(selected));
+        }
+        if let Some(found) = find_local_accompaniment(&cloud::list(&directory, &account)?, &original) { return Ok(Some(found)); }
+        match cloud::reuse(&original, &directory, &account)? {
+            Some(reused) => Ok(library::managed(&directory, vec![reused])?.into_iter().next()),
+            None => Ok(None),
+        }
     }).await.map_err(|e| e.to_string())?
 }
 
@@ -968,12 +1015,14 @@ fn same_recording_metadata(candidate: &AccompanimentResult, original: &Accompani
 
 fn find_local_accompaniment(items: &[AccompanimentResult], original: &AccompanimentResult) -> Option<AccompanimentResult> {
     if !original.source_id.is_empty() {
-        if let Some(exact) = items.iter().find(|item| item.stem != "vocals"
-            && item.source_kind == original.source_kind && item.source_id == original.source_id) {
+        if let Some(exact) = items.iter().filter(|item| item.stem != "vocals"
+            && item.source_kind == original.source_kind && item.source_id == original.source_id).max_by_key(|item| item.is_default) {
             return Some(exact.clone());
         }
     }
-    let mut matches = items.iter().filter(|item| item.stem != "vocals" && same_recording_metadata(item, original));
+    let candidates: Vec<_> = items.iter().filter(|item| item.stem != "vocals" && same_recording_metadata(item, original)).collect();
+    if let Some(selected) = candidates.iter().find(|item| item.is_default) { return Some((*selected).clone()); }
+    let mut matches = candidates.into_iter();
     let candidate = matches.next()?.clone();
     matches.next().is_none().then_some(candidate)
 }
@@ -1186,6 +1235,17 @@ mod tests {
             find_local_accompaniment(&[existing.clone(), existing], &original).is_none(),
             "Ambiguous local stems must not be selected automatically"
         );
+    }
+    #[test]
+    fn selected_default_wins_and_deleting_it_falls_back_to_another_render() {
+        let original = AccompanimentResult { source_kind:"qq".into(), source_id:"song".into(), ..Default::default() };
+        let first = AccompanimentResult { path:"first.wav".into(), ..original.clone() };
+        let selected = AccompanimentResult { path:"selected.wav".into(), is_default:true, ..original.clone() };
+        let unrelated = AccompanimentResult { path:"other.wav".into(), source_id:"other".into(), is_default:true, ..original.clone() };
+        assert_eq!(find_local_accompaniment(&[first.clone(), selected.clone(), unrelated], &original).unwrap().path, selected.path,
+            "A saved default must determine playback rather than the file's alphabetical order");
+        assert_eq!(find_local_accompaniment(&[first.clone()], &original).unwrap().path, first.path,
+            "Removing the chosen render leaves other versions playable");
     }
 
     #[test]

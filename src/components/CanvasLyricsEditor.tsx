@@ -5,6 +5,8 @@ import { templateSnapshot } from "../obsLyricsTemplates";
 import { readLyricHtmlSettings, validateLyricHtml } from "../lyricHtml";
 import LyricsFontPicker from "./LyricsFontPicker";
 import PvSettings from "./PvSettings";
+import LyricsOrientationSettings from "./LyricsOrientationSettings";
+import { lyricOrientationForAspect, withLyricsOrientation } from "../lyricsOrientation";
 
 const JizuraSettings = lazy(() => import("./JizuraSettings"));
 const labels = {
@@ -64,7 +66,8 @@ export default function CanvasLyricsEditor({ value, disabled, onSave }: { value:
   }
   return <div className="min-w-0 border-t border-[var(--line)] pt-3">
     <fieldset disabled={disabled} className="min-w-0 space-y-3 disabled:opacity-50">
-      {draft.preset === "pv-tool" ? <PvSettings value={draft} disabled={disabled} onChange={patch}/> : draft.preset === "jizura" ? <Suspense fallback={<p>正在加载设置…</p>}><JizuraSettings value={draft.jizura} onChange={jizura => patch({ jizura })}/></Suspense> : folia ? <>
+      <LyricsOrientationSettings value={draft.canvasOrientation} disabled={disabled} onChange={orientation => setDraft(withLyricsOrientation(draft, orientation))}/>
+      {draft.preset === "pv-tool" ? <PvSettings value={draft} disabled={disabled} onChange={patch}/> : draft.preset === "jizura" ? <Suspense fallback={<p>正在加载设置…</p>}><JizuraSettings value={draft.jizura} onChange={jizura => patch({ jizura, canvasOrientation: lyricOrientationForAspect(jizura.project?.aspect) })}/></Suspense> : folia ? <>
         <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" checked={draft.foliaTuningEnabled?.[mode] !== false} onChange={event => patch({ foliaTuningEnabled: { ...draft.foliaTuningEnabled, [mode]: event.target.checked } })}/>自定义动画</label>
         <iframe ref={panel} title="画布 Folia 歌词样式设置" src="http://127.0.0.1:17842/folia#settings" onLoad={sync} className="block w-full border-0" style={{ height }}/>
       </> : <>
