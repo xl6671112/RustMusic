@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const executable=process.argv[2];
 assert.ok(executable,"Pass the isolated native renderer executable");
-const output=path.join(root,"outputs/lyrics-video-native");
+const output=process.argv[3]?path.resolve(process.argv[3]):path.join(root,"outputs/lyrics-video-native");
 await mkdir(output,{recursive:true});
 const ffmpeg=path.join(root,"_tools/ai-slim-runtime/ffmpeg/ffmpeg.exe");
 const sessions=new Map();
