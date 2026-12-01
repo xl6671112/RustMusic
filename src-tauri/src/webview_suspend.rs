@@ -46,7 +46,11 @@ pub(crate) fn suspend_main_webview(app: &AppHandle) {
         .get_webview_window("desktop-lyrics")
         .and_then(|w| w.is_visible().ok())
         .unwrap_or(false);
-    if dlyrics_visible {
+    let console_visible = app
+        .get_webview_window("host-console")
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
+    if dlyrics_visible || console_visible {
         return;
     }
     #[cfg(windows)]

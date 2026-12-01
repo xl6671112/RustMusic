@@ -935,6 +935,9 @@ async fn run(app: &tauri::AppHandle, phase: &str) -> Result<Value, String> {
     if phase == "pitch" {
         return crate::pitch_playback_check::run(app).await;
     }
+    if matches!(phase, "gain" | "gain-restore") {
+        return crate::accompaniment_gain_check::run(app, phase == "gain-restore").await;
+    }
     for _ in 0..30 {
         if snapshot().is_ok() {
             break;

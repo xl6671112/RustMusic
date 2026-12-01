@@ -2,6 +2,51 @@
   overflow: clip;
 }
 
+html[data-ui] input[type="range"].host-console-gain {
+  display: block;
+  height: 24px;
+  cursor: pointer;
+}
+
+.host-console-lyrics {
+  flex: 1;
+  min-width: 0;
+  max-width: 520px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.host-console-lyric-current {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  height: 18px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.host-console-lyric-current > span,
+.host-console-lyric-next {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.host-console-lyric-current > .host-console-lyric-sung {
+  position: absolute;
+  inset: 0;
+  color: var(--accent-strong);
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+}
+
+.host-console-lyric-next {
+  height: 18px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
 .studio-one-rack:has(#studio-one-controls) {
   flex: 1;
 }

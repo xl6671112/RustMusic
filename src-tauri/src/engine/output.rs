@@ -246,7 +246,6 @@ impl Engine {
             let info = self.current.read().clone();
             let pos = self.pos_ms.load(Ordering::Relaxed);
             let was_paused = self.user_paused.load(Ordering::Relaxed);
-            let volume = f32::from_bits(self.volume.load(Ordering::Relaxed));
             let speed = f32::from_bits(self.speed.load(Ordering::Relaxed));
 
             // Validate the source before stopping the old stream: a failed reopen
@@ -271,10 +270,11 @@ impl Engine {
 
             if let Some(src) = source {
                 let wrapped = self.processed_source(src, pos as f64);
+                let gain = self.accompaniment_gain.lock();
                 let sink = self.sink.read();
                 sink.clear();
                 sink.append(wrapped);
-                sink.set_volume(volume);
+                sink.set_volume(self.update_output_volume(&gain));
                 sink.set_speed(speed);
                 if was_paused {
                     sink.pause();

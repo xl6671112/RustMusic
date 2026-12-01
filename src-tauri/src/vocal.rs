@@ -56,6 +56,8 @@ impl<S: Source<Item = f32>> VocalSource<S> {
         Self::with_host(inner, shared, host)
     }
 
+    pub fn can_process(&self) -> bool { self.ch == 2 && self.host.is_some() }
+
     fn with_host(inner: S, shared: Arc<VocalShared>, host: Option<RemixHost>) -> Self {
         let ch=inner.channels().get();
         let flush_frames=host.as_ref().map_or(0, RemixHost::latency);

@@ -9,6 +9,7 @@ import { initI18n } from "../i18n";
 import { initTheme } from "../theme";
 import "../index.css";
 import { readEffectShortcuts, shortcutFor } from "./effect-shortcuts";
+import ConsoleLyrics from "./ConsoleLyrics";
 import "./fader.css";
 
 initI18n();
@@ -149,6 +150,7 @@ function HostConsole() {
   const [outputPreference, setOutputPreference] = useState<string | null>(null);
   const [outputBusy, setOutputBusy] = useState(false);
   const [volume, setVolume] = useState(0.8);
+  const [accompanimentGain, setAccompanimentGain] = useState(0);
   const [electric, setElectric] = useState<ElectricState>({ available: false, strength: 50 });
   const [vocalAmount, setVocalAmount] = useState(0);
   const [vocalAvailable, setVocalAvailable] = useState(false);
@@ -156,6 +158,8 @@ function HostConsole() {
   const [pitch, setPitch] = useState(0);
   const [alwaysOnTop, setAlwaysOnTop] = useState(false);
   const [pinBusy, setPinBusy] = useState(false);
+  const [allowResize, setAllowResize] = useState(() => localStorage.getItem("hostConsole.allowResize") !== "false");
+  const [resizeBusy, setResizeBusy] = useState(true);
   const [studioOneEnabled, setStudioOneEnabled] = useState(false);
   const [studioOneExpanded, setStudioOneExpanded] = useState(true);
   const [studioOneHost, setStudioOneHost] = useState<StudioOneHost | null>(null);
@@ -179,8 +183,11 @@ function HostConsole() {
   const [error, setError] = useState("");
   const requestTimer = useRef<number[]>([]);
   const volumeTimer = useRef<number>();
+  const accompanimentGainTimer = useRef<number>();
+  const accompanimentGainRevision = useRef(0);
   const electricTimer = useRef<number>();
   const studioOneFaderWrites = useRef(new Map<string, { value: number; queued: boolean }>());
+  const studioOneFadersRef = useRef<HTMLDivElement>(null);
   const refreshStudioOne = useRef(() => {});
   const studioOneGroups = groupStudioOneChannels(studioOneChannels);
   const visibleStudioOneGroups = studioOneGroups.filter((group) => !hiddenStudioOneGroups.has(group.key));
@@ -189,6 +196,11 @@ function HostConsole() {
   useEffect(() => localStorage.setItem("studioOne.hiddenGroups", JSON.stringify(Array.from(hiddenStudioOneGroups))), [hiddenStudioOneGroups]);
   useEffect(() => localStorage.setItem("studioOne.effectShortcuts", JSON.stringify(effectShortcuts)), [effectShortcuts]);
   useEffect(() => localStorage.setItem(PLUGIN_SLOTS_KEY, JSON.stringify(pluginSlots)), [pluginSlots]);
+  useEffect(() => {
+    void getCurrentWindow().setResizable(allowResize)
+      .catch((reason) => setError(String(reason)))
+      .finally(() => setResizeBusy(false));
+  }, []);
   useEffect(() => {
     const fit = () => {
       const columns = Math.max(1, Math.floor((window.innerWidth - 24 + 8) / 132));
@@ -367,6 +379,26 @@ function HostConsole() {
     })();
   };
 
+  useEffect(() => {
+    const faders = studioOneFadersRef.current;
+    if (!faders) return;
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.deltaY === 0) return;
+      const slider = event.target;
+      if (!(slider instanceof HTMLInputElement) || !slider.matches(".studio-one-fader")) return;
+      const channel = studioOneChannels.find((item) => item.token === slider.dataset.channelToken);
+      if (!channel) return;
+      event.preventDefault();
+      const current = studioOneFaderWrites.current.get(studioOneGroupKey(channel))?.value ?? Number(slider.value);
+      slider.value = String(current);
+      slider.stepUp(event.deltaY < 0 ? 1 : -1);
+      const next = Number(slider.value);
+      if (next !== current) setStudioOneValue(channel, "volume", next);
+    };
+    faders.addEventListener("wheel", wheel, { passive: false });
+    return () => faders.removeEventListener("wheel", wheel);
+  }, [showRack, studioOneChannels, studioOneHost]);
+
   const updateShortcut = async (effect: string, binding: string | null) => {
     if (shortcutBusy.current || studioOneToggleBusy.current) return;
     shortcutBusy.current = true;
@@ -494,6 +526,12 @@ function HostConsole() {
           setVolume(Math.max(0, Math.min(1, payload)));
         }
       }),
+      listen<number>("player://accompaniment-gain", ({ payload }) => {
+        if (Number.isFinite(payload)) {
+          accompanimentGainRevision.current++;
+          setAccompanimentGain(Math.max(-50, Math.min(50, Math.round(payload))));
+        }
+      }),
       listen<ElectricState>("host-console://electric-state", ({ payload }) => {
         setElectric({ available: payload.available, strength: Math.max(0, Math.min(100, payload.strength)) });
       }),
@@ -514,6 +552,10 @@ function HostConsole() {
       void api.getSettings().then((settings) => {
         if (!disposed && !volumeEventSeen) setVolume(Math.max(0, Math.min(1, settings.volume)));
       }).catch((reason) => setError(String(reason)));
+      const gainRevision = accompanimentGainRevision.current;
+      void invoke<number>("get_accompaniment_gain").then((value) => {
+        if (!disposed && gainRevision === accompanimentGainRevision.current && Number.isFinite(value)) setAccompanimentGain(Math.max(-50, Math.min(50, Math.round(value))));
+      }).catch((reason) => setError(String(reason)));
       void invoke<number>("get_pitch_shift").then((value) => {
         if (Number.isFinite(value)) setPitch(Math.max(-12, Math.min(12, Math.round(value))));
       }).catch((reason) => setError(String(reason)));
@@ -531,6 +573,7 @@ function HostConsole() {
       requestTimer.current.forEach(window.clearTimeout);
       requestTimer.current = [];
       if (volumeTimer.current != null) window.clearTimeout(volumeTimer.current);
+      if (accompanimentGainTimer.current != null) window.clearTimeout(accompanimentGainTimer.current);
       if (electricTimer.current != null) window.clearTimeout(electricTimer.current);
     };
   }, []);
@@ -564,6 +607,15 @@ function HostConsole() {
       void api.setVolume(next).catch((reason) => setError(String(reason)));
     }, 120);
   };
+  const changeAccompanimentGain = (value: number) => {
+    const gain = Math.max(-50, Math.min(50, Math.round(value)));
+    accompanimentGainRevision.current++;
+    setAccompanimentGain(gain);
+    if (accompanimentGainTimer.current != null) window.clearTimeout(accompanimentGainTimer.current);
+    accompanimentGainTimer.current = window.setTimeout(() => {
+      void invoke("set_accompaniment_gain", { gain }).catch((reason) => setError(String(reason)));
+    }, 120);
+  };
   const changeElectricStrength = (value: number) => {
     const strength = Math.max(0, Math.min(100, value));
     setElectric((state) => ({ ...state, strength }));
@@ -581,6 +633,19 @@ function HostConsole() {
       setError(String(reason));
     }
   };
+  const changeResizable = async (enabled: boolean) => {
+    setResizeBusy(true);
+    setError("");
+    try {
+      await getCurrentWindow().setResizable(enabled);
+      setAllowResize(enabled);
+      localStorage.setItem("hostConsole.allowResize", String(enabled));
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      setResizeBusy(false);
+    }
+  };
   const changeVocalAmount = async (amount: number) => {
     setVocalAmount(amount);
     try {
@@ -592,14 +657,18 @@ function HostConsole() {
 
   return <main className="flex h-full min-h-0 flex-col bg-[var(--bg)] text-[var(--ink)]">
     <header data-tauri-drag-region className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--line)] px-4">
-      <div data-tauri-drag-region className="flex min-w-0 items-center gap-2">
+      <div data-tauri-drag-region className="mr-4 flex min-w-0 flex-1 items-center gap-3">
         <Radio size={17} className="shrink-0 text-[var(--accent-strong)]" />
-        <div data-tauri-drag-region className="min-w-0">
+        <div data-tauri-drag-region className="w-[150px] min-w-0 shrink-0">
           <div data-tauri-drag-region className="text-[13px] font-semibold">主播控制台</div>
-          <div data-tauri-drag-region className="max-w-[330px] truncate text-[10px] text-[var(--ink-3)]" title={track.title}>{track.title || "等待播放歌曲"}</div>
+          <div data-tauri-drag-region className="truncate text-[10px] text-[var(--ink-3)]" title={track.title}>{track.title || "等待播放歌曲"}</div>
         </div>
+        <ConsoleLyrics onError={setError} />
       </div>
       <div className="flex shrink-0 items-center gap-1">
+        <label className="mr-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-2)]" title="允许拖动窗口边框调整大小">
+          <input type="checkbox" className="accent-[var(--accent)]" checked={allowResize} disabled={resizeBusy} onChange={(event) => void changeResizable(event.currentTarget.checked)} />允许缩放
+        </label>
         <button type="button" className={`btn-ghost !h-8 !w-8 shrink-0 ${alwaysOnTop ? "!text-[var(--accent-strong)]" : ""}`} aria-label={alwaysOnTop ? "取消置顶主播控制台" : "置顶主播控制台"} aria-pressed={alwaysOnTop} title={alwaysOnTop ? "取消置顶" : "置顶"} disabled={pinBusy} onClick={() => void toggleAlwaysOnTop()}><Pin size={15} /></button>
         <button type="button" className="btn-ghost !h-8 !w-8 shrink-0" aria-label="关闭主播控制台" title="关闭" onClick={() => void getCurrentWindow().close()}><X size={15} /></button>
       </div>
@@ -617,10 +686,13 @@ function HostConsole() {
             <div className="mt-1 truncate text-[10px] text-[var(--ink-3)]" title={currentOutput}>{outputBusy ? "正在切换…" : currentOutput ? `当前：${currentOutput}` : "当前设备未知"}</div>
           </div>
           <div className="border-t border-[var(--line)] pt-2.5">
-            <div className="mb-1.5 flex items-center gap-2 text-[11px] font-medium text-[var(--ink-2)]"><Mic2 size={14} />音轨切换</div>
-            <button type="button" className={`h-9 w-full rounded-lg border border-[var(--line)] px-2.5 text-[12px] font-semibold transition-colors ${track.instrumental ? "bg-[var(--accent)] text-[var(--accent-on)]" : "bg-[var(--shade)] text-[var(--ink)] hover:bg-[var(--shade-strong)]"} disabled:cursor-not-allowed disabled:opacity-50`} disabled={!track.hasTrack || !track.accompanimentChecked || !track.accompanimentReady || track.busy} aria-pressed={track.instrumental} onClick={() => void toggleAccompaniment()}>
+            <button type="button" className={`h-7 w-full rounded-lg border border-[var(--line)] px-2.5 text-[12px] font-semibold transition-colors ${track.instrumental ? "bg-[var(--accent)] text-[var(--accent-on)]" : "bg-[var(--shade)] text-[var(--ink)] hover:bg-[var(--shade-strong)]"} disabled:cursor-not-allowed disabled:opacity-50`} disabled={!track.hasTrack || !track.accompanimentChecked || !track.accompanimentReady || track.busy} aria-pressed={track.instrumental} onClick={() => void toggleAccompaniment()}>
               {track.busy ? "正在切换…" : !track.hasTrack ? "等待歌曲" : !track.accompanimentChecked ? "正在检查 AI 伴奏…" : !track.accompanimentReady ? "暂无 AI 伴奏" : track.instrumental ? "切回原曲" : "AI 伴奏已就绪"}
             </button>
+            <label htmlFor="host-console-accompaniment-gain" className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[var(--ink-2)]">
+              <span>伴奏增益</span><span className="tabular-nums text-[var(--ink)]">{accompanimentGain > 0 ? "+" : ""}{accompanimentGain}</span>
+            </label>
+            <input id="host-console-accompaniment-gain" aria-label="伴奏增益" aria-valuetext={`${accompanimentGain > 0 ? "+" : ""}${accompanimentGain} 个百分点`} title="伴奏增益：-50 到 +50 个百分点" className="host-console-gain w-full accent-[var(--accent)]" type="range" min="-50" max="50" step="1" value={accompanimentGain} onChange={(event) => changeAccompanimentGain(Number(event.currentTarget.value))} />
           </div>
         </section>
 
@@ -711,7 +783,7 @@ function HostConsole() {
             </label>)}
             {!studioOneGroups.length && <span className="text-[10px] text-[var(--ink-3)]">尚未检测到可控通道</span>}
           </div>}
-          <div className="studio-one-channels mt-1">
+          <div ref={studioOneFadersRef} className="studio-one-channels mt-1">
             {visibleStudioOneGroups.map((group) => {
               const volumeChannel = group.channels.find((item) => item.volume != null);
               const muteChannel = group.channels.find((item) => item.mute != null);
@@ -747,7 +819,7 @@ function HostConsole() {
                 </ul>
                 <div className="studio-one-fader-wrap">
                   {volumeChannel && <>
-                    <input aria-label={`${group.name}推子`} aria-valuetext={`${formatFaderDb((volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1))} dB`} aria-orientation="vertical" type="range" min="0" max={volumeChannel.maxVolume ?? 1} step="0.001" className="studio-one-fader" style={{ "--fader-fill": `${(volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1) * 100}%` } as CSSProperties} value={volumeChannel.volume ?? 0} onChange={(event) => setStudioOneValue(volumeChannel, "volume", Number(event.currentTarget.value))} />
+                    <input aria-label={`${group.name}推子`} aria-valuetext={`${formatFaderDb((volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1))} dB`} aria-orientation="vertical" data-channel-token={volumeChannel.token} type="range" min="0" max={volumeChannel.maxVolume ?? 1} step="0.001" className="studio-one-fader" style={{ "--fader-fill": `${(volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1) * 100}%` } as CSSProperties} value={volumeChannel.volume ?? 0} onChange={(event) => setStudioOneValue(volumeChannel, "volume", Number(event.currentTarget.value))} />
                     <FaderVolumeInput key={volumeChannel.token} name={group.name} value={volumeChannel.volume ?? 0}
                       max={volumeChannel.maxVolume ?? 1} onChange={(value) => setStudioOneValue(volumeChannel, "volume", value)} />
                   </>}

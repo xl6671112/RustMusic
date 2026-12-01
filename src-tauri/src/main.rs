@@ -9,6 +9,8 @@ mod account_import;
 mod acceptance;
 #[cfg(feature = "acceptance-tests")]
 mod pitch_playback_check;
+#[cfg(feature = "acceptance-tests")]
+mod accompaniment_gain_check;
 mod commands;
 mod credentials;
 mod db;
@@ -146,6 +148,8 @@ fn main() {
         .on_window_event(|window, event| {
             if window.label() == "host-console" && matches!(event, tauri::WindowEvent::Destroyed) {
                 let app = window.app_handle().clone();
+                let _ = app.emit("host-console://lyrics-closed", ());
+                webview_suspend::schedule_resuspend(&app);
                 tauri::async_runtime::spawn(async move {
                     if let Err(error) = studio_one_shortcuts::clear(app).await {
                         eprintln!("{error}");
@@ -341,6 +345,7 @@ fn main() {
                 smtc_tx,
             )?;
             let eng = Arc::new(eng);
+            eng.restore_accompaniment_gain(&db::get_setting(&conn, "accompaniment_gain").unwrap_or_default());
 
             // 恢复 WASAPI 独占模式设置（默认关闭）。独占仅 Windows：
             // 其它平台恒为关（数据库设置值不改，迁回 Windows 仍生效），
@@ -447,6 +452,8 @@ fn main() {
             obs_lyrics::get_system_fonts,
             obs_lyrics::import_folia_image,
             commands::set_vocal_removal,
+            commands::set_accompaniment_gain,
+            commands::get_accompaniment_gain,
             commands::get_vocal_removal,
             commands::vocal_removal_status,
             commands::set_pitch_shift,

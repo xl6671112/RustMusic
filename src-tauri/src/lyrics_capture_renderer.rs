@@ -60,8 +60,8 @@ pub fn run_source_with_outputs(url: String, title: String, geometry: Value, init
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 close_window_open.store(false, Ordering::SeqCst);
+                let _ = window.hide();
                 if close_spout_enabled.load(Ordering::SeqCst) {
-                    let _ = window.hide();
                     reply(json!({"windowOpen":false,"visible":false}));
                 } else { window_running.store(false, Ordering::SeqCst); }
             }
@@ -120,6 +120,8 @@ pub fn run_source_with_outputs(url: String, title: String, geometry: Value, init
                 };
                 if let Err(error) = result { reply(json!({"error":error.to_string()})); break; }
             }
+            // Release the desktop input area before waiting for GPU/WebView cleanup.
+            let _ = input_output.hide();
             input_running.store(false, Ordering::SeqCst);
         });
         let render_app = app.handle().clone();

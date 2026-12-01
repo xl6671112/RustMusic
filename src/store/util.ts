@@ -20,6 +20,13 @@ export function jsonEq(a: unknown, b: unknown): boolean {
  *  菜单栏歌词（Linux）与任务栏歌词（Windows）吃同一批状态帧：
  *  行变化才 IPC，与悬浮窗独立。 */
 let lastPushedLines: unknown = undefined; // undefined = 尚未推过（下次必带 lines）
+let hostConsoleLyricsOn = false;
+
+export function setHostConsoleLyricsConnected(connected: boolean) {
+  hostConsoleLyricsOn = connected;
+  if (connected) resetDesktopLyricsFrame();
+}
+
 export async function pushDesktopLyrics(
   s: Pick<
     Store,
@@ -39,7 +46,7 @@ export async function pushDesktopLyrics(
 ) {
   syncMenubarLyrics(s);
   syncTaskbarLyrics(s);
-  if (!s.desktopLyricsOn) return;
+  if (!s.desktopLyricsOn && !hostConsoleLyricsOn) return;
   try {
     const lines = s.lyrics?.lines ?? null;
     const includeLines = lines !== lastPushedLines;

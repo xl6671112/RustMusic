@@ -9,6 +9,7 @@ import {
   applyLyricFill,
   clearLyricFill,
   extractPalette,
+  fmtTime,
   lyricAdaptiveColors,
   lyricLineProgress,
   remoteCoverCache,
@@ -714,6 +715,7 @@ function NowPlayingStandardOrLiquid({ isLiquid }: { isLiquid: boolean }) {
                   data-selected={selectedLine === i}
                   className="lyric-line lyric-fill lyric-selectable py-[9px] text-center cursor-pointer"
                 >
+                  <span className="lyric-line-time">{fmtTime(l.timeMs ?? 0)}</span>
                   {text}
                   {lyricsShowTrans && (lyricsAltMode === "romanization" ? l.roman : l.trans) && (
                     <div className="text-[12.5px] leading-snug mt-0.5 opacity-80">

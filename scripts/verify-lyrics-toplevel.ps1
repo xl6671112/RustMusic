@@ -60,15 +60,97 @@ public sealed class TopLevelLyricsFixture : IDisposable {
 public static class TopLevelLyricsWindow {
     private delegate bool EnumWindowProc(IntPtr window, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowProc callback, IntPtr parameter);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr window, EnumWindowProc callback, IntPtr parameter);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr window, uint command);
     [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr window);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder name, int count);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int count);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(IntPtr window, out uint color, out byte alpha, out uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+    [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct Point { public int X, Y; public Point(int x, int y) { X=x; Y=y; } }
+    public sealed class WindowInfo {
+        public string Hwnd, Root, Parent, Owner, Class, Title, Style, ExStyle, CenterHit, CenterHitRoot;
+        public uint ProcessId, CenterHitProcessId;
+        public int Left, Top, Width, Height, Alpha;
+        public long NcHitTest;
+        public bool Visible, Enabled, Iconic, NcHitTestResponded, LayeredAttributes, IntersectsDesktop;
+        public uint LayerFlags;
+    }
+    private static string Hex(IntPtr value) { return "0x" + value.ToInt64().ToString("X"); }
+    private static bool OnDesktop(Rect rect) {
+        int left=GetSystemMetrics(76), top=GetSystemMetrics(77);
+        return rect.Right>left && rect.Bottom>top && rect.Left<left+GetSystemMetrics(78) && rect.Top<top+GetSystemMetrics(79);
+    }
+    public static void ResizeClient(IntPtr window, int width, int height) {
+        Rect outer, client;
+        if(!GetWindowRect(window,out outer)||!GetClientRect(window,out client)||!SetWindowPos(window,IntPtr.Zero,0,0,width+outer.Right-outer.Left-client.Right+client.Left,height+outer.Bottom-outer.Top-client.Bottom+client.Top,0x0016))throw new InvalidOperationException("Unable to resize isolated capture window");
+    }
+    private static WindowInfo Describe(IntPtr window, IntPtr root) {
+        uint pid; GetWindowThreadProcessId(window, out pid);
+        Rect rect; GetWindowRect(window, out rect);
+        var title = new StringBuilder(512); GetWindowText(window, title, title.Capacity);
+        var center = new Point((rect.Left+rect.Right)/2, (rect.Top+rect.Bottom)/2);
+        var hit = WindowFromPoint(center); uint hitPid; GetWindowThreadProcessId(hit, out hitPid);
+        IntPtr result;
+        var packed = new IntPtr(unchecked((int)(((uint)(center.Y & 0xffff) << 16) | (uint)(center.X & 0xffff))));
+        bool responded = SendMessageTimeout(window, 0x0084, IntPtr.Zero, packed, 3, 300, out result) != IntPtr.Zero;
+        uint color, flags; byte alpha; bool layered = GetLayeredWindowAttributes(window, out color, out alpha, out flags);
+        return new WindowInfo { Hwnd=Hex(window), Root=Hex(root), Parent=Hex(GetParent(window)), Owner=Hex(GetWindow(window,4)),
+            ProcessId=pid, Class=ClassName(window), Title=title.ToString(), Visible=IsWindowVisible(window), Enabled=IsWindowEnabled(window), Iconic=IsIconic(window),
+            Left=rect.Left, Top=rect.Top, Width=rect.Right-rect.Left, Height=rect.Bottom-rect.Top,
+            Style="0x"+GetWindowLongPtr(window,-16).ToInt64().ToString("X"), ExStyle="0x"+GetWindowLongPtr(window,-20).ToInt64().ToString("X"),
+            CenterHit=Hex(hit), CenterHitRoot=Hex(GetAncestor(hit,2)), CenterHitProcessId=hitPid, NcHitTestResponded=responded, NcHitTest=result.ToInt64(),
+            LayeredAttributes=layered, Alpha=layered?alpha:-1, LayerFlags=flags, IntersectsDesktop=OnDesktop(rect) };
+    }
+    public static WindowInfo[] Inspect(uint[] processIds) {
+        var wanted = new System.Collections.Generic.HashSet<uint>(processIds);
+        var rows = new System.Collections.Generic.List<WindowInfo>();
+        EnumWindows((window,parameter)=>{
+            uint pid; GetWindowThreadProcessId(window,out pid);
+            if(wanted.Contains(pid)) rows.Add(Describe(window,window));
+            EnumChildWindows(window,(child,state)=>{uint childPid;GetWindowThreadProcessId(child,out childPid);if(wanted.Contains(childPid))rows.Add(Describe(child,window));return true;},IntPtr.Zero);
+            return true;
+        },IntPtr.Zero);
+        return rows.ToArray();
+    }
+    public sealed class ShutdownSample {
+        public long Milliseconds;
+        public bool ProcessAlive, PrimaryExists, PrimaryVisible, SourceWindowsAlive;
+        public string[] VisibleLargeWindows, HitWindows;
+    }
+    public static ShutdownSample[] TraceShutdown(uint processId, uint[] processIds, IntPtr primary, int left, int top, int width, int height) {
+        var rows = new System.Collections.Generic.List<ShutdownSample>();
+        var wanted = new System.Collections.Generic.HashSet<uint>(processIds);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while(clock.ElapsedMilliseconds < 8000) {
+            bool alive;try{using(var process=System.Diagnostics.Process.GetProcessById((int)processId)){alive=!process.HasExited;}}catch{alive=false;}
+            var visible = new System.Collections.Generic.List<string>();
+            bool sourceWindowsAlive=false;
+            EnumWindows((window,state)=>{uint pid;GetWindowThreadProcessId(window,out pid);if(!wanted.Contains(pid))return true;string cls=ClassName(window);if(cls.StartsWith("Chrome_WidgetWin_",StringComparison.Ordinal))sourceWindowsAlive=true;Rect r;GetWindowRect(window,out r);if(IsWindowVisible(window)&&!IsIconic(window)&&OnDesktop(r)&&r.Right-r.Left>100&&r.Bottom-r.Top>100)visible.Add(Hex(window)+"/"+pid+"/"+cls);return true;},IntPtr.Zero);
+            var hits = new System.Collections.Generic.HashSet<string>();
+            foreach(int x in new int[]{left+20,left+width/2,left+width-20})foreach(int y in new int[]{top+20,top+height/2,top+height-20}){
+                var window=WindowFromPoint(new Point(x,y));uint pid;GetWindowThreadProcessId(window,out pid);if(wanted.Contains(pid))hits.Add(Hex(window)+"/"+pid+"/root="+Hex(GetAncestor(window,2)));
+            }
+            rows.Add(new ShutdownSample{Milliseconds=clock.ElapsedMilliseconds,ProcessAlive=alive,PrimaryExists=IsWindow(primary),PrimaryVisible=IsWindowVisible(primary),SourceWindowsAlive=sourceWindowsAlive,VisibleLargeWindows=visible.ToArray(),HitWindows=new System.Collections.Generic.List<string>(hits).ToArray()});
+            if(!alive)break;
+            Thread.Sleep(20);
+        }
+        return rows.ToArray();
+    }
     public static string ClassName(IntPtr window) {
         var name = new StringBuilder(256);
         if (GetClassName(window, name, name.Capacity) == 0) throw new InvalidOperationException("Unable to read the capture window class");
@@ -183,6 +265,35 @@ function Check-SenderReleased($Session) {
     $result = Invoke-SpoutProbe @('--sender-exists', "RustMusic-Lyrics-$($Session.Id)") 3
     if ($result.exists -ne $false) { throw 'Spout sender remained registered after shutdown' }
 }
+function Save-WindowEvidence($Session, [string]$Label, [bool]$Background) {
+    $Session.Tree = @(Get-OwnedTree $Session)
+    $ids = [uint[]]@($Session.Tree.Id)
+    $windows = @([TopLevelLyricsWindow]::Inspect($ids))
+    $largeVisible = @($windows | Where-Object { $_.Visible -and -not $_.Iconic -and $_.IntersectsDesktop -and $_.Width -gt 100 -and $_.Height -gt 100 })
+    $hits = @($largeVisible | Where-Object { $_.CenterHitProcessId -in $ids })
+    $primaryHwnd = '0x' + $Session.Window.ToInt64().ToString('X')
+    $unsafeAuxiliary = @($largeVisible | Where-Object { $_.Hwnd -eq $_.Root -and $_.Hwnd -ne $primaryHwnd -and $_.Enabled -and $_.NcHitTest -gt 0 -and ([Convert]::ToUInt64($_.ExStyle.Substring(2),16) -band 0x20) -eq 0 })
+    $report = @{ label=$Label; background=$Background; processIds=$ids; windows=$windows; largeVisible=$largeVisible; backgroundHitCandidates=$hits; unsafeAuxiliaryInputWindows=$unsafeAuxiliary }
+    $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output "$Label-windows.json") -Encoding utf8
+    return $report
+}
+function Check-ShutdownTimeline([string]$Mode) {
+    $session = Start-Session $true $false
+    $before = Save-WindowEvidence $session "shutdown-$Mode-before" $false
+    $primary = @($before.windows | Where-Object Hwnd -eq ('0x' + $session.Window.ToInt64().ToString('X')))[0]
+    if ($Mode -eq 'titlebar') {
+        if (-not [TopLevelLyricsWindow]::PostMessage($session.Window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)) { throw 'Unable to close the isolated window' }
+    } elseif ($Mode -eq 'eof') { $session.Process.StandardInput.Close() }
+    else { Send-Command $session @{command='close'} }
+    $trace = @([TopLevelLyricsWindow]::TraceShutdown($session.RendererId, [uint[]]@($session.Tree.Id), $session.Window, $primary.Left, $primary.Top, $primary.Width, $primary.Height))
+    # Allow the close message to run, then require that cleanup cannot retain desktop input.
+    $lateInput = @($trace | Where-Object { $_.Milliseconds -ge 200 -and ($_.PrimaryVisible -or $_.VisibleLargeWindows.Count -or $_.HitWindows.Count) })
+    $blankInputGap = @($trace | Where-Object { $_.PrimaryVisible -and $_.HitWindows.Count -and -not $_.SourceWindowsAlive })
+    $report = @{ mode=$Mode; samples=$trace; blankWindowAfterWebViewTeardown=$blankInputGap; inputRemainingAfterClose=$lateInput; closeGraceMilliseconds=200; lastVisibleMilliseconds=(@($trace | Where-Object { $_.PrimaryVisible -or $_.VisibleLargeWindows.Count -or $_.HitWindows.Count } | Select-Object -Last 1).Milliseconds) }
+    $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output "shutdown-$Mode.json") -Encoding utf8
+    Wait-Released $session
+    return $report
+}
 function Wait-Released($Session) {
     $end = $Session.Process.StandardOutput.ReadToEndAsync()
     if (-not $end.Wait(20000)) { throw 'Renderer retained its output pipe after shutdown' }
@@ -200,6 +311,14 @@ function Wait-Released($Session) {
 try {
     $first = Start-Session $true $true
     $normal = Check-Spout $first 'window-open'
+    $normalWindows = Save-WindowEvidence $first 'window-open' $false
+    Send-Command $first @{command='visible';visible=$false}
+    $null = Wait-Message $first { param($value) $value.visible -eq $false }
+    $hidden = Check-Spout $first 'window-hidden'
+    $hiddenWindows = Save-WindowEvidence $first 'window-hidden' $true
+    Send-Command $first @{command='visible';visible=$true}
+    $null = Wait-Message $first { param($value) $value.visible -eq $true }
+    $shownWindows = Save-WindowEvidence $first 'window-shown' $false
     Send-Command $first @{command='minimize'}
     $minimizeDeadline = [DateTime]::UtcNow.AddSeconds(5)
     while (-not [TopLevelLyricsWindow]::IsIconic($first.Window)) {
@@ -207,6 +326,7 @@ try {
         Start-Sleep -Milliseconds 50
     }
     $minimized = Check-Spout $first 'window-minimized'
+    $minimizedWindows = Save-WindowEvidence $first 'window-minimized' $true
     Send-Command $first @{command='window';enabled=$true}
     $null = Wait-Message $first { param($value) $value.windowOpen -eq $true -and $value.visible -eq $true }
     if ([TopLevelLyricsWindow]::IsIconic($first.Window)) { throw 'The isolated capture window did not restore' }
@@ -214,10 +334,16 @@ try {
     $null = Wait-Message $first { param($value) $value.windowOpen -eq $false -and $value.visible -eq $false }
     if ([TopLevelLyricsWindow]::IsWindowVisible($first.Window)) { throw 'Title-bar close left the capture window visible' }
     $closed = Check-Spout $first 'window-closed'
+    $closedWindows = Save-WindowEvidence $first 'window-closed' $true
     Send-Command $first @{command='window';enabled=$true}
     $null = Wait-Message $first { param($value) $value.windowOpen -eq $true -and $value.visible -eq $true }
     if (-not [TopLevelLyricsWindow]::IsWindowVisible($first.Window)) { throw 'Reopening did not show the capture window' }
     $reopened = Check-Spout $first 'window-reopened'
+    $reopenedWindows = Save-WindowEvidence $first 'window-reopened' $false
+    [TopLevelLyricsWindow]::ResizeClient($first.Window,640,360)
+    $resized = Check-Spout $first 'window-resized'
+    if (-not @($resized.sizes | Where-Object { $_[0] -eq 640 -and $_[1] -eq 360 }).Count) { throw 'Resizing did not update the capture resolution' }
+    $resizedWindows = Save-WindowEvidence $first 'window-resized' $false
     $first.Tree = @(Get-OwnedTree $first)
     if (@($first.Tree | Where-Object ProcessName -eq 'msedgewebview2').Count -lt 1) { throw 'The fixture did not exercise WebView2 rendering' }
     $memory = ($first.Tree | Measure-Object WorkingSet64 -Sum).Sum
@@ -229,24 +355,35 @@ try {
     $second = Start-Session $false $true ($geometry | ConvertTo-Json -Compress)
     if ([TopLevelLyricsWindow]::IsWindowVisible($second.Window)) { throw 'Spout-only output unexpectedly displayed a window' }
     $spoutOnly = Check-Spout $second 'spout-only'
+    $spoutOnlyWindows = Save-WindowEvidence $second 'spout-only' $true
     if (@($spoutOnly.sizes).Count -ne 1 -or $spoutOnly.sizes[0][0] -ne $geometry.width -or $spoutOnly.sizes[0][1] -ne $geometry.height) { throw 'Restoring the renderer changed its saved output resolution' }
     $second.Tree = @(Get-OwnedTree $second)
     $second.Process.StandardInput.Close()
     Wait-Released $second
     Check-SenderReleased $second
     if ($fixture.Requests -lt 2) { throw 'The renderer did not use the isolated HTTP fixture' }
+    $shutdowns = @('titlebar','eof','protocol' | ForEach-Object { Check-ShutdownTimeline $_ })
+    $states = @($normalWindows,$hiddenWindows,$shownWindows,$minimizedWindows,$closedWindows,$reopenedWindows,$resizedWindows,$spoutOnlyWindows)
+    $unsafeAuxiliary = @($states | Where-Object { $_.unsafeAuxiliaryInputWindows.Count })
+    $backgroundHits = @($states | Where-Object { $_.background -and $_.backgroundHitCandidates.Count })
+    $shutdownInputGaps = @($shutdowns | Where-Object { $_.blankWindowAfterWebViewTeardown.Count -or $_.inputRemainingAfterClose.Count })
+    $inputIsolated = -not $unsafeAuxiliary.Count -and -not $backgroundHits.Count -and -not $shutdownInputGaps.Count
     $report = [ordered]@{
-        passed=$true; isolatedUrl=$fixture.Url; requests=$fixture.Requests
+        passed=$inputIsolated; isolatedUrl=$fixture.Url; requests=$fixture.Requests
         rendererIds=@($first.RendererId,$second.RendererId)
         independentWindowOwner=$true; noChildStyle=$true; windowClass='RustMusicLyricsCapture'; pipesConnected=$true
         appUserModelIds=@($first.AppUserModelId,$second.AppUserModelId)
         closeWindowKeepsSpout=$true; reopenWindow=$true; minimizedSpoutFrames=$true; spoutOnly=$true
         hibernateReleasedProcessIds=@($first.Tree.Id); releasedWorkingSetBytes=$memory
         eofReleasedProcessIds=@($second.Tree.Id); spoutSendersReleased=$true; geometry=$geometry
-        frames=@{normal=$normal;minimized=$minimized;closed=$closed;reopened=$reopened;spoutOnly=$spoutOnly}
+        frames=@{normal=$normal;hidden=$hidden;minimized=$minimized;closed=$closed;reopened=$reopened;resized=$resized;spoutOnly=$spoutOnly}
+        windowEvidence=@{normal=$normalWindows;hidden=$hiddenWindows;shown=$shownWindows;minimized=$minimizedWindows;closed=$closedWindows;reopened=$reopenedWindows;resized=$resizedWindows;spoutOnly=$spoutOnlyWindows}
+        shutdowns=$shutdowns
+        inputIsolationPassed=$inputIsolated; unsafeAuxiliaryStates=@($unsafeAuxiliary | ForEach-Object label); backgroundHitStates=@($backgroundHits | ForEach-Object label); shutdownInputGapModes=@($shutdownInputGaps | ForEach-Object mode)
     }
     $report | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $output 'report.json') -Encoding utf8
-    Write-Output ($report | ConvertTo-Json -Depth 10)
+    Write-Output (@{passed=$report.passed;output=$output;inputIsolationPassed=$inputIsolated;unsafeAuxiliaryStates=$report.unsafeAuxiliaryStates;backgroundHitStates=$report.backgroundHitStates;shutdownInputGapModes=$report.shutdownInputGapModes;rendererIds=$report.rendererIds;spoutSendersReleased=$true} | ConvertTo-Json -Depth 4)
+    if (-not $inputIsolated) { throw 'Lyric background or teardown windows still accept input; inspect report.json and per-stage HWND evidence' }
 } finally {
     foreach ($session in $sessions) {
         try { $session.Process.StandardInput.Close() } catch {}

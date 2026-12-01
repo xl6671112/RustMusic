@@ -652,6 +652,9 @@ pub async fn desktop_lyrics_open(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub async fn host_console_open(app: AppHandle) -> Result<(), String> {
     use tauri::{WebviewUrl, WebviewWindowBuilder};
+    if app.state::<AppState>().webview_suspended.load(std::sync::atomic::Ordering::SeqCst) {
+        crate::webview_suspend::resume_main_webview(&app, true);
+    }
     if let Some(window) = app.get_webview_window("host-console") {
         window.show().map_err(|e| e.to_string())?;
         window.set_focus().map_err(|e| e.to_string())?;

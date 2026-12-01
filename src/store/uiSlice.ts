@@ -31,7 +31,7 @@ import { initMenubarLyrics, setMenubarLyricsEnabled, syncMenubarLyrics } from ".
 import { initTaskbarLyrics, setTaskbarLyricsEnabled, syncTaskbarLyrics } from "./taskbar";
 import { peekNextIdx } from "./playerSlice";
 import { useStore } from ".";
-import { pushDesktopLyrics, resetDesktopLyricsFrame } from "./util";
+import { pushDesktopLyrics, resetDesktopLyricsFrame, setHostConsoleLyricsConnected } from "./util";
 
 type SetFn = (partial: Partial<Store> | ((s: Store) => Partial<Store>)) => void;
 type GetFn = () => Store;
@@ -470,6 +470,13 @@ export const createUiSlice: StateCreator<Store, [], [], Fields> = (set, get) => 
         resetDesktopLyricsFrame();
         pushDesktopLyrics(get());
       })
+    );
+    unbinds.push(
+      await listenEvent("host-console://lyrics-ready", () => {
+        setHostConsoleLyricsConnected(true);
+        pushDesktopLyrics(get());
+      }),
+      await listenEvent("host-console://lyrics-closed", () => setHostConsoleLyricsConnected(false))
     );
 
     // 歌词窗口自己的 ✕ 关闭 / 锁定切换：同步主窗口“词”按钮状态

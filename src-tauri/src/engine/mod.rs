@@ -21,9 +21,11 @@ use crate::vocal::VocalShared;
 use crate::wasapi_out;
 
 mod cache;
+mod accompaniment_gain;
 mod dual;
 mod exclusive;
 mod output;
+mod pitch_memory;
 
 pub(crate) use output::default_device_display_name;
 
@@ -108,6 +110,8 @@ pub struct Engine {
     /// monitor 在播完判定时取出起播，无需唤醒前端做切歌决策）
     preload: RwLock<Option<TrackInfo>>,
     volume: Arc<AtomicU32>,
+    output_volume: Arc<AtomicU32>,
+    accompaniment_gain: parking_lot::Mutex<accompaniment_gain::GainState>,
     speed: Arc<AtomicU32>,
     play_seq: AtomicU64,
     want_url: Arc<RwLock<Option<String>>>,
@@ -125,6 +129,7 @@ pub struct Engine {
     pub fx: Arc<FxShared>,
     pub vocal: Arc<VocalShared>,
     pub pitch: Arc<crate::pitch::PitchShared>,
+    pitch_track: parking_lot::Mutex<Option<String>>,
     /// 独占会话建立后置位：共享模式的输出流会被系统标记失效，
     /// 回退/切回共享模式播放前需重建输出流
     shared_broken: AtomicBool,
@@ -180,6 +185,8 @@ impl Engine {
             current: Arc::new(RwLock::new(None)),
             preload: RwLock::new(None),
             volume: Arc::new(AtomicU32::new(volume.to_bits())),
+            output_volume: Arc::new(AtomicU32::new(volume.to_bits())),
+            accompaniment_gain: parking_lot::Mutex::new(accompaniment_gain::GainState::default()),
             speed: Arc::new(AtomicU32::new(speed.to_bits())),
             play_seq: AtomicU64::new(0),
             want_url: Arc::new(RwLock::new(None)),
@@ -192,6 +199,7 @@ impl Engine {
             fx: fx_shared,
             vocal: Arc::new(VocalShared::new()),
             pitch: Arc::new(crate::pitch::PitchShared::new()),
+            pitch_track: parking_lot::Mutex::new(None),
             dual: Arc::new(dual::DualTrack::default()),
             shared_broken: AtomicBool::new(false),
             excl: RwLock::new(None),
@@ -200,12 +208,28 @@ impl Engine {
     // ---------- 播放 ----------
 
     pub fn play_file(&self, info: TrackInfo) -> Result<(), String> {
-        // A new playback starts in the original key; seek/output rebuilds do not
-        // enter this path and must preserve the current song's transposition.
-        self.dual.selected.store(0, Ordering::Relaxed);
-        self.dual.audio.write().clear();
-        self.pitch.set(0.0)?;
-        let _ = self.app.emit("player://pitch", 0.0_f32);
+        use tauri::Manager;
+        // Serialize song identity changes with pitch edits, including preloaded playback.
+        let mut active = self.pitch_track.lock();
+        let state = self.app.state::<crate::AppState>();
+        let (key, semitones) = {
+            let conn = state.db.lock();
+            let key = pitch_memory::key_for(&conn, &info);
+            let semitones = pitch_memory::load(&conn, key.as_deref())?;
+            (key, semitones)
+        };
+        let previous = self.pitch.semitones();
+        let result = self.play_file_source(info, semitones);
+        if result.is_ok() {
+            *active = key;
+            let _ = self.app.emit("player://pitch", semitones);
+        } else {
+            self.pitch.set(previous)?;
+        }
+        result
+    }
+
+    fn play_file_source(&self, info: TrackInfo, semitones: f32) -> Result<(), String> {
         *self.want_url.write() = None;
         // 本地/完整缓存播放：清除流式下载关联（若有）。
         // 边下边播起播也走本函数——此时流式关联正是这首，保留供读取器使用
@@ -218,7 +242,7 @@ impl Engine {
             *self.active_streaming.write() = None;
         }
         if self.exclusive_enabled.load(Ordering::Relaxed) {
-            match self.start_exclusive(&info, 0) {
+            match self.start_exclusive_with_pitch(&info, 0, Some(semitones)) {
                 Ok(()) => return Ok(()),
                 Err(e) => {
                     eprintln!("[engine] WASAPI 独占模式不可用，本次回退共享模式: {e}");
@@ -232,7 +256,7 @@ impl Engine {
         }
         self.ensure_shared_output()?;
         let src = self.open_current_source(&info.path, 0)?;
-        self.start(src, info)
+        self.start(src, info, semitones)
     }
     /// 按当前曲目打开采样源：若该曲目正由流式下载供数（边下边播），
     /// 走阻塞式流读取器（读到下载前沿等待新数据），否则直接打开本地文件。
@@ -273,44 +297,52 @@ impl Engine {
         }
         open_playable_source(path, skip_ms)
     }
-    fn start<S>(&self, src: S, info: TrackInfo) -> Result<(), String>
+    fn start<S>(&self, src: S, info: TrackInfo, semitones: f32) -> Result<(), String>
     where
         S: Source<Item = f32> + Send + 'static,
     {
-        self.start_at(src, info, 0, false)
+        self.start_at(src, info, 0, false, semitones)
     }
 
-    pub fn prepare_stem(&self, expected: &str, path: &str, selected: bool) -> Result<(), String> {
+    pub fn prepare_stem(&self, expected: &str, path: &str, selected: bool, instrumental: bool) -> Result<(), String> {
         let seq = self.play_seq.load(Ordering::Relaxed);
-        let cached = self.dual.audio.read().iter().position(|s| s.path == path);
-        let index = if let Some(index) = cached { index } else {
+        let cached = self.dual.audio.read().iter().any(|s| s.path == path);
+        let decoded = if selected && !cached {
             let source = open_playable_source(path, 0)?;
             let rate = source.sample_rate().get();
             let channels = source.channels().get() as usize;
             let samples: Vec<f32> = source.take(128 * 1024 * 1024 + 1).collect();
             if samples.is_empty() || samples.len() > 128 * 1024 * 1024 { return Err("音轨为空或超过缓冲上限".into()); }
-            if self.play_seq.load(Ordering::Relaxed) != seq || self.current.read().as_ref().is_none_or(|c| c.path != expected) { return Err("歌曲已切换".into()); }
+            Some(dual::Stem { path:path.into(), samples, rate, channels })
+        } else { None };
+        let _track = self.pitch_track.lock();
+        let info = self.current.read().clone().filter(|c| c.path == expected && self.play_seq.load(Ordering::Relaxed) == seq).ok_or("歌曲已切换")?;
+        let mut gain = self.accompaniment_gain.lock();
+        let index = if selected {
             let mut audio = self.dual.audio.write();
-            if audio.iter().map(|stem| stem.samples.len()).sum::<usize>() + samples.len() > 128 * 1024 * 1024 {
-                return Err("人声和伴奏合计超过音轨缓冲上限".into());
+            if let Some(index) = audio.iter().position(|s| s.path == path) { index + 1 } else {
+                let decoded = decoded.ok_or("音轨缓存已改变，请重试")?;
+                if audio.iter().map(|stem| stem.samples.len()).sum::<usize>() + decoded.samples.len() > 128 * 1024 * 1024 {
+                    return Err("人声和伴奏合计超过音轨缓冲上限".into());
+                }
+                audio.push(decoded);
+                audio.len()
             }
-            let index = audio.len();
-            audio.push(dual::Stem { path:path.into(), samples, rate, channels });
-            index
-        };
-        if self.current.read().as_ref().is_none_or(|c| c.path != expected) { return Err("歌曲已切换".into()); }
-        self.dual.selected.store(if selected { index + 1 } else { 0 }, Ordering::Relaxed);
+        } else { 0 };
+        self.dual.selected.store(index, Ordering::Relaxed);
+        gain.mode = if !selected { accompaniment_gain::PlaybackMode::for_quality(info.quality.as_deref()) }
+            else if instrumental { accompaniment_gain::PlaybackMode::Instrumental } else { accompaniment_gain::PlaybackMode::Vocals };
+        self.apply_output_volume(&gain);
         Ok(())
     }
 
-    fn start_at<S>(&self, src: S, info: TrackInfo, ms: u64, paused: bool) -> Result<(), String>
+    fn start_at<S>(&self, src: S, info: TrackInfo, ms: u64, paused: bool, semitones: f32) -> Result<(), String>
     where S: Source<Item = f32> + Send + 'static,
     {
-        let wrapped = self.processed_source(src, ms as f64);
-        let diag_dur = wrapped.total_duration();
+        let diag_dur = src.total_duration();
         // 仅调试构建打印诊断，release 下这两个值没有任何读者
         #[cfg(debug_assertions)]
-        let (diag_sr, diag_ch) = (wrapped.sample_rate(), wrapped.channels());
+        let (diag_sr, diag_ch) = (src.sample_rate(), src.channels());
         self.pos_ms.store(ms, Ordering::Relaxed);
         // 边下边播起播时元数据可能未带时长：用解码器上报的总时长兜底
         let dur_ms = total_duration_ms(info.duration_ms, ms, diag_dur);
@@ -321,13 +353,17 @@ impl Engine {
         self.switching.store(true, Ordering::Relaxed);
         let new_sink = Player::connect_new(self.out.read().mixer());
         new_sink.pause();
-        new_sink.set_volume(f32::from_bits(self.volume.load(Ordering::Relaxed)));
         new_sink.set_speed(f32::from_bits(self.speed.load(Ordering::Relaxed)));
-        new_sink.append(wrapped);
+        self.sink.read().stop();
+        self.pitch.set(semitones)?;
+        self.dual.selected.store(0, Ordering::Relaxed);
+        self.dual.audio.write().clear();
+        self.accompaniment_gain.lock().mode = accompaniment_gain::PlaybackMode::for_quality(info.quality.as_deref());
+        new_sink.append(self.processed_source(src, ms as f64));
         {
-            let mut sink = self.sink.write();
-            sink.stop();
-            *sink = new_sink;
+            let gain = self.accompaniment_gain.lock();
+            new_sink.set_volume(self.update_output_volume(&gain));
+            *self.sink.write() = new_sink;
         }
         self.switching.store(false, Ordering::Relaxed);
         if !paused { self.sink.read().play(); }
@@ -362,6 +398,10 @@ impl Engine {
     {
         let src = dual::DualSource::new(src, self.dual.clone(), base_ms);
         let src = crate::vocal::VocalSource::new(src, self.vocal.clone());
+        let mut gain = self.accompaniment_gain.lock();
+        gain.realtime_available = src.can_process();
+        self.update_output_volume(&gain);
+        drop(gain);
         let src = crate::pitch::PitchSource::new(src, self.pitch.clone());
         EqSource::with_base(src, self.eq.clone(), self.pos_ms.clone(), base_ms)
             .with_fx(self.fx.clone())
@@ -505,10 +545,11 @@ impl Engine {
         self.pos_ms.store(ms, Ordering::Relaxed);
         let duration = total_duration_ms(info.duration_ms, ms, wrapped.total_duration());
         self.dur_ms.store(duration, Ordering::Relaxed);
+        let gain = self.accompaniment_gain.lock();
         let sink = self.sink.read();
         sink.clear();
         sink.append(wrapped);
-        sink.set_volume(f32::from_bits(self.volume.load(Ordering::Relaxed)));
+        sink.set_volume(self.update_output_volume(&gain));
         sink.set_speed(f32::from_bits(self.speed.load(Ordering::Relaxed)));
         let was_paused = self.user_paused.load(Ordering::Relaxed);
         if was_paused {
@@ -524,12 +565,58 @@ impl Engine {
 
     pub fn set_volume(&self, v: f32) {
         let v = v.clamp(0.0, 1.0);
+        let gain = self.accompaniment_gain.lock();
         self.volume.store(v.to_bits(), Ordering::Relaxed);
-        self.sink.read().set_volume(v);
+        self.apply_output_volume(&gain);
     }
 
     pub fn volume(&self) -> f32 {
         f32::from_bits(self.volume.load(Ordering::Relaxed))
+    }
+
+    fn update_output_volume(&self, gain: &accompaniment_gain::GainState) -> f32 {
+        let output = gain.effective_volume(self.volume(), self.vocal.amount_percent() > 0.0);
+        self.output_volume.store(output.to_bits(), Ordering::Relaxed);
+        output
+    }
+
+    fn apply_output_volume(&self, gain: &accompaniment_gain::GainState) {
+        self.sink.read().set_volume(self.update_output_volume(gain));
+    }
+
+    pub fn accompaniment_gain(&self) -> i32 { self.accompaniment_gain.lock().gain }
+
+    #[cfg(feature = "acceptance-tests")]
+    pub fn acceptance_accompaniment_output(&self) -> (f32, f32, bool) {
+        let gain = self.accompaniment_gain.lock();
+        (f32::from_bits(self.output_volume.load(Ordering::Relaxed)), self.sink.read().volume(), gain.realtime_available)
+    }
+
+    pub fn restore_accompaniment_gain(&self, value: &str) {
+        let value = value.parse::<i32>().ok().filter(|gain| accompaniment_gain::validate_gain(*gain).is_ok()).unwrap_or(0);
+        let mut gain = self.accompaniment_gain.lock();
+        gain.gain = value;
+        self.apply_output_volume(&gain);
+    }
+
+    pub fn set_accompaniment_gain(&self, value: i32) -> Result<(), String> {
+        use tauri::Manager;
+        accompaniment_gain::validate_gain(value)?;
+        let mut gain = self.accompaniment_gain.lock();
+        let state = self.app.state::<crate::AppState>();
+        state.db.lock().execute("INSERT INTO settings(key, value) VALUES('accompaniment_gain', ?1) ON CONFLICT(key) DO UPDATE SET value = ?1",
+            [value.to_string()]).map_err(|error| error.to_string())?;
+        gain.gain = value;
+        self.apply_output_volume(&gain);
+        let _ = self.app.emit("player://accompaniment-gain", value);
+        Ok(())
+    }
+
+    pub fn set_vocal_removal(&self, amount: f32) -> Result<(), String> {
+        let gain = self.accompaniment_gain.lock();
+        self.vocal.set(amount)?;
+        self.apply_output_volume(&gain);
+        Ok(())
     }
 
     pub fn set_speed(&self, v: f32) {

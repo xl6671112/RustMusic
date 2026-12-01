@@ -233,7 +233,7 @@ pub async fn set_eq(
 
 #[tauri::command]
 pub fn set_vocal_removal(app: AppHandle, state: State<'_, AppState>, amount: f32) -> Result<(), String> {
-    engine_clone(&state).vocal.set(amount)?;
+    engine_clone(&state).set_vocal_removal(amount)?;
     let _ = app.emit("player://vocal-removal", amount);
     Ok(())
 }
@@ -244,16 +244,23 @@ pub fn get_vocal_removal(state: State<'_, AppState>) -> f32 {
 }
 
 #[tauri::command]
+pub fn set_accompaniment_gain(state: State<'_, AppState>, gain: i32) -> Result<(), String> {
+    engine_clone(&state).set_accompaniment_gain(gain)
+}
+
+#[tauri::command]
+pub fn get_accompaniment_gain(state: State<'_, AppState>) -> i32 {
+    engine_clone(&state).accompaniment_gain()
+}
+
+#[tauri::command]
 pub fn vocal_removal_status() -> crate::vocal::VocalStatus {
     crate::vocal::status()
 }
 
 #[tauri::command]
-pub fn set_pitch_shift(app: tauri::AppHandle, state: State<'_, AppState>, semitones: f32) -> Result<(), String> {
-    use tauri::Emitter;
-    engine_clone(&state).pitch.set(semitones)?;
-    let _ = app.emit("player://pitch", semitones);
-    Ok(())
+pub fn set_pitch_shift(state: State<'_, AppState>, semitones: f32) -> Result<(), String> {
+    engine_clone(&state).set_pitch_shift(semitones)
 }
 
 #[tauri::command]

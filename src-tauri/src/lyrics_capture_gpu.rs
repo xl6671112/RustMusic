@@ -5,6 +5,10 @@ use webview2_com::{Microsoft::Web::WebView2::Win32::*, CoreWebView2EnvironmentOp
 use windows::{core::{Interface, HSTRING, PCWSTR}, Graphics::{Capture::{Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession}, DirectX::{Direct3D11::IDirect3DDevice, DirectXPixelFormat}, SizeInt32}, System::{DispatcherQueue, DispatcherQueueController}, UI::Composition::{Compositor, ContainerVisual, Desktop::DesktopWindowTarget}, Win32::{Foundation::{HWND, RECT}, System::WinRT::{Composition::ICompositorDesktopInterop, CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT}}};
 
 type FrameSlot = Arc<(Mutex<Option<Result<Direct3D11CaptureFrame, String>>>, Condvar, AtomicBool)>;
+fn source_bounds(width: u32, height: u32) -> RECT {
+    // Composition visuals stay at (0, 0); keep WebView2's invisible input HWND off the desktop.
+    RECT { left: -32768, top: -32768, right: -32768 + width as i32, bottom: -32768 + height as i32 }
+}
 struct CompositionState {
     _queue: Option<DispatcherQueueController>,
     _compositor: Compositor,
@@ -31,7 +35,7 @@ impl Drop for CompositionState {
 }
 thread_local! { static STATE: RefCell<Option<CompositionState>> = const { RefCell::new(None) }; }
 
-pub(super) struct GpuSource { app: AppHandle, frames: FrameSlot }
+pub(super) struct GpuSource { app: AppHandle, frames: FrameSlot, hwnd: isize }
 pub(super) struct Apartment;
 impl Apartment {
     pub(super) fn new() -> Result<Self, String> {
@@ -45,7 +49,10 @@ impl Drop for GpuSource {
         self.frames.2.store(true, Ordering::SeqCst);
         if let Ok(mut slot) = self.frames.0.lock() { if let Some(Ok(frame)) = slot.take() { let _ = frame.Close(); } }
         let (tx, rx) = mpsc::channel();
+        let hwnd = self.hwnd;
         if self.app.run_on_main_thread(move || {
+            // Closing the composition must never leave a visible, empty input window.
+            unsafe { let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(HWND(hwnd as *mut _), windows::Win32::UI::WindowsAndMessaging::SW_HIDE); }
             let queue = STATE.with(|state| {
                 let state = state.borrow_mut().take();
                 let queue = state.as_ref().and_then(|state| state._queue.clone());
@@ -121,7 +128,7 @@ impl GpuSource {
                             controller3.SetShouldDetectMonitorScaleChanges(false).map_err(|e| e.to_string())?;
                             controller3.SetRasterizationScale(1.0).map_err(|e| e.to_string())?;
                             controller3.SetBoundsMode(COREWEBVIEW2_BOUNDS_MODE_USE_RAW_PIXELS).map_err(|e| e.to_string())?;
-                            controller.SetBounds(RECT { left: 0, top: 0, right: width as i32, bottom: height as i32 }).map_err(|e| e.to_string())?;
+                            controller.SetBounds(source_bounds(width, height)).map_err(|e| e.to_string())?;
                             let controller2: ICoreWebView2Controller2 = controller.cast().map_err(|e| e.to_string())?;
                             controller2.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR { A: 0, R: 0, G: 0, B: 0 }).map_err(|e| e.to_string())?;
                             controller.SetIsVisible(true).map_err(|e| e.to_string())?;
@@ -178,7 +185,7 @@ impl GpuSource {
             if let Err(error) = CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), PCWSTR(data.as_ptr()), &options, &handler) { let _ = tx.send(Err(error.to_string())); }
         }).map_err(|e| e.to_string())?;
         rx.recv_timeout(Duration::from_secs(25)).map_err(|_| "网页 GPU 渲染初始化超时".to_owned())??;
-        Ok(Self { app: app.clone(), frames })
+        Ok(Self { app: app.clone(), frames, hwnd })
     }
 
     pub(super) fn resize(&self, width: u32, height: u32) -> Result<(), String> {
@@ -192,7 +199,7 @@ impl GpuSource {
                     let state = state.borrow();
                     let state = state.as_ref().ok_or("网页 GPU 渲染尚未初始化")?;
                     state.root.SetSize(windows_numerics::Vector2 { X: width as f32, Y: height as f32 }).map_err(|e| e.to_string())?;
-                    unsafe { state.controller.SetBounds(RECT { left: 0, top: 0, right: width as i32, bottom: height as i32 }).map_err(|e| e.to_string())?; }
+                    unsafe { state.controller.SetBounds(source_bounds(width, height)).map_err(|e| e.to_string())?; }
                     let _guard = frames.0.lock().map_err(|e| e.to_string())?;
                     state.pool.Recreate(&state.device, DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, SizeInt32 { Width: width as i32, Height: height as i32 }).map_err(|e| e.to_string())
                 })

@@ -10,6 +10,7 @@ import {
   applyLyricFill,
   clearLyricFill,
   extractPalette,
+  fmtTime,
   lyricAdaptiveColors,
   lyricLineProgress,
   remoteCoverCache,
@@ -719,6 +720,7 @@ export default function NowPlaying() {
                     data-selected={selectedLine === i}
                     className="lyric-line lyric-fill lyric-selectable py-[9px] text-center cursor-pointer select-none transition-all duration-200"
                   >
+                    <span className="lyric-line-time">{fmtTime(l.timeMs ?? 0)}</span>
                     <span className="inline-block transition-transform duration-300">
                       {text}
                     </span>

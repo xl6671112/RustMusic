@@ -148,12 +148,28 @@
 
 .ai-progress-fill { position: relative; overflow: hidden; }
 .lyric-selectable {
-  padding-inline: 44px;
+  padding-inline: 64px;
   border-radius: 6px;
 }
 .lyric-selectable[data-selected="true"] {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
+.lyric-line-time {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.lyric-selectable:hover .lyric-line-time,
+.lyric-selectable:focus-within .lyric-line-time,
+.lyric-selectable[data-selected="true"] .lyric-line-time { opacity: 1; }
 .lyric-seek-button {
   position: absolute;
   top: 50%;

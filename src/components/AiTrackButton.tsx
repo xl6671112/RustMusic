@@ -85,7 +85,7 @@ export default function AiTrackButton() {
       const path = stem === "instrumental" ? result?.path : result?.vocalsPath || (result?.vocalsCloudId ? `cloud:${result.vocalsCloudId}` : "");
       if (!result || !path) { setOpen(true); return; }
       const next = selectedRef.current === stem ? null : stem;
-      await invoke("switch_accompaniment", { expectedPath: current.path, target: { ...current, path }, instrumental: next !== null });
+      await invoke("switch_accompaniment", { expectedPath: current.path, target: { ...current, path }, instrumental: next !== null, stem: next ?? undefined });
       if (request !== operation.current || useStore.getState().current?.path !== current.path) return;
       session.current = { path: current.path, result };
       selectedRef.current = next; setSelected(next);

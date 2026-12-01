@@ -14,6 +14,15 @@ impl Engine {
     /// 初始化在会话线程完成，此处阻塞等待协商结果（最多 3s）；
     /// 失败时采样源已被会话线程取走，由调用方重新解码回退共享模式。
     pub(super) fn start_exclusive(&self, info: &TrackInfo, skip_ms: u64) -> Result<(), String> {
+        self.start_exclusive_with_pitch(info, skip_ms, None)
+    }
+
+    pub(super) fn start_exclusive_with_pitch(&self, info: &TrackInfo, skip_ms: u64, semitones: Option<f32>) -> Result<(), String> {
+        let previous_pitch = self.pitch.semitones();
+        let was_paused = self.sink.read().is_paused();
+        let mut pitch_changed = false;
+        let mut previous_gain_mode = None;
+        let mut previous_dual = None;
         self.rebuilding.store(true, Ordering::Relaxed);
         let result = (|| -> Result<(), String> {
             // 终止旧会话并等线程真正退出（设备随音频客户端释放）：
@@ -27,6 +36,19 @@ impl Engine {
             // DASH（B 站 fMP4）由 helper 走 symphonia 直连源（rodio 会 panic），
             // 其余格式 rodio 解码 + skip_duration
             let src = self.open_current_source(&info.path, skip_ms)?;
+            if let Some(semitones) = semitones {
+                self.sink.read().pause();
+                self.pitch.set(semitones)?;
+                pitch_changed = true;
+            }
+            {
+                let mut gain = self.accompaniment_gain.lock();
+                previous_gain_mode = Some((gain.mode, gain.realtime_available));
+                if semitones.is_some() {
+                    previous_dual = Some((self.dual.selected.swap(0, Ordering::Relaxed), std::mem::take(&mut *self.dual.audio.write())));
+                    gain.mode = super::accompaniment_gain::PlaybackMode::for_quality(info.quality.as_deref());
+                }
+            }
             let wrapped = self.processed_source(src, skip_ms as f64);
             let duration =
                 super::total_duration_ms(info.duration_ms, skip_ms, wrapped.total_duration());
@@ -34,7 +56,7 @@ impl Engine {
                 device_pref: self.device_pref.read().clone(),
                 channels: wrapped.channels().get() as usize,
                 src_rate: wrapped.sample_rate().get(),
-                volume_bits: self.volume.clone(),
+                volume_bits: self.output_volume.clone(),
                 speed_bits: self.speed.clone(),
                 output_latency_ms: self.output_latency_ms.clone(),
             };
@@ -75,6 +97,22 @@ impl Engine {
             self.stopped.store(false, Ordering::Relaxed);
             Ok(())
         })();
+        if result.is_err() {
+            if let Some((mode, available)) = previous_gain_mode {
+                let mut gain = self.accompaniment_gain.lock();
+                gain.mode = mode;
+                gain.realtime_available = available;
+                if let Some((selected, audio)) = previous_dual {
+                    *self.dual.audio.write() = audio;
+                    self.dual.selected.store(selected, Ordering::Relaxed);
+                }
+                self.apply_output_volume(&gain);
+            }
+            if pitch_changed {
+                let _ = self.pitch.set(previous_pitch);
+                if !was_paused { self.sink.read().play(); }
+            }
+        }
         self.rebuilding.store(false, Ordering::Relaxed);
         if result.is_ok() {
             Self::invalidate_shared_output_cache();
@@ -143,10 +181,11 @@ impl Engine {
                 let src = self.open_current_source(&info.path, pos)?;
                 let wrapped = self.processed_source(src, pos as f64);
                 {
+                    let gain = self.accompaniment_gain.lock();
                     let sink = self.sink.read();
                     sink.clear();
                     sink.append(wrapped);
-                    sink.set_volume(f32::from_bits(self.volume.load(Ordering::Relaxed)));
+                    sink.set_volume(self.update_output_volume(&gain));
                     sink.set_speed(f32::from_bits(self.speed.load(Ordering::Relaxed)));
                     if was_paused {
                         sink.pause();

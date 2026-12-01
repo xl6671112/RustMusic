@@ -928,7 +928,7 @@ pub async fn play_accompaniment(
         cover: cover.unwrap_or_default(),
         duration_ms: duration_ms.unwrap_or_default(),
         nid: (source_kind == "netease").then_some(numeric_id.unwrap_or_default()),
-        qid: accompaniment_lyrics_qid(&source_kind, &source_id),
+        qid: if source_kind == "url" { Some(source_id.clone()) } else { accompaniment_lyrics_qid(&source_kind, &source_id) },
         kgid: (source_kind == "kugou").then_some(source_id),
         quality: Some(quality.into()),
     };
@@ -1028,7 +1028,8 @@ fn find_local_accompaniment(items: &[AccompanimentResult], original: &Accompanim
 }
 
 #[tauri::command]
-pub async fn switch_accompaniment(app: tauri::AppHandle, expected_path: String, mut target: crate::engine::TrackInfo, instrumental: Option<bool>) -> Result<crate::engine::PlayStateSnapshot, String> {
+pub async fn switch_accompaniment(app: tauri::AppHandle, expected_path: String, mut target: crate::engine::TrackInfo, instrumental: Option<bool>, stem: Option<String>) -> Result<crate::engine::PlayStateSnapshot, String> {
+    if stem.as_deref().is_some_and(|stem| !matches!(stem, "instrumental" | "vocals")) { return Err("音轨类型无效".into()); }
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<crate::AppState>();
         if let Some(id) = target.path.strip_prefix("cloud:") {
@@ -1056,7 +1057,7 @@ pub async fn switch_accompaniment(app: tauri::AppHandle, expected_path: String, 
         }
         let current = state.engine.snapshot().ok_or("当前没有歌曲")?;
         if current.state.info.path != expected_path { return Err("歌曲已切换，已取消本次音轨切换".into()); }
-        state.engine.prepare_stem(&expected_path, &target.path, instrumental.unwrap_or(true))?;
+        state.engine.prepare_stem(&expected_path, &target.path, instrumental.unwrap_or(true), stem.as_deref() != Some("vocals"))?;
         state.engine.snapshot().ok_or_else(|| "无法读取切轨后的状态".into())
     }).await.map_err(|e| e.to_string())?
 }
