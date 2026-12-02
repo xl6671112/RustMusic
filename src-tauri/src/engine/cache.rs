@@ -306,8 +306,20 @@ impl Engine {
         if let Some(info) = self.current.write().as_mut() {
             if let Some(path) = crate::storage::relocated(&info.path, old, new) { info.path = path; }
         }
-        if let Some((path, _)) = self.active_streaming.write().as_mut() {
-            if let Some(moved) = crate::storage::relocated(path, old, new) { *path = moved; }
+        if let Some(info) = self.preload.write().as_mut() {
+            if let Some(path) = crate::storage::relocated(&info.path, old, new) { info.path = path; }
+        }
+        {
+            let mut active = self.active_streaming.write();
+            if let Some((path, shared)) = active.as_ref() {
+                if let Some(moved) = crate::storage::relocated(path, old, new) {
+                    // Existing decoders keep their old file handles; future seeks use the copied cache.
+                    *active = match shared.relocated_completed(PathBuf::from(&moved)) {
+                        Ok(relocated) => Some((moved, relocated)),
+                        Err(error) => { eprintln!("[engine] {error}"); None },
+                    };
+                }
+            }
         }
         for stem in self.dual.audio.write().iter_mut() {
             if let Some(path) = crate::storage::relocated(&stem.path, old, new) { stem.path = path; }

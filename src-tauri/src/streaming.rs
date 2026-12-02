@@ -97,6 +97,24 @@ impl StreamingDownload {
         (st.ready, st.total, st.done, st.failed)
     }
 
+    pub fn relocated_completed(&self, dest: PathBuf) -> Result<Arc<Self>, String> {
+        let state = *self.state.lock().unwrap();
+        if !state.done || state.failed { return Err("只能迁移已成功完成的流式缓存".into()); }
+        let relocated = Arc::new(Self {
+            state: Mutex::new(state), cv: Condvar::new(), part: dest.with_extension("part"),
+            dest, mp4: Mutex::new(self.is_mp4()),
+        });
+        relocated.finalize_completed();
+        Ok(relocated)
+    }
+
+    fn finalize_completed(&self) {
+        let (_, _, done, failed) = self.snapshot();
+        if done && !failed && !self.dest.exists() && self.part.exists() {
+            let _ = fs::rename(&self.part, &self.dest);
+        }
+    }
+
     /// 等待预缓冲达标 / 下载结束 / 失败，三者任一发生即返回。
     /// 返回 (已就绪字节, 是否已结束, 是否失败)。
     pub fn wait_prebuffer(&self, target: u64) -> (u64, bool, bool) {
@@ -157,7 +175,7 @@ struct Frontier {
 /// 与 symphonia 的 MediaSource（供 symdec 直连源使用）。
 pub struct StreamingFile {
     shared: Arc<StreamingDownload>,
-    file: fs::File,
+    file: Option<fs::File>,
     pos: u64,
 }
 
@@ -165,12 +183,17 @@ impl StreamingFile {
     /// 打开读取器：优先 `.part`（下载中），不存在则打开最终缓存
     /// （下载已完成且已被重命名的场景）。
     pub fn open(shared: Arc<StreamingDownload>) -> io::Result<Self> {
+        let (_, _, done, failed) = shared.snapshot();
+        if done && !failed && shared.dest.exists() {
+            let file = fs::File::open(&shared.dest)?;
+            return Ok(Self { shared, file: Some(file), pos: 0 });
+        }
         let (file, pos) = match fs::File::open(&shared.part) {
             Ok(f) => (f, 0),
             Err(_) if shared.dest.exists() => (fs::File::open(&shared.dest)?, 0),
             Err(e) => return Err(e),
         };
-        Ok(Self { shared, file, pos })
+        Ok(Self { shared, file: Some(file), pos })
     }
 }
 
@@ -178,10 +201,8 @@ impl Drop for StreamingFile {
     fn drop(&mut self) {
         // 下载完成但 .part 因播放器持有句柄而未能及时重命名：此处收尾。
         // dest 已存在则无需处理（幂等）。
-        let (_, _, done, failed) = self.shared.snapshot();
-        if done && !failed && !self.shared.dest.exists() && self.shared.part.exists() {
-            let _ = fs::rename(&self.shared.part, &self.shared.dest);
-        }
+        drop(self.file.take());
+        self.shared.finalize_completed();
     }
 }
 
@@ -202,8 +223,9 @@ impl Read for StreamingFile {
                 // 再循环一次让 EOF 分支处理）——done 时 len==pos 会走 eof，安全
                 continue;
             }
-            self.file.seek(SeekFrom::Start(self.pos))?;
-            let n = self.file.read(&mut buf[..want])?;
+            let file = self.file.as_mut().unwrap();
+            file.seek(SeekFrom::Start(self.pos))?;
+            let n = file.read(&mut buf[..want])?;
             self.pos += n as u64;
             if n == 0 && !f.eof {
                 // 理论不可达（want>0 且 read 范围在前沿内）；防御性避免死循环
@@ -253,6 +275,59 @@ impl symphonia::core::io::MediaSource for StreamingFile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn migration_reopens_copied_stream_and_preserves_existing_reader_and_mp4_state() {
+        for finalized in [false, true] {
+            let root = std::env::temp_dir().join(format!("rustmusic-stream-move-{}", rand::random::<u64>()));
+            let old = root.join("old"); let new = root.join("new");
+            fs::create_dir_all(&old).unwrap(); fs::create_dir_all(&new).unwrap();
+            let bytes = b"0123456789";
+            let shared = StreamingDownload::new(old.join("song.part"), old.join("song.mp4"));
+            fs::write(&shared.part, bytes).unwrap();
+            shared.set_total(bytes.len() as u64); shared.finish(true, bytes.len() as u64); shared.set_mp4(true);
+            let mut playing = StreamingFile::open(Arc::clone(&shared)).unwrap();
+            let dest = new.join("song.mp4");
+            fs::copy(&shared.part, if finalized { dest.clone() } else { dest.with_extension("part") }).unwrap();
+            if finalized { fs::write(dest.with_extension("part"), b"stale").unwrap(); }
+            let moved = shared.relocated_completed(dest.clone()).unwrap();
+            assert!(dest.exists(), "a copied completed .part must become a reusable final cache");
+            assert_eq!(moved.snapshot(), shared.snapshot()); assert!(moved.is_mp4());
+            assert_eq!(shared.dest, old.join("song.mp4"), "migration must not replace the decoder's existing shared state");
+            let mut resumed = StreamingFile::open(moved).unwrap();
+            resumed.seek(SeekFrom::Start(5)).unwrap();
+            let mut tail = Vec::new(); resumed.read_to_end(&mut tail).unwrap();
+            assert_eq!(tail, b"56789", "seeking must reopen migrated cache rather than the old or stale .part path");
+            let mut uninterrupted = Vec::new(); playing.read_to_end(&mut uninterrupted).unwrap();
+            assert_eq!(uninterrupted, bytes, "the decoder already playing must keep reading uninterrupted");
+            drop(playing); drop(resumed); fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn migration_rejects_an_active_or_failed_download() {
+        let shared = StreamingDownload::new("active.part".into(), "active.mp3".into());
+        assert!(shared.relocated_completed("moved.mp3".into()).is_err(), "an active writer cannot be detached from its download state");
+        shared.finish(false, 0);
+        assert!(shared.relocated_completed("moved.mp3".into()).is_err(), "a failed download cannot be promoted into a completed cache");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn completed_part_finalizes_after_the_last_blocking_reader_closes() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let root = std::env::temp_dir().join(format!("rustmusic-stream-finalize-{}", rand::random::<u64>()));
+        fs::create_dir_all(&root).unwrap();
+        let shared = StreamingDownload::new(root.join("song.part"), root.join("song.mp3"));
+        fs::write(&shared.part, b"complete audio").unwrap(); shared.finish(true, 14);
+        let file = fs::OpenOptions::new().read(true).share_mode(1 | 2).open(&shared.part).unwrap();
+        let reader = StreamingFile { shared: Arc::clone(&shared), file: Some(file), pos: 0 };
+        shared.finalize_completed();
+        assert!(!shared.dest.exists(), "an open reader denying delete sharing must delay finalization");
+        drop(reader);
+        assert_eq!(fs::read(&shared.dest).unwrap(), b"complete audio", "closing the reader must release its handle before retrying the rename");
+        assert!(!shared.part.exists()); fs::remove_dir_all(root).unwrap();
+    }
 
     /// 状态机：预缓冲等待在达标/结束/失败三个出口都能返回
     #[test]
