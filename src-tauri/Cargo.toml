@@ -1,6 +1,6 @@
 [package]
 name = "rustmusic"
-version = "1.2.10"
+version = "1.2.11"
 description = "RustMusic - 精美的高性能音乐播放器"
 authors = ["RustMusic"]
 license = "AGPL-3.0-only"
@@ -23,6 +23,7 @@ tauri-build = { version = "~2.6", features = [] }
 tauri = { version = "~2.11", features = ["tray-icon", "protocol-asset", "macos-private-api", "unstable"] }
 tauri-plugin-dialog = "~2.7"
 tauri-plugin-global-shortcut = "~2.3"
+tauri-plugin-single-instance = "~2.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # symphonia-wav 只注册 WAV 容器解析（symphonia/format-riff），

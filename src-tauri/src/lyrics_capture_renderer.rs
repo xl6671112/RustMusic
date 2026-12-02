@@ -5,6 +5,8 @@ use tauri::Manager;
 use tauri::window::WindowBuilder;
 #[path = "lyrics_capture_gpu.rs"]
 mod gpu;
+#[path = "lyrics_spout_refresh.rs"]
+mod spout_refresh;
 
 fn reply(message: Value) { println!("{message}"); let _ = std::io::stdout().flush(); }
 
@@ -20,7 +22,7 @@ pub fn run_if_requested() -> bool {
     let url = format!("http://127.0.0.1:17842/{path}");
     #[cfg(feature = "acceptance-tests")]
     let url = std::env::var("RUSTMUSIC_CAPTURE_SOURCE_URL").unwrap_or(url);
-    run_source_with_outputs(url, title, geometry, options["window"].as_bool().unwrap_or(true), format!("RustMusic-Lyrics-{id}"), options["spout"].as_bool().unwrap_or(false));
+    run_source_with_outputs(url, title, geometry, options["window"].as_bool().unwrap_or(true), format!("RustMusic-Lyrics-{id}"), options["spout"].as_bool().unwrap_or(false), options["playbackSequence"].as_u64().unwrap_or(0));
     true
 }
 
@@ -28,7 +30,7 @@ fn capture_title(title: &str) -> String {
     format!("{} - 请使用游戏捕捉", title.trim_end_matches(" - 请使用游戏捕捉"))
 }
 
-pub fn run_source_with_outputs(url: String, title: String, geometry: Value, initial_window: bool, sender_name: String, initial_spout: bool) {
+pub fn run_source_with_outputs(url: String, title: String, geometry: Value, initial_window: bool, sender_name: String, initial_spout: bool, initial_sequence: u64) {
     if let Err(error) = unsafe { windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(windows::core::w!("com.rustmusic.lyrics")) } {
         reply(json!({"error":format!("无法设置独立歌词窗口标识：{error}")}));
         return;
@@ -109,8 +111,8 @@ pub fn run_source_with_outputs(url: String, title: String, geometry: Value, init
                         }
                         result
                     }
-                    Some("spout") => {
-                        if spout_tx.send(command["enabled"] == true).is_err() { break; }
+                    Some("spout" | "spout-refresh") => {
+                        if spout_tx.send(command).is_err() { break; }
                         continue;
                     }
                     Some("title") => input_output.set_title(&capture_title(command["title"].as_str().unwrap_or("透明歌词"))),
@@ -135,6 +137,7 @@ pub fn run_source_with_outputs(url: String, title: String, geometry: Value, init
                 let mut dimensions = (size.width, size.height);
                 let mut first = true;
                 let started = Instant::now();
+                let mut song_refresh = spout_refresh::SongRefresh::new(initial_sequence);
                 #[cfg(feature = "acceptance-tests")]
                 let mut diagnostic_frames = 0;
                 #[cfg(feature = "acceptance-tests")]
@@ -144,15 +147,30 @@ pub fn run_source_with_outputs(url: String, title: String, geometry: Value, init
                 #[cfg(feature = "acceptance-tests")]
                 let mut previous_frame = Instant::now();
                 while running.load(Ordering::SeqCst) {
-                    while let Ok(enabled) = spout_rx.try_recv() {
+                    while let Ok(command) = spout_rx.try_recv() {
+                        if command["command"] == "spout-refresh" {
+                            if spout_enabled.load(Ordering::SeqCst) {
+                                if let Some(sequence) = command["sequence"].as_u64() {
+                                    if song_refresh.request(sequence, Instant::now()) {
+                                        surface.set_spout_sender(None)?;
+                                    }
+                                }
+                            }
+                            continue;
+                        }
+                        let enabled = command["enabled"] == true;
                         match surface.set_spout_sender(enabled.then_some(sender_name.as_str())) {
                             Ok(()) => {
+                                song_refresh.cancel();
                                 spout_enabled.store(enabled, Ordering::SeqCst);
                                 reply(json!({"spoutEnabled":enabled}));
                                 if !enabled && !window_open.load(Ordering::SeqCst) { return Ok(()); }
                             }
                             Err(error) => reply(json!({"spoutError":error,"spoutEnabled":spout_enabled.load(Ordering::SeqCst)})),
                         }
+                    }
+                    if spout_enabled.load(Ordering::SeqCst) && song_refresh.reconnect_due(Instant::now()) {
+                        surface.set_spout_sender(Some(&sender_name)).map_err(|error| format!("Spout 切歌刷新失败：{error}"))?;
                     }
                     #[cfg(feature = "acceptance-tests")]
                     let frame_started = Instant::now();

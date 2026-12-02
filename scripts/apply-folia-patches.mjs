@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const source = path.join(root, "_third_party/folia-web");
-for (const name of ["folia-glow-colors.patch", "folia-memory-lifecycle.patch"]) {
+for (const name of ["folia-glow-colors.patch", "folia-memory-lifecycle.patch", "folia-nebbia-memory-recovery.patch"]) {
   const patch = path.join(root, "patches", name);
   const git = (...args) => spawnSync("git", ["-C", source, "apply", ...args, patch], { encoding: "utf8" });
   if (git("--reverse", "--check").status === 0) {

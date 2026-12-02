@@ -64,6 +64,21 @@ html[data-ui] input[type="range"].host-console-gain {
   gap: 8px;
 }
 
+.studio-one-presets {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  max-height: 54px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
 .studio-one-channel {
   display: grid;
   min-width: 0;

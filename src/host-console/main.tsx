@@ -3,12 +3,13 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import { AudioLines, ChevronDown, ChevronRight, Eye, EyeOff, Mic2, Minus, Pin, Plus, Radio, RotateCcw, SlidersHorizontal, Volume2, X } from "lucide-react";
+import { AudioLines, ChevronDown, ChevronRight, Eye, EyeOff, Mic2, Minus, Pin, Plus, Radio, RotateCcw, Save, SlidersHorizontal, Volume2, X } from "lucide-react";
 import { api } from "../api";
 import { initI18n } from "../i18n";
 import { initTheme } from "../theme";
 import "../index.css";
 import { readEffectShortcuts, shortcutFor } from "./effect-shortcuts";
+import { captureStudioOneTracks, planStudioOnePreset, presetShortcutKey, readStudioOnePresets, STUDIO_ONE_PRESETS_KEY, studioOneGroupKey, type StudioOneChannel, type StudioOnePreset } from "./studio-one-presets";
 import ConsoleLyrics from "./ConsoleLyrics";
 import "./fader.css";
 
@@ -26,31 +27,11 @@ type ConsoleState = {
 };
 type ElectricState = { available: boolean; strength: number };
 type StudioOneHost = { pid: number; thread: number; name: string; title: string; hidden: boolean };
-type StudioOneChannel = {
-  token: string;
-  id: string | null;
-  name: string | null;
-  channelType: number | null;
-  index: number | null;
-  volume: number | null;
-  maxVolume: number | null;
-  mute: boolean | null;
-  monitor: boolean | null;
-  plugin: string | null;
-  pluginEnabled: boolean | null;
-};
-
 type StudioOneGroup = { key: string; name: string; index: number | null; channels: StudioOneChannel[] };
-type RackMenu = { x: number; y: number; group: string; effect?: string; slot?: number };
+type RackMenu = { x: number; y: number; group: string; effect?: string; slot?: number; preset?: string };
 type PluginSlots = Record<string, (string | null)[]>;
 const PLUGIN_SLOT_COUNT = 4;
 const PLUGIN_SLOTS_KEY = "studioOne.pluginSlots";
-
-function studioOneGroupKey(channel: StudioOneChannel) {
-  if (channel.id) return `id:${channel.id}`;
-  if (channel.name && channel.index != null) return `track:${channel.channelType}:${channel.index}:${channel.name}`;
-  return `token:${channel.token}`;
-}
 
 function groupStudioOneChannels(channels: StudioOneChannel[]): StudioOneGroup[] {
   const groups = new Map<string, StudioOneGroup>();
@@ -187,6 +168,11 @@ function HostConsole() {
   const [effectShortcuts, setEffectShortcuts] = useState(readEffectShortcuts);
   const [shortcutError, setShortcutError] = useState("");
   const [shortcutSetupError, setShortcutSetupError] = useState("");
+  const [studioOnePresets, setStudioOnePresets] = useState(readStudioOnePresets);
+  const [presetDraft, setPresetDraft] = useState<{ name: string; tracks: StudioOnePreset["tracks"] } | null>(null);
+  const [presetBusy, setPresetBusy] = useState(false);
+  const presetBusyRef = useRef(false);
+  const studioOneWrites = useRef(new Set<Promise<void>>());
   const studioOneToggleBusy = useRef(false);
   const shortcutBusy = useRef(false);
   const shortcutRestore = useRef(Promise.resolve());
@@ -216,7 +202,7 @@ function HostConsole() {
     const fit = () => {
       const columns = Math.max(1, Math.floor((window.innerWidth - 24 + 8) / 132));
       const rows = Math.max(1, Math.ceil(visibleStudioOneGroups.length / columns));
-      const height = showRack ? Math.max(336, Math.min(window.screen.availHeight, 680 + (rows - 1) * 190)) : 336;
+      const height = showRack ? Math.max(336, Math.min(window.screen.availHeight, 744 + (rows - 1) * 190)) : 336;
       if (window.innerHeight !== height) {
         void getCurrentWindow().setSize(new LogicalSize(window.innerWidth, height)).catch((reason) => setError(String(reason)));
       }
@@ -320,7 +306,7 @@ function HostConsole() {
   }, [studioOneEnabled]);
 
   const toggleStudioOne = async () => {
-    if (studioOneToggleBusy.current || shortcutBusy.current) return;
+    if (studioOneToggleBusy.current || shortcutBusy.current || presetBusyRef.current) return;
     studioOneToggleBusy.current = true;
     const enabled = !studioOneEnabled;
     setStudioOneError("");
@@ -360,7 +346,7 @@ function HostConsole() {
     }
   };
   const setStudioOneValue = (channel: StudioOneChannel, field: "volume" | "monitor" | "pluginEnabled" | "mute", value: number) => {
-    if (!studioOneHost) return;
+    if (!studioOneHost || presetBusyRef.current) return;
     const { pid } = studioOneHost;
     const write = async (next: number) => {
       setStudioOneWriteError("");
@@ -371,7 +357,9 @@ function HostConsole() {
       }
     };
     if (field !== "volume") {
-      void write(value).then(refreshStudioOne.current);
+      const request = write(value).then(refreshStudioOne.current);
+      studioOneWrites.current.add(request);
+      void request.finally(() => studioOneWrites.current.delete(request));
       return;
     }
     const key = studioOneGroupKey(channel);
@@ -385,7 +373,7 @@ function HostConsole() {
     }
     const entry = { value, queued: true };
     writes.set(key, entry);
-    void (async () => {
+    const request = (async () => {
       // Send immediately, and only send the latest position while the host confirms the last one.
       while (writes.get(key) === entry && entry.queued) {
         entry.queued = false;
@@ -395,6 +383,91 @@ function HostConsole() {
       writes.delete(key);
       refreshStudioOne.current();
     })();
+    studioOneWrites.current.add(request);
+    void request.finally(() => studioOneWrites.current.delete(request));
+  };
+
+  const runPresetAction = async (action: (pid: number) => Promise<void>) => {
+    if (!studioOneEnabled || !studioOneHost || presetBusyRef.current || studioOneToggleBusy.current || shortcutBusy.current) return;
+    presetBusyRef.current = true;
+    setPresetBusy(true);
+    setStudioOneWriteError("");
+    try {
+      await Promise.all(studioOneWrites.current);
+      await action(studioOneHost.pid);
+    } catch (reason) {
+      setStudioOneWriteError(String(reason));
+    } finally {
+      presetBusyRef.current = false;
+      setPresetBusy(false);
+      refreshStudioOne.current();
+    }
+  };
+
+  const capturePreset = () => runPresetAction(async (pid) => {
+    const channels = await invoke<StudioOneChannel[]>("studio_one_snapshot", { pid });
+    if (!channels.length) throw new Error("尚未取得音轨状态，暂时无法保存预设。");
+    setPresetDraft({ name: `预设 ${studioOnePresets.length + 1}`, tracks: captureStudioOneTracks(channels) });
+  });
+
+  const savePreset = () => {
+    if (!presetDraft?.name.trim()) return;
+    try {
+      const next = [...studioOnePresets, { id: crypto.randomUUID(), name: presetDraft.name.trim(), tracks: presetDraft.tracks }];
+      localStorage.setItem(STUDIO_ONE_PRESETS_KEY, JSON.stringify(next));
+      setStudioOnePresets(next);
+      setPresetDraft(null);
+    } catch (reason) {
+      setStudioOneWriteError(`保存预设失败：${reason}`);
+    }
+  };
+
+  const applyPreset = (preset: StudioOnePreset) => runPresetAction(async (pid) => {
+    const channels = await invoke<StudioOneChannel[]>("studio_one_snapshot", { pid });
+    const plan = planStudioOnePreset(preset, channels);
+    if (plan.missing.length) throw new Error(`无法应用“${preset.name}”，当前工程缺少音轨或控制项：${plan.missing.join("、")}`);
+    let completed = 0;
+    try {
+      for (const write of plan.writes) {
+        await invoke("studio_one_set", { pid, ...write });
+        completed++;
+      }
+    } catch (reason) {
+      throw new Error(`预设“${preset.name}”未完整应用（已完成 ${completed}/${plan.writes.length} 项）：${reason}`);
+    }
+  });
+
+  const deletePreset = async (id: string) => {
+    if (shortcutBusy.current || studioOneToggleBusy.current || presetBusyRef.current) return;
+    shortcutBusy.current = true;
+    setStudioOneWriteError("");
+    try {
+      await shortcutRestore.current;
+      const key = presetShortcutKey(id);
+      await invoke("studio_one_shortcut_set", { effect: key, binding: null });
+      const next = studioOnePresets.filter((preset) => preset.id !== id);
+      try {
+        localStorage.setItem(STUDIO_ONE_PRESETS_KEY, JSON.stringify(next));
+      } catch (reason) {
+        const binding = effectShortcuts[key];
+        if (binding) {
+          try { await invoke("studio_one_shortcut_set", { effect: key, binding }); }
+          catch (restoreError) { throw new Error(`${reason}；恢复快捷键失败：${restoreError}`); }
+        }
+        throw reason;
+      }
+      setStudioOnePresets(next);
+      setEffectShortcuts((current) => {
+        const result = { ...current };
+        delete result[key];
+        return result;
+      });
+      setRackMenu(null);
+    } catch (reason) {
+      setStudioOneWriteError(`删除预设失败：${reason}`);
+    } finally {
+      shortcutBusy.current = false;
+    }
   };
 
   const shiftStudioOneFader = (channel: StudioOneChannel, direction: number) => {
@@ -452,6 +525,9 @@ function HostConsole() {
       if (effect !== recordingEffect) setShortcutError("该快捷键已被其他效果占用，请换一个按键。");
       return;
     }
+    if (presetDraft) return;
+    const preset = studioOnePresets.find((item) => presetShortcutKey(item.id) === effect);
+    if (preset) { void applyPreset(preset); return; }
     for (const field of ["monitor", "pluginEnabled"] as const) {
       const channel = studioOneChannels.find((row) => row[field] != null && effectKey(row, field) === effect);
       if (channel) {
@@ -864,6 +940,17 @@ function HostConsole() {
                 : "正在等待 Studio One 打开工程。"}
             </div>}
           </div>
+          <div aria-label="Studio One 音轨预设" className="studio-one-presets">
+            <button type="button" className="btn-ghost !h-8 shrink-0 !px-2 text-[11px]" disabled={presetBusy || !studioOneHost || !studioOneChannels.length} onClick={() => void capturePreset()}><Save size={13} />保存当前预设</button>
+            {studioOnePresets.map((preset) => <button key={preset.id} type="button"
+              className="btn-ghost !h-8 min-w-0 max-w-48 shrink-0 !px-2 text-[11px]"
+              title={effectShortcuts[presetShortcutKey(preset.id)] ? `${preset.name} · ${effectShortcuts[presetShortcutKey(preset.id)]}` : preset.name}
+              disabled={presetBusy || !studioOneHost} onClick={() => void applyPreset(preset)}
+              onContextMenu={(event) => {
+                openRackMenu(event, "", presetShortcutKey(preset.id));
+                setRackMenu((menu) => menu && { ...menu, preset: preset.id });
+              }}><span className="truncate">{preset.name}</span></button>)}
+          </div>
         </div>}
       </section>
 
@@ -871,15 +958,17 @@ function HostConsole() {
     </div>
     {rackMenu && <div className="fixed inset-0 z-50" onClick={() => setRackMenu(null)} onContextMenu={(event) => { event.preventDefault(); setRackMenu(null); }}>
       <div role="menu" className="absolute grid w-48 gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] p-1 text-[11px] shadow-lg" style={{ left: rackMenu.x, top: rackMenu.y }}>
-        {rackMenu.slot == null
+        {rackMenu.preset
+          ? <button type="button" role="menuitem" className="btn-ghost !h-6 !justify-start text-rose-500" onClick={() => void deletePreset(rackMenu.preset!)}>删除预设</button>
+          : rackMenu.slot == null
           ? <button type="button" role="menuitem" className="btn-ghost !h-6 !justify-start" onClick={() => setHiddenStudioOneGroups((current) => new Set(current).add(rackMenu.group))}>隐藏通道</button>
           : <button type="button" role="menuitem" className="btn-ghost !h-6 !justify-start" onClick={() => assignPluginSlot(rackMenu.group, rackMenu.slot!, null)}>隐藏此插件</button>}
-        {rackMenu.effect && <button type="button" role="menuitem" className="btn-ghost !h-6 !justify-start" onClick={() => { setShortcutError(""); setManualShortcut(null); setRecordingEffect(rackMenu.effect!); }}>设置效果快捷键</button>}
+        {rackMenu.effect && <button type="button" role="menuitem" className="btn-ghost !h-6 !justify-start" onClick={() => { setShortcutError(""); setManualShortcut(null); setRecordingEffect(rackMenu.effect!); }}>{rackMenu.preset ? "设置预设快捷键" : "设置效果快捷键"}</button>}
         {rackMenu.effect && effectShortcuts[rackMenu.effect] && <button type="button" role="menuitem" className="btn-ghost !h-6 !justify-start" onClick={() => void updateShortcut(rackMenu.effect!, null)}>清除快捷键 · {effectShortcuts[rackMenu.effect]}</button>}
       </div>
     </div>}
     {recordingEffect && <div className="fixed inset-0 z-50 grid place-items-center bg-black/35" onClick={() => { setRecordingEffect(null); setShortcutError(""); }}>
-      <form role="dialog" aria-label="设置效果快捷键" className="grid w-64 gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4 text-[12px] shadow-xl" onClick={(event) => event.stopPropagation()}
+      <form role="dialog" aria-label={recordingEffect.startsWith("preset:") ? "设置预设快捷键" : "设置效果快捷键"} className="grid w-64 gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-4 text-[12px] shadow-xl" onClick={(event) => event.stopPropagation()}
         onSubmit={(event) => { event.preventDefault(); if (manualShortcut?.trim()) void updateShortcut(recordingEffect, manualShortcut.trim()); }}>
         <label htmlFor="effect-shortcut-input" className="font-semibold">按下按键或组合键</label>
         <input id="effect-shortcut-input" readOnly={manualShortcut === null} autoFocus className="min-w-0 rounded border border-[var(--line)] bg-[var(--shade)] px-2 py-1.5"
@@ -899,6 +988,20 @@ function HostConsole() {
             ? <button type="button" className="btn-ghost !h-7" onClick={() => setManualShortcut("")}>手动输入</button>
             : <button type="submit" className="btn-ghost !h-7">保存</button>}
           <button type="button" className="btn-ghost !h-7" onClick={() => { setRecordingEffect(null); setShortcutError(""); }}>取消</button>
+        </div>
+      </form>
+    </div>}
+    {presetDraft && <div className="fixed inset-0 z-50 grid place-items-center bg-black/35" onClick={() => setPresetDraft(null)}>
+      <form role="dialog" aria-label="保存音轨预设" className="grid w-72 max-w-[calc(100%-24px)] gap-3 rounded-lg border border-[var(--line)] bg-[var(--bg)] p-4 text-[12px] shadow-xl"
+        onClick={(event) => event.stopPropagation()} onSubmit={(event) => { event.preventDefault(); savePreset(); }}>
+        <label htmlFor="studio-one-preset-name" className="font-semibold">预设名称</label>
+        <input id="studio-one-preset-name" autoFocus maxLength={64} className="min-w-0 rounded border border-[var(--line)] bg-[var(--shade)] px-2 py-1.5"
+          value={presetDraft.name} onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => { const name = event.currentTarget.value; setPresetDraft((draft) => draft && { ...draft, name }); }}
+          onKeyDown={(event) => { if (event.key === "Escape") setPresetDraft(null); }} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost !h-8" onClick={() => setPresetDraft(null)}>取消</button>
+          <button type="submit" className="btn-ghost !h-8" disabled={!presetDraft.name.trim()}><Save size={13} />保存</button>
         </div>
       </form>
     </div>}

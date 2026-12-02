@@ -1,11 +1,35 @@
 //! Manage top-level lyric windows and Spout outputs rendered by the player executable.
 use serde_json::{json, Value};
 use std::{collections::HashMap, io::{BufRead, BufReader, Write}, process::{Command, Stdio}, sync::{mpsc, Mutex, OnceLock}, time::{Duration, Instant}};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Listener, Manager};
 
 struct Process { pid: u32, input: Option<std::process::ChildStdin>, window_open: bool, spout_enabled: bool, visible: bool, ready: bool, suspended: bool, title: String, geometry: Value, spout_reply: Option<mpsc::Sender<Result<(), String>>> }
 static PROCESSES: OnceLock<Mutex<HashMap<String, Process>>> = OnceLock::new();
+static SONG_REFRESH_LISTENER: OnceLock<()> = OnceLock::new();
 fn processes() -> &'static Mutex<HashMap<String, Process>> { PROCESSES.get_or_init(Default::default) }
+
+fn watch_song_changes(app: &AppHandle) {
+    SONG_REFRESH_LISTENER.get_or_init(|| {
+        let engine = app.state::<crate::AppState>().engine.clone();
+        let sequence = std::sync::atomic::AtomicU64::new(engine.lyrics_playback_sequence());
+        let app = app.clone();
+        let event_app = app.clone();
+        app.listen("player://lyrics-playback", move |_| {
+            let next = engine.lyrics_playback_sequence();
+            if next <= sequence.fetch_max(next, std::sync::atomic::Ordering::Relaxed) { return; }
+            let Ok(mut processes) = processes().lock() else { return };
+            for (id, process) in processes.iter_mut().filter(|(_, process)| process.ready && process.spout_enabled && !process.suspended) {
+                if let Some(input) = process.input.as_mut() {
+                    if let Err(error) = writeln!(input, "{}", json!({"command":"spout-refresh","sequence":next})).and_then(|_| input.flush()) {
+                        let mut value = state(id, process);
+                        value["error"] = json!(format!("Spout 切歌刷新失败：{error}"));
+                        let _ = event_app.emit_to("main", "obs-lyrics-output-state", value);
+                    }
+                }
+            }
+        });
+    });
+}
 
 fn send(id: &str, command: Value) -> Result<(), String> {
     let mut processes = processes().lock().map_err(|e| e.to_string())?;
@@ -133,8 +157,9 @@ pub async fn set_spout(app: AppHandle, id: String, title: String, enabled: bool)
     start(app, id, title, Value::Null, false, true).await
 }
 async fn start(app: AppHandle, id: String, title: String, geometry: Value, window_open: bool, spout_enabled: bool) -> Result<(), String> {
+    watch_song_changes(&app);
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
-    let options = json!({"window":window_open,"spout":spout_enabled});
+    let options = json!({"window":window_open,"spout":spout_enabled,"playbackSequence":app.state::<crate::AppState>().engine.lyrics_playback_sequence()});
     let mut child = Command::new(executable)
         .args(["--lyrics-capture", &id, &title, &geometry.to_string(), &options.to_string()]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
         .spawn().map_err(|e| format!("无法创建游戏采集窗口：{e}"))?;

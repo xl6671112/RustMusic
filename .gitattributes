@@ -1,1 +1,2 @@
 *.patch text eol=lf whitespace=-blank-at-eol
+docs/Open-Source-LICENSE.txt whitespace=-blank-at-eol

@@ -9,9 +9,8 @@ use crate::AppState;
 
 pub(crate) fn show_main(app: &AppHandle) {
     let was_suspended = app
-        .state::<AppState>()
-        .webview_suspended
-        .load(Ordering::SeqCst);
+        .try_state::<AppState>()
+        .is_some_and(|state| state.webview_suspended.load(Ordering::SeqCst));
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         if !was_suspended {

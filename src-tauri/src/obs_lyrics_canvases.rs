@@ -99,8 +99,8 @@ pub async fn set_obs_lyrics_canvases(app: AppHandle, state: State<'_, AppState>,
     #[cfg(windows)]
     for window in crate::lyrics_capture::outputs()? {
         if let Some(id) = window["id"].as_str() {
-            if !capture_enabled(id) { crate::lyrics_capture::close_all_output(&app, id)?; }
-            else if id != "primary" {
+            if !capture_enabled(id) { crate::lyrics_capture::close_all_output(&app, id)?; continue; }
+            if id != "primary" {
                 let (title, visible) = {
                     let data = cache().lock().map_err(|e| e.to_string())?;
                     (window_title(&data, id), settings_from(&data, id).is_some_and(|(_, visible)| visible))
@@ -243,6 +243,15 @@ pub async fn open_obs_lyrics_canvas(app: AppHandle, id: String) -> Result<(), St
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_spout_timer_settings_do_not_invalidate_existing_scenes() {
+        let mut data = json!({"enabled":false,"activeId":"","presets":[]});
+        assert!(validate(&data).is_ok());
+        for minutes in [0, 5, 10, 30, 60] {
+            data["spoutRefreshMinutes"] = json!(minutes);
+            assert!(validate(&data).is_ok(), "upgrading must retain scenes saved with the retired timer setting");
+        }
+    }
     #[test]
     fn scene_layer_visibility_preserves_the_url_and_can_wake_a_dormant_window() {
         let mut data = json!({"enabled":true,"captureEnabled":true,"activeId":"scene-1","presets":[

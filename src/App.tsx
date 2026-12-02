@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api } from "./api";
 import { useStore } from "./store";
+import { startObsLyricsPublisher } from "./obsLyricsPublisher";
 import Titlebar from "./components/Titlebar";
 import Sidebar from "./components/Sidebar";
 import PlayerBar from "./components/PlayerBar";
@@ -228,20 +229,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const publish = () => {
-      if (timer) return;
-      timer = setTimeout(() => {
-        timer = undefined;
-        const s = useStore.getState(), t = s.current;
-        const trackKey = t ? `${t.kind}:${t.id ?? t.nid ?? t.qid ?? t.kgid ?? t.path}` : null;
-        void invoke("publish_obs_lyrics", { payload: { trackKey, title: t?.title ?? "", artist: t?.artist ?? "", cover: t?.cover ?? "", lyrics: s.lyrics, playing: s.playing, lyricOffsetMs: s.lyricOffsetMs, altMode: s.lyricsAltMode } }).catch(() => {});
-      }, 100);
-    };
-    const un = useStore.subscribe(publish);
-    publish();
+    const stop = startObsLyricsPublisher(useStore, payload => invoke("publish_obs_lyrics", { payload }));
     void invoke("get_obs_lyrics_settings").catch(() => {});
-    return () => { un(); if (timer) clearTimeout(timer); };
+    return stop;
   }, []);
 
   // 空格键 播放/暂停；L 切桌面歌词；Esc 退出全屏；左右箭头 快退/快进

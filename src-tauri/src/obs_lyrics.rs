@@ -60,6 +60,9 @@ pub(crate) fn lyrics_page_for_settings(settings: &Value) -> &'static str {
         regular_lyrics_page()
     }
 }
+fn with_song_refresh(page: &str) -> String {
+    page.replacen("<head>", "<head><script src=\"/lyrics-song-refresh.js\" defer></script>", 1)
+}
 fn server_error() -> &'static Mutex<Option<String>> {
     SERVER_ERROR.get_or_init(|| Mutex::new(None))
 }
@@ -590,7 +593,7 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
     if let Some(id) = path.strip_prefix("/canvas/") {
         if let Some((settings, enabled)) = crate::obs_lyrics_canvases::settings(id) {
             let paused = format!(r#"<!doctype html><html><meta charset="utf-8"><title>歌词画布已暂停</title><body style="margin:0;background:transparent"><script>async function poll(){{try{{const r=await fetch('/state?canvas={id}',{{cache:'no-store'}});const s=await r.json();if(s.canvasEnabled){{location.reload();return}}}}catch{{}}setTimeout(poll,1000)}}poll();</script></body></html>"#);
-            let body = if enabled { lyrics_page_for_settings(&settings) } else { &paused };
+            let body = if enabled { with_song_refresh(lyrics_page_for_settings(&settings)) } else { paused };
             let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}", body.len());
         } else {
             let _ = write!(stream, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
@@ -656,7 +659,7 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
                 .lock()
                 .map(|settings| settings.clone())
                 .unwrap_or_else(|_| Value::Null);
-            ("text/html; charset=utf-8", lyrics_page_for_settings(&settings).to_string())
+            ("text/html; charset=utf-8", with_song_refresh(lyrics_page_for_settings(&settings)))
         }
         "/lyrics-preview" => (
             "text/html; charset=utf-8",
@@ -668,10 +671,18 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
         ),
         "/folia" | "/folia/" => (
             "text/html; charset=utf-8",
-            FOLIA_PAGE.into(),
+            with_song_refresh(FOLIA_PAGE),
         ),
-        "/jizura" | "/jizura/" => ("text/html; charset=utf-8", JIZURA_PAGE.into()),
-        "/pv" | "/pv/" => ("text/html; charset=utf-8", PV_PAGE.into()),
+        "/jizura" | "/jizura/" => ("text/html; charset=utf-8", with_song_refresh(JIZURA_PAGE)),
+        "/pv" | "/pv/" => ("text/html; charset=utf-8", with_song_refresh(PV_PAGE)),
+        "/lyrics-song-refresh.js" => (
+            "text/javascript; charset=utf-8",
+            include_str!("../../src/lyrics-song-refresh.js").into(),
+        ),
+        "/lyrics-playback-sequence" => (
+            "text/plain; charset=utf-8",
+            engine.lyrics_playback_sequence().to_string(),
+        ),
         "/folia.js" => (
             "text/javascript; charset=utf-8",
             include_str!("../../folia-overlay/dist/folia.js").to_string(),
@@ -733,7 +744,7 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
         }
         _ => ("text/plain", "Not found".into()),
     };
-    let status = if matches!(path, "/lyrics" | "/lyrics/" | "/lyrics-preview" | "/state" | "/custom-lyrics" | "/folia" | "/folia/" | "/folia.js" | "/folia.css" | "/jizura" | "/jizura/" | "/pv" | "/pv/") {
+    let status = if matches!(path, "/lyrics" | "/lyrics/" | "/lyrics-preview" | "/state" | "/custom-lyrics" | "/folia" | "/folia/" | "/folia.js" | "/folia.css" | "/jizura" | "/jizura/" | "/pv" | "/pv/" | "/lyrics-song-refresh.js" | "/lyrics-playback-sequence") {
         "200 OK"
     } else {
         "404 Not Found"
@@ -749,6 +760,17 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_live_lyric_style_refreshes_without_injecting_into_export_pages() {
+        for preset in ["classic", "custom-html", "folia-nebbia", "jizura", "pv-tool"] {
+            let settings = json!({"preset": preset});
+            let page = lyrics_page_for_settings(&settings);
+            assert!(!page.contains("/lyrics-song-refresh.js"), "export and editor sources must remain independent of live playback");
+            assert_eq!(with_song_refresh(page).matches("/lyrics-song-refresh.js").count(), 1,
+                "every live renderer must load exactly one refresh controller: {preset}");
+        }
+    }
 
     #[cfg(windows)]
     #[test]

@@ -1154,6 +1154,16 @@
     "group": "Rust 与原生组件"
   },
   {
+    "name": "global-hotkey",
+    "version": "0.8.0",
+    "authors": [
+      "global-hotkey 项目贡献者（上游未单列作者）"
+    ],
+    "license": "Apache-2.0 OR MIT",
+    "url": "https://github.com/tauri-apps/global-hotkey",
+    "group": "Rust 与原生组件"
+  },
+  {
     "name": "hashbrown",
     "version": "0.12.3",
     "authors": [
@@ -2864,6 +2874,26 @@
   {
     "name": "tauri-plugin-fs",
     "version": "2.5.2",
+    "authors": [
+      "Tauri Programme within The Commons Conservancy"
+    ],
+    "license": "Apache-2.0 OR MIT",
+    "url": "https://github.com/tauri-apps/plugins-workspace",
+    "group": "Rust 与原生组件"
+  },
+  {
+    "name": "tauri-plugin-global-shortcut",
+    "version": "2.3.2",
+    "authors": [
+      "Tauri Programme within The Commons Conservancy"
+    ],
+    "license": "Apache-2.0 OR MIT",
+    "url": "https://github.com/tauri-apps/plugins-workspace",
+    "group": "Rust 与原生组件"
+  },
+  {
+    "name": "tauri-plugin-single-instance",
+    "version": "2.4.5",
     "authors": [
       "Tauri Programme within The Commons Conservancy"
     ],
@@ -5811,6 +5841,26 @@
     "group": "构建工具"
   },
   {
+    "name": "Folia Web",
+    "version": "0.7.29 · 095e7f84738e",
+    "authors": [
+      "chthollyphile；Folia 项目贡献者"
+    ],
+    "license": "AGPL-3.0",
+    "url": "https://github.com/folia-ce/folia-web",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "jieba-wasm",
+    "version": "2.4.0",
+    "authors": [
+      "fengkx"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/fengkx/jieba-wasm",
+    "group": "歌词视觉效果"
+  },
+  {
     "name": "JIZURA",
     "version": "0.13.0 · 4c8278cef161",
     "authors": [
@@ -5831,37 +5881,24 @@
     "group": "歌词视觉效果"
   },
   {
-    "name": "jieba-wasm",
-    "version": "2.4.0",
-    "authors": ["fengkx"],
-    "license": "MIT",
-    "url": "https://github.com/fengkx/jieba-wasm",
-    "group": "歌词视觉效果"
-  },
-  {
-    "name": "PV Tool",
-    "version": "62b2c2beb03d",
-    "authors": ["DanteAlighieri13210914", "VTB-LIVE 及项目贡献者"],
-    "license": "AGPL-3.0",
-    "url": "https://github.com/VTB-LINK/pv-tool",
-    "group": "歌词视觉效果"
-  },
-  {
     "name": "PixiJS",
     "version": "8.21.0",
-    "authors": ["PixiJS Team"],
+    "authors": [
+      "PixiJS Team"
+    ],
     "license": "MIT",
     "url": "https://github.com/pixijs/pixijs",
     "group": "歌词视觉效果"
   },
   {
-    "name": "Folia Web",
-    "version": "0.7.29 · 095e7f84738e",
+    "name": "PV Tool",
+    "version": "62b2c2beb03d",
     "authors": [
-      "chthollyphile；Folia 项目贡献者"
+      "DanteAlighieri13210914",
+      "VTB-LIVE 及项目贡献者"
     ],
     "license": "AGPL-3.0",
-    "url": "https://github.com/folia-ce/folia-web",
+    "url": "https://github.com/VTB-LINK/pv-tool",
     "group": "歌词视觉效果"
   }
 ]

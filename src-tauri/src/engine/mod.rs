@@ -114,6 +114,7 @@ pub struct Engine {
     accompaniment_gain: parking_lot::Mutex<accompaniment_gain::GainState>,
     speed: Arc<AtomicU32>,
     play_seq: AtomicU64,
+    lyrics_play_seq: AtomicU64,
     want_url: Arc<RwLock<Option<String>>>,
     /// 正在后台下载的 URL 集合，防止同一 URL 并发下载写坏缓存文件
     downloading: RwLock<HashSet<String>>,
@@ -207,6 +208,7 @@ impl Engine {
             accompaniment_gain: parking_lot::Mutex::new(accompaniment_gain::GainState::default()),
             speed: Arc::new(AtomicU32::new(speed.to_bits())),
             play_seq: AtomicU64::new(0),
+            lyrics_play_seq: AtomicU64::new(0),
             want_url: Arc::new(RwLock::new(None)),
             downloading: RwLock::new(HashSet::new()),
             downloads_dir: RwLock::new(downloads_dir),
@@ -240,12 +242,18 @@ impl Engine {
         let previous = self.pitch.semitones();
         let result = self.play_file_source(info, semitones);
         if result.is_ok() {
+            let sequence = self.lyrics_play_seq.fetch_add(1, Ordering::Relaxed) + 1;
+            let _ = self.app.emit("player://lyrics-playback", sequence);
             *active = key;
             let _ = self.app.emit("player://pitch", semitones);
         } else {
             self.pitch.set(previous)?;
         }
         result
+    }
+
+    pub fn lyrics_playback_sequence(&self) -> u64 {
+        self.lyrics_play_seq.load(Ordering::Relaxed)
     }
 
     fn play_file_source(&self, info: TrackInfo, semitones: f32) -> Result<(), String> {

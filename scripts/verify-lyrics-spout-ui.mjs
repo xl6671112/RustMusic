@@ -19,7 +19,7 @@ try {
   await page.addInitScript(() => {
     let nextListener = 1;
     const listeners = new Map(), outputs = new Map();
-    let scenes = { enabled: false, activeId: "first", presets: [{ id: "first", name: "场景1", canvases: [{ id: "one", name: "白字", settings: { preset: "classic" } }, { id: "two", name: "花火", settings: { preset: "folia-hanabi" } }] }, { id: "second", name: "场景2", canvases: [] }, { id: "third", name: "场景3", canvases: [] }] };
+    let scenes = { enabled: false, spoutRefreshMinutes: 5, activeId: "first", presets: [{ id: "first", name: "场景1", canvases: [{ id: "one", name: "白字", settings: { preset: "classic" } }, { id: "two", name: "花火", settings: { preset: "folia-hanabi" } }] }, { id: "second", name: "场景2", canvases: [] }, { id: "third", name: "场景3", canvases: [] }] };
     const emit = output => {
       outputs.set(output.id, output);
       for (const { event, handler } of listeners.values()) {
@@ -68,6 +68,7 @@ try {
   await page.route("http://127.0.0.1:17842/**", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Fixture</title>" }));
   await page.goto(`http://127.0.0.1:1468/${html}`, { waitUntil: "domcontentloaded", timeout: 120000 });
   const single = page.getByRole("switch", { name: "启用歌词 Spout", exact: true });
+  assert.equal(await page.getByRole("combobox", { name: "Spout 自动刷新间隔", exact: true }).count(), 0, "a retained legacy timer preference must not expose timed refresh controls");
   await single.check();
   assert.equal(await page.getByLabel("启用歌词窗口", { exact: true }).isChecked(), false, "Spout-only output must not create a capture window");
   assert.equal(await page.getByLabel("歌词 Spout 名称", { exact: true }).inputValue(), "RustMusic-Lyrics-primary");

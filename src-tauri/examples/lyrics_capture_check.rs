@@ -21,5 +21,5 @@ fn main() {
     });
     let sender_name = std::env::var("RUSTMUSIC_CAPTURE_SPOUT_NAME").ok();
     let window = std::env::var("RUSTMUSIC_CAPTURE_WINDOW").as_deref() != Ok("0");
-    lyrics_capture::run_source_with_outputs(url, "透明歌词游戏采集验证".to_owned(), geometry, window, sender_name.clone().unwrap_or_else(|| "RustMusic-Lyrics-test".to_owned()), sender_name.is_some());
+    lyrics_capture::run_source_with_outputs(url, "透明歌词游戏采集验证".to_owned(), geometry, window, sender_name.clone().unwrap_or_else(|| "RustMusic-Lyrics-test".to_owned()), sender_name.is_some(), 0);
 }

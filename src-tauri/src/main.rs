@@ -145,6 +145,9 @@ fn main() {
         }
     }
     let application = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            webview_suspend::show_main(app);
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(studio_one_shortcuts::Shortcuts::default())
