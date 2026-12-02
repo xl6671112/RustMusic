@@ -30,6 +30,14 @@ using Release = uint32 (PLUGIN_API*)(FUnknown*);
 using SetHandler = tresult (PLUGIN_API*)(IEditController*, IComponentHandler*);
 struct FactoryHook { Create original; };
 struct LocalConnection { HANDLE mapping, process, thread; SoShared* shared; HHOOK hook; };
+struct SharedClaimLock {
+    HANDLE handle = nullptr;
+    bool locked = false;
+    ~SharedClaimLock() {
+        if (locked) ReleaseMutex(handle);
+        if (handle) CloseHandle(handle);
+    }
+};
 
 static HMODULE module_handle;
 static std::recursive_mutex records_mutex;
@@ -381,18 +389,24 @@ static void execute(SoShared& shared) {
 static void CALLBACK tick(HWND, UINT, UINT_PTR id, DWORD) {
     if (!remote_shared) return;
     if (!owner_process && remote_shared->controller_pid)
-        owner_process = OpenProcess(SYNCHRONIZE, FALSE, remote_shared->controller_pid);
-    if (owner_process && WaitForSingleObject(owner_process, 0) == WAIT_OBJECT_0) {
+        owner_process = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION,
+            FALSE, remote_shared->controller_pid);
+    if (owner_process ? !studio_one_instance_alive(owner_process, remote_shared->controller_created, true) :
+        !studio_one_owner_alive(remote_shared->controller_pid, remote_shared->controller_created)) {
         stop_capture();
         auto shared = remote_shared;
         auto mapping = remote_mapping;
+        InterlockedExchange(&shared->request, 0);
+        InterlockedExchange(&shared->response, 0);
+        shared->target_thread = 0;
+        InterlockedExchange(reinterpret_cast<volatile LONG*>(&shared->controller_pid), 0);
         remote_shared = nullptr;
         remote_mapping = nullptr;
         timer_id = 0;
         KillTimer(nullptr, id);
         UnmapViewOfFile(shared);
         CloseHandle(mapping);
-        CloseHandle(owner_process);
+        if (owner_process) CloseHandle(owner_process);
         owner_process = nullptr;
         return;
     }
@@ -426,14 +440,17 @@ static void CALLBACK tick(HWND, UINT, UINT_PTR id, DWORD) {
 static LRESULT CALLBACK on_message(int code, WPARAM wparam, LPARAM lparam) {
     if (code >= 0 && !remote_shared) {
         wchar_t name[96]{};
-        swprintf_s(name, L"Local\\RustMusicStudioOneControl-v3-%lu", GetCurrentProcessId());
+        swprintf_s(name, L"Local\\RustMusicStudioOneControl-v4-%lu", GetCurrentProcessId());
         HANDLE mapping = OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, name);
         if (mapping) {
             auto shared = static_cast<SoShared*>(MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(SoShared)));
-            if (shared) {
+            if (shared && shared->magic == SO_MAGIC && shared->version == SO_VERSION &&
+                shared->target_thread == GetCurrentThreadId() &&
+                shared->target_thread_created == studio_one_creation_time(GetCurrentThread(), false)) {
                 remote_shared = shared;
                 remote_mapping = mapping;
-                owner_process = OpenProcess(SYNCHRONIZE, FALSE, shared->controller_pid);
+                owner_process = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION,
+                    FALSE, shared->controller_pid);
                 timer_id = SetTimer(nullptr, 0, 100, tick);
                 if (timer_id) {
                     {
@@ -451,7 +468,10 @@ static LRESULT CALLBACK on_message(int code, WPARAM wparam, LPARAM lparam) {
                     UnmapViewOfFile(shared);
                     CloseHandle(mapping);
                 }
-            } else CloseHandle(mapping);
+            } else {
+                if (shared) UnmapViewOfFile(shared);
+                CloseHandle(mapping);
+            }
         }
     }
     return CallNextHookEx(nullptr, code, wparam, lparam);
@@ -459,26 +479,41 @@ static LRESULT CALLBACK on_message(int code, WPARAM wparam, LPARAM lparam) {
 static bool exchange(LocalConnection& connection, uint32_t operation, uint64_t token,
     double value, SoReply* reply) {
     auto shared = connection.shared;
-    if (InterlockedCompareExchange(&shared->request, 0, 0) !=
-        InterlockedCompareExchange(&shared->response, 0, 0)) return false;
+    const auto pending = InterlockedCompareExchange(&shared->request, 0, 0);
+    // A timed-out write may still be running in the host. Never replace its payload.
+    if (!studio_one_wait_reply(shared, pending, connection.process, connection.thread)) return false;
     shared->operation = operation;
     shared->token = token;
     shared->value = value;
     const LONG sequence = InterlockedIncrement(&shared->request);
-    for (int attempt = 0; attempt < 150; ++attempt) {
-        if (InterlockedCompareExchange(&shared->response, 0, 0) == sequence) {
-            if (reply) memcpy(reply, &shared->reply, sizeof(*reply));
-            return true;
-        }
-        Sleep(10);
-    }
-    return false;
+    PostThreadMessageW(GetThreadId(connection.thread), WM_NULL, 0, 0);
+    if (!studio_one_wait_reply(shared, sequence, connection.process, connection.thread)) return false;
+    if (reply) memcpy(reply, &shared->reply, sizeof(*reply));
+    return true;
 }
 static bool close_connection(LocalConnection& connection) {
-    if (connection.shared && connection_targets_alive(connection.process, connection.thread)) {
-        SoReply ignored{};
-        if (!exchange(connection, SO_DISCONNECT, 0, 0, &ignored)) return false;
+    if (connection.shared) {
+        const bool targets_dead = (connection.process &&
+            WaitForSingleObject(connection.process, 0) == WAIT_OBJECT_0) ||
+            (connection.thread && WaitForSingleObject(connection.thread, 0) == WAIT_OBJECT_0);
+        if (targets_dead) {
+            // A dead host thread may retain its mapping. Do not replay its old write on reconnect.
+            InterlockedExchange(&connection.shared->request, 0);
+            InterlockedExchange(&connection.shared->response, 0);
+            connection.shared->operation = SO_READ;
+            connection.shared->token = 0;
+            connection.shared->value = 0;
+            connection.shared->reply = {};
+            connection.shared->target_thread = 0;
+            connection.shared->target_thread_created = 0;
+        } else {
+            if (!connection_targets_alive(connection.process, connection.thread)) return false;
+            SoReply ignored{};
+            if (!exchange(connection, SO_DISCONNECT, 0, 0, &ignored)) return false;
+        }
     }
+    if (connection.shared) InterlockedCompareExchange(
+        reinterpret_cast<volatile LONG*>(&connection.shared->controller_pid), 0, GetCurrentProcessId());
     if (connection.shared) UnmapViewOfFile(connection.shared);
     if (connection.hook) UnhookWindowsHookEx(connection.hook);
     if (connection.mapping) CloseHandle(connection.mapping);
@@ -499,28 +534,52 @@ static void prune_connections() {
 extern "C" __declspec(dllexport) uint32_t so_hosts(SoHost* output, uint32_t capacity) {
     std::lock_guard<std::mutex> guard(connections_mutex);
     prune_connections();
-    struct Result { SoHost* output; uint32_t capacity, count; } result{output, capacity, 0};
+    struct Candidate { SoHost host; unsigned rank; uint64_t area; HWND window; };
+    std::map<DWORD, Candidate> candidates;
     EnumWindows([](HWND window, LPARAM raw) -> BOOL {
-        auto& result = *reinterpret_cast<Result*>(raw);
-        if (!IsWindowVisible(window) || GetWindowTextLengthW(window) == 0 ||
-            result.count >= result.capacity) return TRUE;
+        auto& candidates = *reinterpret_cast<std::map<DWORD, Candidate>*>(raw);
+        if (!IsWindowVisible(window) || GetWindowTextLengthW(window) == 0) return TRUE;
         DWORD pid = 0;
         const DWORD thread = GetWindowThreadProcessId(window, &pid);
         const auto* name = studio_host_name(pid);
         if (!name) return TRUE;
-        for (uint32_t n = 0; n < result.count; ++n) if (result.output[n].pid == pid) return TRUE;
-        auto& host = result.output[result.count++];
-        host.pid = pid; host.thread = thread;
         wchar_t title[256]{};
         GetWindowTextW(window, title, 256);
+        const auto style = GetWindowLongPtrW(window, GWL_STYLE);
+        const auto extended = GetWindowLongPtrW(window, GWL_EXSTYLE);
+        const auto rank = studio_one_window_rank(GetWindow(window, GW_OWNER) != nullptr,
+            (extended & WS_EX_TOOLWINDOW) != 0, (extended & WS_EX_APPWINDOW) != 0,
+            (style & WS_THICKFRAME) != 0,
+            wcsstr(title, L"Studio One") || wcsstr(title, L"Studio Pro"));
+        WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
+        RECT bounds{};
+        if (GetWindowPlacement(window, &placement)) bounds = placement.rcNormalPosition;
+        else GetWindowRect(window, &bounds);
+        const auto area = uint64_t((std::max)(LONG(0), bounds.right - bounds.left)) *
+            uint64_t((std::max)(LONG(0), bounds.bottom - bounds.top));
+        auto found = candidates.find(pid);
+        if (found != candidates.end() && (found->second.rank > rank ||
+            (found->second.rank == rank && (found->second.area > area ||
+                (found->second.area == area && reinterpret_cast<uintptr_t>(found->second.window) <
+                    reinterpret_cast<uintptr_t>(window)))))) return TRUE;
+        auto& candidate = candidates[pid];
+        candidate.rank = rank; candidate.area = area; candidate.window = window;
+        auto& host = candidate.host;
+        host.pid = pid; host.thread = thread;
         copy_text(host.title, sizeof(host.title), utf8(title));
         copy_text(host.name, sizeof(host.name), name);
         return TRUE;
-    }, reinterpret_cast<LPARAM>(&result));
-    return result.count;
+    }, reinterpret_cast<LPARAM>(&candidates));
+    uint32_t count = 0;
+    for (const auto& [pid, candidate] : candidates) {
+        if (count == capacity) break;
+        output[count++] = candidate.host;
+    }
+    return count;
 }
 extern "C" __declspec(dllexport) uint32_t so_connect(uint32_t pid, uint32_t thread) {
     std::lock_guard<std::mutex> guard(connections_mutex);
+    prune_connections();
     if (!studio_one_process(pid)) return ERROR_NOT_SUPPORTED;
     HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid);
     if (!process) return GetLastError();
@@ -532,25 +591,66 @@ extern "C" __declspec(dllexport) uint32_t so_connect(uint32_t pid, uint32_t thre
     }
     auto found = connections.find(pid);
     if (found != connections.end()) {
-        CloseHandle(target); CloseHandle(process);
-        SoReply reply{};
-        return exchange(found->second, SO_READ, 0, 0, &reply) ? 0 : ERROR_TIMEOUT;
+        if (GetThreadId(found->second.thread) == thread) {
+            CloseHandle(target); CloseHandle(process);
+            SoReply reply{};
+            return exchange(found->second, SO_READ, 0, 0, &reply) ? 0 : ERROR_TIMEOUT;
+        }
+        if (!close_connection(found->second)) {
+            CloseHandle(target); CloseHandle(process); return ERROR_TIMEOUT;
+        }
+        connections.erase(found);
     }
     wchar_t name[96]{};
-    swprintf_s(name, L"Local\\RustMusicStudioOneControl-v3-%lu", pid);
+    swprintf_s(name, L"Local\\RustMusicStudioOneControl-v4-%lu", pid);
+    wchar_t lock_name[112]{};
+    swprintf_s(lock_name, L"Local\\RustMusicStudioOneControl-v4-%lu-claim", pid);
+    SharedClaimLock claim;
+    claim.handle = CreateMutexW(nullptr, FALSE, lock_name);
+    if (!claim.handle) {
+        const auto error = GetLastError(); CloseHandle(target); CloseHandle(process); return error;
+    }
+    const auto waited = WaitForSingleObject(claim.handle, 0);
+    claim.locked = waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED;
+    if (!claim.locked) { CloseHandle(target); CloseHandle(process); return ERROR_BUSY; }
     HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
         sizeof(SoShared), name);
     if (!mapping) { auto error = GetLastError(); CloseHandle(target); CloseHandle(process); return error; }
+    const bool existing_mapping = GetLastError() == ERROR_ALREADY_EXISTS;
     auto shared = static_cast<SoShared*>(MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(SoShared)));
     if (!shared) { auto error = GetLastError(); CloseHandle(mapping); CloseHandle(target); CloseHandle(process); return error; }
-    if (shared->magic != SO_MAGIC || shared->version != SO_VERSION) {
+    if (existing_mapping && (shared->magic != SO_MAGIC || shared->version != SO_VERSION)) {
+        UnmapViewOfFile(shared); CloseHandle(mapping); CloseHandle(target); CloseHandle(process);
+        return ERROR_REVISION_MISMATCH;
+    }
+    if (!existing_mapping) {
         memset(shared, 0, sizeof(*shared)); shared->magic = SO_MAGIC; shared->version = SO_VERSION;
     }
-    shared->controller_pid = GetCurrentProcessId();
+    auto owner = reinterpret_cast<volatile LONG*>(&shared->controller_pid);
+    const auto controller = GetCurrentProcessId();
+    const auto previous = InterlockedCompareExchange(owner, 0, 0);
+    const bool same_owner = previous == static_cast<LONG>(controller) &&
+        shared->controller_created == studio_one_creation_time(GetCurrentProcess(), true);
+    const bool abandoned = previous && !same_owner && studio_one_can_reclaim(*shared, pid);
+    if ((same_owner && shared->target_thread != thread) ||
+        (previous && !same_owner && !abandoned) ||
+        InterlockedCompareExchange(owner, controller, previous) != previous) {
+        UnmapViewOfFile(shared); CloseHandle(mapping); CloseHandle(target); CloseHandle(process);
+        return ERROR_BUSY;
+    }
+    if (abandoned) {
+        InterlockedExchange(&shared->request, 0);
+        InterlockedExchange(&shared->response, 0);
+        shared->reply = {};
+    }
+    shared->controller_created = studio_one_creation_time(GetCurrentProcess(), true);
+    shared->target_thread = thread;
+    shared->target_thread_created = studio_one_creation_time(target, false);
     auto hook = SetWindowsHookExW(WH_GETMESSAGE, on_message, module_handle, thread);
     if (!hook || !PostThreadMessageW(thread, WM_NULL, 0, 0)) {
         const auto error = GetLastError();
         if (hook) UnhookWindowsHookEx(hook);
+        InterlockedCompareExchange(owner, 0, controller);
         UnmapViewOfFile(shared); CloseHandle(mapping); CloseHandle(target); CloseHandle(process);
         return error;
     }

@@ -208,7 +208,7 @@ function VolumePopover({
   const onPointer = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = 1 - (e.clientY - rect.top) / rect.height;
-    onSet(Math.min(1, Math.max(0, ratio)));
+    onSet(Math.min(100, Math.max(0, Math.round(ratio * 100))) / 100);
   };
 
   return (
@@ -247,6 +247,15 @@ function VolumePopover({
           </button>
         )}
 
+        <label className="flex w-full items-center justify-center text-[10px] tabular-nums text-[var(--ink)]">
+          <input aria-label={tr("音量百分比", "Volume percentage")} type="number" min="0" max="100" step="1"
+            className="w-0 min-w-0 flex-1 appearance-none bg-transparent text-right outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            value={Math.round(volume * 100)} onChange={(event) => {
+              if (event.currentTarget.value === "") return;
+              const percent = event.currentTarget.valueAsNumber;
+              if (Number.isFinite(percent)) onSet(Math.min(100, Math.max(0, Math.round(percent))) / 100);
+            }} /><span>%</span>
+        </label>
         <div
           className={`relative ${
             isSkeuo
@@ -1181,9 +1190,11 @@ export default function PlayerBar({ centered = false, aiControls }: { centered?:
               }`}
               onClick={() => setVolOpen((v) => !v)}
               onWheel={(e) => {
-                setVolume(Math.min(1, Math.max(0, volume + (e.deltaY < 0 ? 0.05 : -0.05))));
+                if (e.ctrlKey || e.deltaY === 0) return;
+                const current = Math.round(useStore.getState().volume * 100);
+                setVolume(Math.min(100, Math.max(0, current + (e.deltaY < 0 ? 1 : -1))) / 100);
               }}
-              title={tr("音量（滚轮调节）", "Volume (scroll wheel)")}
+              title={`${tr("音量（滚轮调节）", "Volume (scroll wheel)")} ${Math.round(volume * 100)}%`}
             >
               <VolIcon size={15} />
             </button>

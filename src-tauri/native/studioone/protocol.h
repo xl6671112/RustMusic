@@ -2,7 +2,7 @@
 #include <cstdint>
 
 constexpr uint32_t SO_MAGIC = 0x534F4354;
-constexpr uint32_t SO_VERSION = 3;
+constexpr uint32_t SO_VERSION = 4;
 constexpr uint32_t SO_CHANNELS = 64;
 constexpr uint32_t SO_READ = 1;
 constexpr uint32_t SO_WRITE_VOLUME = 2;
@@ -31,4 +31,6 @@ struct SoShared {
     uint64_t token;
     double value;
     SoReply reply;
+    uint32_t target_thread;
+    uint64_t controller_created, target_thread_created;
 };

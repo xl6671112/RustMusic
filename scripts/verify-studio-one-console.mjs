@@ -41,6 +41,9 @@ try {
     window.nativeEvents = [];
     window.accompanimentGainWrites = [];
     window.masterVolumeWrites = [];
+    window.studioOneHosts = [{ pid: 10, thread: 1, title: "Studio One" }];
+    window.connectAttempts = [];
+    window.snapshotAttempts = 0;
     const listeners = new Map();
     window.pushConsoleEvent = (event, payload) => listeners.get(event)?.({ payload });
     window.addEventListener("wheel", (event) => window.wheelEvents.push({ prevented: event.defaultPrevented, ctrl: event.ctrlKey, y: event.deltaY }));
@@ -73,9 +76,19 @@ try {
           if (window.failResize) throw new Error("调整窗口大小失败");
           window.resizeStates.push(args.value);
         }
-        if (cmd === "studio_one_hosts") return [{ pid: 10, thread: 1, title: "Studio One" }];
-        if (cmd === "studio_one_connect" && window.failStudioOneConnect) throw new Error("连接未完成");
-        if (cmd === "studio_one_snapshot") return window.emptyStudioOne ? [] : structuredClone(channels.filter(({ token }) => token !== window.removedToken));
+        if (cmd === "studio_one_hosts") return structuredClone(window.studioOneHosts);
+        if (cmd === "studio_one_connect") {
+          window.connectAttempts.push(args);
+          if (window.failStudioOneConnect) throw new Error("连接未完成");
+        }
+        if (cmd === "studio_one_snapshot") {
+          window.snapshotAttempts++;
+          if (window.failSnapshotOnce) {
+            window.failSnapshotOnce = false;
+            throw new Error("Studio One 连接已断开");
+          }
+          return window.emptyStudioOne ? [] : structuredClone(channels.filter(({ token }) => token !== window.removedToken));
+        }
         if (cmd === "studio_one_set") {
           window.writes.push(args);
           if (args.field === "volume" && window.volumeWriteDelay) {
@@ -163,6 +176,28 @@ try {
   assert.equal(await page.evaluate(() => window.resizeStates.at(-1)), false, "Automatic rack collapse/expand still adjusts height while manual border resizing is locked");
   await page.setViewportSize({ width: 820, height: 680 });
   await page.evaluate(() => { window.emptyStudioOne = false; });
+  await page.getByRole("slider", { name: "人声推子" }).first().waitFor();
+  const beforeDisconnect = await page.evaluate(() => window.connectAttempts.length);
+  await page.evaluate(() => { window.failSnapshotOnce = true; });
+  await page.waitForFunction((count) => window.connectAttempts.length > count, beforeDisconnect);
+  await page.getByRole("slider", { name: "人声推子" }).first().waitFor();
+  assert.equal(await page.evaluate(() => window.connectAttempts.at(-1).pid), 10,
+    "A lost connection reconnects even while the same Studio One process remains open");
+  await page.evaluate(() => { window.studioOneHosts[0].thread = 2; });
+  await page.waitForFunction(() => window.connectAttempts.at(-1)?.thread === 2);
+  const beforeReorder = await page.evaluate(() => window.snapshotAttempts);
+  await page.evaluate(() => { window.studioOneHosts.unshift({ pid: 99, thread: 8, title: "Other Studio One" }); });
+  await page.waitForFunction((count) => window.snapshotAttempts > count + 1, beforeReorder);
+  assert.equal(await page.evaluate(() => window.connectAttempts.at(-1).pid), 10,
+    "Window order changes do not silently switch the controlled Studio One process");
+  await page.evaluate(() => { window.studioOneHosts = []; });
+  await page.getByRole("status").filter({ hasText: "正在等待 Studio One" }).waitFor();
+  const beforeLateHost = await page.evaluate(() => window.connectAttempts.length);
+  await page.evaluate(() => { window.studioOneHosts = [{ pid: 10, thread: 3, title: "Studio One" }]; });
+  await page.waitForFunction((count) => window.connectAttempts.length > count, beforeLateHost);
+  await page.getByRole("slider", { name: "人声推子" }).first().waitFor();
+  assert.equal(await page.evaluate(() => window.connectAttempts.at(-1).thread), 3,
+    "Opening Studio One after the player reconnects to its newly discovered thread");
   const strips = page.getByTitle("右键打开通道菜单");
   const first = strips.first();
   const eq = first.getByRole("button", { name: /^EQ / });
@@ -287,8 +322,9 @@ try {
   assert.deepEqual(await page.evaluate(() => {
     const { token, field, value } = window.writes.at(-1);
     return [token, field, value];
-  }), ["1", "volume", 0.501], "moving the fader still writes a normalized position to the host");
-  assert.equal(await volumeInput.inputValue(), "-11.6", "the dB readout follows the fader");
+  }), ["1", "volume", 0.51], "Each keyboard step raises the host fader by exactly one percentage point");
+  assert.equal(await first.getByRole("spinbutton", { name: "人声音量（%）" }).inputValue(), "51");
+  assert.equal(await volumeInput.inputValue(), "-10.8", "the dB readout follows the fader");
   await volumeInput.fill("-4");
   await volumeInput.press("Enter");
   await page.waitForFunction(() => window.writes.length === 7);
@@ -302,18 +338,24 @@ try {
     assert.equal(await volumeInput.inputValue(), display, "readout distinguishes 0 dB, boost, and silence");
     assert.equal(await fader.inputValue(), position);
   }
+  const percentInput = first.getByRole("spinbutton", { name: "人声音量（%）" });
+  await percentInput.fill("42");
+  await page.waitForFunction(() => window.writes.at(-1)?.value === 0.42);
+  assert.equal(await fader.inputValue(), "0.42", "Typing a percentage adjusts the actual host fader");
+  await percentInput.fill("0");
+  await page.waitForFunction(() => window.writes.at(-1)?.value === 0);
   await page.evaluate(() => { window.writes = []; window.volumeWriteDelay = 350; });
   await fader.hover();
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120);
-  await page.waitForFunction(() => window.writes.at(-1)?.value === 0.006 && window.pendingVolumeWrites === 0);
-  assert.equal(await fader.inputValue(), "0.006", "Continuous wheels accumulate from the pending value while the host write is still in flight");
+  await page.waitForFunction(() => window.writes.at(-1)?.value === 0.06 && window.pendingVolumeWrites === 0);
+  assert.equal(await fader.inputValue(), "0.06", "Continuous wheels accumulate one percent per event while the host write is still in flight");
   const wheelWrites = await page.evaluate(() => structuredClone(window.writes));
   assert(wheelWrites.length >= 2 && wheelWrites.length < 6, "Continuous wheels reuse the existing coalesced host-write chain");
   assert(wheelWrites.every(({ token, field }) => token === "1" && field === "volume"), "Wheel changes use the same channel and write command as dragging");
   await page.evaluate(() => { window.volumeWriteDelay = 0; });
   await page.mouse.wheel(0, 120);
-  await page.waitForFunction(() => window.writes.at(-1)?.value === 0.005);
-  assert.equal(await fader.inputValue(), "0.005", "Scrolling down decreases the volume by the same step");
+  await page.waitForFunction(() => window.writes.at(-1)?.value === 0.05);
+  assert.equal(await fader.inputValue(), "0.05", "Scrolling down decreases the volume by one percentage point");
   assert.equal(await page.evaluate(() => window.wheelEvents.at(-1).prevented), true, "A wheel over the fader prevents page scrolling");
   for (const [key, value, delta] of [["End", "1", -120], ["Home", "0", 120]]) {
     await fader.press(key);
@@ -331,14 +373,14 @@ try {
   assert.equal(await instrumentFader.inputValue(), "2");
   await instrumentFader.hover();
   await page.mouse.wheel(0, 120);
-  await page.waitForFunction(() => window.writes.at(-1)?.token === "4" && window.writes.at(-1)?.value === 1.999);
-  assert.equal(await instrumentFader.inputValue(), "1.999", "Wheel adjustment respects a channel's variable maximum");
+  await page.waitForFunction(() => window.writes.at(-1)?.token === "4" && window.writes.at(-1)?.value === 1.98);
+  assert.equal(await instrumentFader.inputValue(), "1.98", "One percentage point is relative to the channel's variable maximum");
   const beforeCtrlWheel = await page.evaluate(() => window.writes.length);
   await page.keyboard.down("Control");
   await page.mouse.wheel(0, -120);
   await page.keyboard.up("Control");
   await page.waitForFunction(() => window.wheelEvents.at(-1)?.ctrl);
-  assert.equal(await instrumentFader.inputValue(), "1.999", "Ctrl-wheel is reserved for browser zoom and never changes channel volume");
+  assert.equal(await instrumentFader.inputValue(), "1.98", "Ctrl-wheel is reserved for browser zoom and never changes channel volume");
   assert.equal(await page.evaluate(() => window.writes.length), beforeCtrlWheel);
   assert.equal(await page.evaluate(() => window.wheelEvents.at(-1).prevented), false, "The fader allows Ctrl-wheel to reach the existing zoom behavior");
   await page.mouse.wheel(120, 0);
@@ -441,7 +483,7 @@ try {
   assert.deepEqual(errors, [], "Console controls have no uncaught browser errors");
   assert.deepEqual(warnings, [], "Wheel cancellation never attempts preventDefault from a passive listener");
   await writeFile(`${output}/verification.json`, JSON.stringify({ wheelWrites, variableMaximum: 2, ctrlWheelAllowed: true, pageScrollPrevented: true, accompanimentGain: { default: 0, range: [-50, 50], signedPercentagePoints: true, preservesMasterVolume: true, externalSync: true, restored: true }, resize: { defaultAllowed: true, persistedLock: true, preservesSize: true, nativeFailurePreservesPreference: true, lockedAutoHeight: true, unlockRestored: true }, lyrics: { handshakeAfterListen: true, reloadHandshake: true, resumedHandshake: true, slimPushPreservesLines: true, wordAndLineProgress: true, pausedFrozen: true, speed: 2, offsetAndSeek: true, introAndFinalLine: true, trackReplacement: true, noLyricsAndUnsynced: true, layout: lyricChecks }, errors, warnings }, null, 2));
-  console.log("Studio One console: existing controls, fader wheels and resize persistence; live current/next lyrics, ready handshake/reload, word/line progress, pause/speed/offset/seek, track/empty states and three themes at 760/820/1200px passed");
+  console.log("Studio One console: both startup orders, same-process reconnect, thread replacement, stable host selection, editable volume percentage and 1% fader steps passed; existing controls, lyrics, shortcuts and three viewport/theme layouts passed");
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.httpServer.close(resolve));

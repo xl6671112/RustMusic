@@ -115,7 +115,9 @@ mod native {
     fn check(code: u32) -> Result<(), String> {
         match code {
             0 => Ok(()),
+            5 => Err("Studio One 与播放器的权限等级不一致，请以相同权限运行后重试".into()),
             50 => Err("Studio One 控制目前仅支持 64 位 Windows".into()),
+            170 => Err("另一个播放器正在控制 Studio One，请关闭另一处控制后重试".into()),
             258 => Err("Studio One 主线程没有响应，稍后重试".into()),
             2250 => Err("Studio One 尚未连接".into()),
             _ => Err(format!("Studio One Hook 调用失败（系统代码 {code}）")),
@@ -349,8 +351,17 @@ pub async fn studio_one_connect(pid: u32, thread: u32) -> Result<(), String> {
         {
             let studio_pro = is_remote_only_host(pid)?;
             let _ = ucnet::snapshot(pid, studio_pro);
-            if ucnet::connected(pid) || studio_pro {
+            if ucnet::connected(pid) {
                 return Ok(());
+            }
+            if ucnet::pending(pid) {
+                if !studio_pro && native::snapshot(pid).is_ok_and(|channels| !channels.is_empty()) {
+                    return Ok(());
+                }
+                return Err("正在同步 Studio One 混音台，请稍候，播放器会自动重试".into());
+            }
+            if studio_pro {
+                return Err("Studio Pro 远程连接尚未就绪，请确认已打开工程并启用网络远程控制；正在自动重试".into());
             }
         }
         native::connect(pid, thread)
@@ -374,11 +385,37 @@ pub async fn studio_one_snapshot(pid: u32) -> Result<Vec<StudioOneChannel>, Stri
                 // channel and insert slot, not to similarly named VST instances.
                 return Ok(remote);
             }
-            if ucnet::connected(pid) || studio_pro {
-                return Ok(Vec::new());
+            if ucnet::pending(pid) {
+                if !studio_pro {
+                    if let Ok(channels) = native::snapshot(pid) {
+                        if !channels.is_empty() {
+                            return Ok(channels);
+                        }
+                    }
+                }
+                return Err("正在同步 Studio One 混音台，请稍候，播放器会自动重试".into());
+            }
+            if studio_pro {
+                return Err("Studio Pro 远程连接尚未就绪，请确认已打开工程并启用网络远程控制；正在自动重试".into());
             }
         }
-        native::snapshot(pid)
+        let channels = match native::snapshot(pid) {
+            Ok(channels) => channels,
+            Err(_) => {
+                #[cfg(windows)]
+                let hidden = crate::studio_one_window::hidden_host()?;
+                #[cfg(not(windows))]
+                let hidden: Option<StudioOneHost> = None;
+                let host = hidden.into_iter().chain(native::hosts()?)
+                    .find(|host| host.pid == pid).ok_or("Studio One 已关闭，正在等待重新连接")?;
+                native::connect(pid, host.thread)?;
+                native::snapshot(pid)?
+            }
+        };
+        if channels.is_empty() {
+            return Err("备用连接尚未发现可控通道。请在 Studio One 中启用网络远程控制，播放器会自动同步已加载的工程".into());
+        }
+        Ok(channels)
     })
     .await
     .map_err(|e| e.to_string())?

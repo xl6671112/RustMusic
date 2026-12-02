@@ -14,8 +14,10 @@ use windows::Win32::NetworkManagement::IpHelper::{
 
 const LIMIT: usize = 8 * 1024 * 1024;
 const CONTROL_CONFIRM_TIMEOUT: Duration = Duration::from_millis(800);
+const SYNC_IDLE_TIMEOUT: Duration = Duration::from_secs(10);
+const SYNC_TOTAL_TIMEOUT: Duration = Duration::from_secs(90);
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
-static RETRY: Mutex<Option<(u32, Instant, Route)>> = Mutex::new(None);
+static RETRY: Mutex<Option<(u32, Instant, usize)>> = Mutex::new(None);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Route {
@@ -48,9 +50,12 @@ struct Session {
     buffer: Vec<u8>,
     chunks: Vec<u8>,
     mixer: Option<Vec<StudioOneChannel>>,
+    output: Vec<u8>,
+    last_received: Instant,
+    last_progress: Instant,
 }
 
-fn port_for_pid(pid: u32) -> Option<u16> {
+fn ports_for_pid(pid: u32) -> Option<Vec<u16>> {
     let mut size = 0;
     unsafe { GetExtendedTcpTable(None, &mut size, false, 2, TCP_TABLE_OWNER_PID_LISTENER, 0) };
     if !(4..=LIMIT as u32).contains(&size) {
@@ -76,13 +81,33 @@ fn port_for_pid(pid: u32) -> Option<u16> {
         .take(table[0] as usize)
         .filter(|row| row[5] == pid && (row[1] == 0 || row[1].to_ne_bytes() == [127, 0, 0, 1]))
         .map(|row| u16::from_be(row[2] as u16))
+        .filter(|port| *port != 0)
         .collect::<Vec<_>>();
     ports.sort_unstable();
     ports.dedup();
-    match ports.as_slice() {
-        [port] if *port != 0 => Some(*port),
-        _ => None,
+    Some(ports)
+}
+
+fn candidate(ports: &[u16], studio_pro: bool, attempt: usize) -> Option<(u16, Route)> {
+    if ports.is_empty() {
+        return None;
     }
+    let route = if studio_pro { Route::StudioPro } else { Route::StudioOne };
+    let position = attempt % (ports.len() * 2);
+    Some((ports[position % ports.len()], if position < ports.len() { route } else { route.other() }))
+}
+
+fn flush_output(output: &mut Vec<u8>, socket: &mut impl Write) -> std::io::Result<()> {
+    while !output.is_empty() {
+        match socket.write(output) {
+            Ok(0) => return Err(std::io::ErrorKind::WriteZero.into()),
+            Ok(count) => { output.drain(..count); }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => return Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
 }
 
 fn frame(kind: &[u8; 2], source: u16, destination: u16, payload: &[u8]) -> Vec<u8> {
@@ -96,8 +121,8 @@ fn frame(kind: &[u8; 2], source: u16, destination: u16, payload: &[u8]) -> Vec<u
 }
 
 impl Session {
-    fn connect(pid: u32, route: Route) -> Option<Self> {
-        let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port_for_pid(pid)?));
+    fn connect(pid: u32, port: u16, route: Route) -> Option<Self> {
+        let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
         let mut socket = TcpStream::connect_timeout(&address, Duration::from_millis(250)).ok()?;
         let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).ok()?;
         socket
@@ -127,15 +152,35 @@ impl Session {
             buffer: Vec::new(),
             chunks: Vec::new(),
             mixer: None,
+            output: Vec::new(),
+            last_received: Instant::now(),
+            last_progress: Instant::now(),
         })
     }
 
     fn send(&mut self, kind: &[u8; 2], data: &[u8]) -> std::io::Result<()> {
         let (client, host) = self.route.ids();
-        self.socket.write_all(&frame(kind, client, host, data))
+        let bytes = frame(kind, client, host, data);
+        if self.output.len() + bytes.len() > LIMIT {
+            return Err(std::io::ErrorKind::OutOfMemory.into());
+        }
+        self.output.extend_from_slice(&bytes);
+        flush_output(&mut self.output, &mut self.socket)
+    }
+
+    fn maintain(&mut self) -> Option<()> {
+        self.send(b"KA", &[]).ok()?;
+        self.pump()?;
+        if self.mixer.is_none() {
+            if self.last_progress.elapsed() > SYNC_IDLE_TIMEOUT || self.opened.elapsed() > SYNC_TOTAL_TIMEOUT {
+                return None;
+            }
+        }
+        Some(())
     }
 
     fn pump(&mut self) -> Option<()> {
+        flush_output(&mut self.output, &mut self.socket).ok()?;
         let mut bytes = [0u8; 16384];
         for _ in 0..128 {
             match self.socket.read(&mut bytes) {
@@ -157,11 +202,13 @@ impl Session {
                 if head.len() < 6 + size {
                     break;
                 }
+                self.last_received = Instant::now();
                 let body = &head[12..6 + size];
                 match &head[6..8] {
                     b"ZM" if body.len() >= 4 => {
                         if let Some(rows) = compressed_mixer(&body[4..]) {
                             self.mixer = Some(rows);
+                            self.last_progress = Instant::now();
                         }
                     }
                     b"PV" => {
@@ -181,6 +228,7 @@ impl Session {
                             && length == body.len() - 16
                             && offset + length <= total
                         {
+                            self.last_progress = Instant::now();
                             self.chunks.extend_from_slice(&body[16..]);
                             if self.chunks.len() == total {
                                 if let Some(rows) = compressed_mixer(&self.chunks) {
@@ -340,22 +388,24 @@ pub(super) fn snapshot(pid: u32, studio_pro: bool) -> Option<Vec<StudioOneChanne
     }
     if session.is_none() {
         let mut retry = RETRY.lock().ok()?;
-        let route = match *retry {
-            Some((last_pid, at, _)) if last_pid == pid && at.elapsed() < Duration::from_secs(4) => {
+        let attempt = match *retry {
+            Some((last_pid, at, _)) if last_pid == pid && at.elapsed() < Duration::from_secs(1) => {
                 return None;
             }
-            Some((last_pid, _, previous)) if last_pid == pid => previous.other(),
-            _ if studio_pro => Route::StudioPro,
-            _ => Route::StudioOne,
+            Some((last_pid, _, next)) if last_pid == pid => next,
+            _ => 0,
         };
-        *retry = Some((pid, Instant::now(), route));
-        *session = Session::connect(pid, route);
+        let ports = ports_for_pid(pid)?;
+        if ports.is_empty() {
+            *retry = Some((pid, Instant::now(), 0));
+            return None;
+        }
+        *retry = Some((pid, Instant::now(), attempt.wrapping_add(1)));
+        let (port, route) = candidate(&ports, studio_pro, attempt)?;
+        *session = Session::connect(pid, port, route);
     }
     let live = session.as_mut()?;
-    if live.send(b"KA", &[]).is_err()
-        || live.pump().is_none()
-        || (live.mixer.is_none() && live.opened.elapsed() > Duration::from_secs(3))
-    {
+    if live.maintain().is_none() {
         *session = None;
         return None;
     }
@@ -447,6 +497,7 @@ fn write_parameter(session: &mut Option<Session>, token: &str, field: &str, valu
         *session = None;
         return Err(format!("Studio One 控制指令未发送：{error}"));
     }
+    let sent_at = Instant::now();
     let until = Instant::now() + CONTROL_CONFIRM_TIMEOUT;
     loop {
         if live.pump().is_none() {
@@ -455,10 +506,15 @@ fn write_parameter(session: &mut Option<Session>, token: &str, field: &str, valu
         }
         let row = live.mixer.as_ref().and_then(|rows| rows.iter().find(|row| row.token == token))
             .ok_or("目标音轨或插件已变化，请重试")?;
-        if matches_value(row) {
+        if matches_value(row) && live.output.is_empty() {
             return Ok(());
         }
         if Instant::now() >= until {
+            if live.last_received <= sent_at || !live.output.is_empty() {
+                // Close TCP too: a partially sent command must not execute after
+                // its failure was reported to the caller.
+                *session = None;
+            }
             return Err("Studio One 未返回新的控制状态，请在宿主确认".into());
         }
         std::thread::sleep(Duration::from_millis(10));
@@ -468,7 +524,14 @@ fn write_parameter(session: &mut Option<Session>, token: &str, field: &str, valu
 pub(super) fn connected(pid: u32) -> bool {
     SESSION.lock().is_ok_and(|live| {
         live.as_ref()
-            .is_some_and(|connection| connection.pid == pid)
+            .is_some_and(|connection| connection.pid == pid && connection.mixer.is_some())
+    })
+}
+
+pub(super) fn pending(pid: u32) -> bool {
+    SESSION.lock().is_ok_and(|live| {
+        live.as_ref()
+            .is_some_and(|connection| connection.pid == pid && connection.mixer.is_none())
     })
 }
 
@@ -484,6 +547,191 @@ pub(super) fn disconnect() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn session_pair(ready: bool) -> (Session, TcpStream) {
+        let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let socket = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (host, _) = listener.accept().unwrap();
+        host.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+        socket.set_nonblocking(true).unwrap();
+        (Session {
+            pid: 1,
+            opened: Instant::now(),
+            route: Route::StudioOne,
+            socket,
+            _udp: UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap(),
+            buffer: Vec::new(),
+            chunks: Vec::new(),
+            mixer: ready.then(Vec::new),
+            output: Vec::new(),
+            last_received: Instant::now(),
+            last_progress: Instant::now(),
+        }, host)
+    }
+
+    #[test]
+    fn multiple_listeners_try_every_port_with_both_host_routes() {
+        let ports = [12000, 12001, 12002];
+        for studio_pro in [false, true] {
+            let preferred = if studio_pro { Route::StudioPro } else { Route::StudioOne };
+            for (attempt, port) in ports.into_iter().chain(ports).enumerate() {
+                let (actual_port, route) = candidate(&ports, studio_pro, attempt).unwrap();
+                assert_eq!(actual_port, port);
+                assert!(route == if attempt < ports.len() { preferred } else { preferred.other() },
+                    "an unrelated first listener must not prevent trying the actual remote service");
+            }
+            assert!(candidate(&ports, studio_pro, ports.len() * 2) == candidate(&ports, studio_pro, 0));
+        }
+        assert!(candidate(&[], false, 0).is_none());
+    }
+
+    #[test]
+    fn partial_nonblocking_writes_preserve_frames_until_the_socket_accepts_them() {
+        struct SlowSocket { received: Vec<u8>, allowance: usize }
+        impl Write for SlowSocket {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                if self.allowance == 0 {
+                    return Err(std::io::ErrorKind::WouldBlock.into());
+                }
+                let count = bytes.len().min(self.allowance).min(3);
+                self.received.extend_from_slice(&bytes[..count]);
+                self.allowance -= count;
+                Ok(count)
+            }
+            fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+        }
+        let first = frame(b"PV", 103, 105, &parameter("mixer/channel/ch1/volume", 0.5));
+        let second = frame(b"KA", 103, 105, &[]);
+        let mut expected = first.clone();
+        expected.extend_from_slice(&second);
+        let mut output = first;
+        let mut socket = SlowSocket { received: Vec::new(), allowance: 7 };
+        flush_output(&mut output, &mut socket).unwrap();
+        assert_eq!(socket.received.len(), 7);
+        assert!(!output.is_empty(), "the unsent part must survive WouldBlock");
+        output.extend_from_slice(&second);
+        socket.allowance = expected.len();
+        flush_output(&mut output, &mut socket).unwrap();
+        assert!(output.is_empty());
+        assert_eq!(socket.received, expected, "a keepalive must not split or replace a partial control frame");
+    }
+
+    #[test]
+    fn slow_initial_sync_keeps_a_connection_that_is_still_receiving_mixer_chunks() {
+        let (mut session, mut host) = session_pair(false);
+        session.opened = Instant::now() - Duration::from_secs(20);
+        session.last_progress = session.opened;
+        let mut body = vec![0, 0, b'Z', b'M'];
+        body.extend_from_slice(&0u32.to_le_bytes());
+        body.extend_from_slice(&100u32.to_le_bytes());
+        body.extend_from_slice(&3u32.to_le_bytes());
+        body.extend_from_slice(&[1, 2, 3]);
+        host.write_all(&frame(b"CK", 105, 103, &body)).unwrap();
+        assert!(session.maintain().is_some(), "loading a project must not discard a progressing synchronization after three seconds");
+        assert_eq!(session.chunks, [1, 2, 3]);
+        assert!(session.mixer.is_none(), "partial data must not mark the connection ready");
+        session.last_progress = Instant::now() - SYNC_IDLE_TIMEOUT - Duration::from_secs(1);
+        assert!(session.maintain().is_none(), "a stalled synchronization must advance to the next candidate");
+    }
+
+    #[test]
+    fn a_healthy_quiet_mixer_is_not_disconnected_for_lacking_unsolicited_updates() {
+        let (mut session, mut host) = session_pair(true);
+        session.opened = Instant::now()
+            .checked_sub(SYNC_TOTAL_TIMEOUT + Duration::from_secs(1))
+            .expect("the quiet-session test needs 91 seconds of representable monotonic history");
+        session.last_received = session.opened;
+        session.last_progress = session.opened;
+        let mut expected = Vec::new();
+        for _ in 0..5 {
+            assert!(session.maintain().is_some(), "an unchanged mixer is not required to send an application heartbeat");
+            expected.extend(frame(b"KA", 103, 105, &[]));
+        }
+        let mut received = vec![0; expected.len()];
+        host.read_exact(&mut received).unwrap();
+        assert_eq!(received, expected, "normal polling must not repeatedly resubscribe a healthy quiet host");
+    }
+
+    #[test]
+    fn an_unanswered_control_discards_the_session_so_the_next_poll_can_reconnect() {
+        let (mut live, _host) = session_pair(false);
+        let doc = json!({"id":"Synchronize","children":{"mixer":{"children":{"channel":{"children":{
+            "ch2":{"values":{"label":"Track 2","type":"AudioTrack","volume":0.76}}
+        }}}}}});
+        live.mixer = parse_mixer(&doc);
+        let token = live.mixer.as_ref().unwrap()[0].token.clone();
+        let mut session = Some(live);
+        assert!(write_parameter(&mut session, &token, "volume", 0.75).is_err());
+        assert!(session.is_none(), "an unresponsive socket must not leave the control path apparently connected");
+    }
+
+    #[test]
+    fn a_control_timeout_closes_a_backpressured_socket_even_when_status_updates_arrive() {
+        assert_backpressured_control_is_discarded(false);
+    }
+
+    #[test]
+    fn an_external_matching_value_does_not_confirm_a_control_still_waiting_to_be_sent() {
+        assert_backpressured_control_is_discarded(true);
+    }
+
+    fn assert_backpressured_control_is_discarded(report_target: bool) {
+        let (mut live, mut host) = session_pair(false);
+        let padding = [0u8; 65536];
+        let mut blocked = 0;
+        let mut accepted = 0;
+        // Fill both TCP windows without reading the host socket, so the control
+        // remains queued while independent inbound status packets keep arriving.
+        while blocked < 5 {
+            match live.socket.write(&padding) {
+                Ok(0) => panic!("test socket closed while filling its send window"),
+                Ok(count) => {
+                    accepted += count;
+                    assert!(accepted < 64 * 1024 * 1024, "the local TCP test did not encounter backpressure");
+                    blocked = 0;
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                    blocked += 1;
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                other => panic!("unexpected socket result while filling the test window: {other:?}"),
+            }
+        }
+        let doc = json!({"id":"Synchronize","children":{"mixer":{"children":{"channel":{"children":{
+            "ch2":{"values":{"label":"Track 2","type":"AudioTrack","volume":0.76}}
+        }}}}}});
+        live.mixer = parse_mixer(&doc);
+        let token = live.mixer.as_ref().unwrap()[0].token.clone();
+        let report = std::thread::spawn(move || {
+            let until = Instant::now() + Duration::from_millis(1000);
+            let mut reports = 0;
+            while Instant::now() < until {
+                let (path, value) = if report_target && reports >= 2 {
+                    ("mixer/channel/ch2/volume", 0.75)
+                } else {
+                    ("recorddiskspace/remainingPercent", 0.5)
+                };
+                if host.write_all(&frame(b"PV", 105, 103, &parameter(path, value))).is_err() {
+                    break;
+                }
+                reports += 1;
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            host
+        });
+        let mut session = Some(live);
+        let result = write_parameter(&mut session, &token, "volume", 0.75);
+        let _host = report.join().unwrap();
+        assert!(result.is_err());
+        assert!(session.is_none(), "a failed buffered control must not be delivered later on an otherwise responsive socket");
+    }
+
+    #[test]
+    fn closing_a_host_socket_invalidates_a_previously_ready_session() {
+        let (mut session, host) = session_pair(true);
+        drop(host);
+        assert!(session.maintain().is_none(), "a cached mixer cannot hide a closed remote connection");
+    }
 
     #[test]
     fn fader_accepts_a_host_confirmation_after_300_ms() {
@@ -517,6 +765,9 @@ mod tests {
             buffer: Vec::new(),
             chunks: Vec::new(),
             mixer: Some(mixer),
+            output: Vec::new(),
+            last_received: Instant::now(),
+            last_progress: Instant::now(),
         });
 
         let result = write_parameter(&mut session, &token, "volume", 0.75);

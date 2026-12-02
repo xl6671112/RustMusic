@@ -120,6 +120,12 @@ html[data-ui] input[type="range"].host-console-gain {
   color: var(--ink-2);
 }
 
+.studio-one-fader-values {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
 .studio-one-fader-value:focus-within {
   border-color: var(--accent);
 }

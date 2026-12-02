@@ -119,7 +119,17 @@ function FaderVolumeInput({ name, value, max, onChange }: {
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const display = formatFaderDb(value / max);
-  return <label className="studio-one-fader-value" title="输入推子增益（dB）">
+  return <div className="studio-one-fader-values">
+    <label className="studio-one-fader-value" title="音量百分比">
+      <input aria-label={`${name}音量（%）`} type="number" min="0" max="100" step="1"
+        value={Math.round(value / max * 100)}
+        onChange={(event) => {
+          if (event.currentTarget.value === "") return;
+          const percent = event.currentTarget.valueAsNumber;
+          if (Number.isFinite(percent)) onChange(Math.min(100, Math.max(0, Math.round(percent))) / 100 * max);
+        }} /><span>%</span>
+    </label>
+    <label className="studio-one-fader-value" title="输入推子增益（dB）">
     <input aria-label={`${name}音量（dB）`} type="text" inputMode="decimal"
       value={draft ?? display}
       onFocus={(event) => event.currentTarget.select()}
@@ -138,7 +148,8 @@ function FaderVolumeInput({ name, value, max, onChange }: {
         if (event.key === "Enter") event.currentTarget.blur();
         if (event.key === "Escape") setDraft(null);
       }} />
-  </label>;
+    </label>
+  </div>;
 }
 
 function HostConsole() {
@@ -243,7 +254,8 @@ function HostConsole() {
     if (!studioOneEnabled) return;
     let disposed = false;
     let refreshing = false;
-    let connectedPid = 0;
+    let connectedHost: StudioOneHost | null = null;
+    let selectedPid = 0;
     let refreshRequested = false;
     const refresh = async (afterWrite = false) => {
       if (disposed) return;
@@ -255,21 +267,22 @@ function HostConsole() {
       try {
         const hosts = await invoke<StudioOneHost[]>("studio_one_hosts");
         if (disposed) return;
-        const host = hosts[0] ?? null;
+        const host = hosts.find((item) => item.pid === selectedPid) ?? hosts[0] ?? null;
+        selectedPid = host?.pid ?? 0;
         setStudioOneHost(host);
         if (!host) {
-          connectedPid = 0;
+          connectedHost = null;
           studioOneFaderWrites.current.clear();
           setStudioOneChannels([]);
           setStudioOneError("");
           return;
         }
-        if (connectedPid !== host.pid) {
+        if (connectedHost?.pid !== host.pid || connectedHost.thread !== host.thread) {
           studioOneFaderWrites.current.clear();
           setStudioOneChannels([]);
           await invoke("studio_one_connect", { pid: host.pid, thread: host.thread });
           if (disposed) return;
-          connectedPid = host.pid;
+          connectedHost = host;
         }
         const channels = await invoke<StudioOneChannel[]>("studio_one_snapshot", { pid: host.pid });
         if (!disposed && !refreshRequested) {
@@ -280,7 +293,12 @@ function HostConsole() {
           setStudioOneError("");
         }
       } catch (reason) {
-        if (!disposed) setStudioOneError(String(reason));
+        connectedHost = null;
+        if (!disposed) {
+          studioOneFaderWrites.current.clear();
+          setStudioOneChannels([]);
+          setStudioOneError(String(reason));
+        }
       } finally {
         refreshing = false;
         if (refreshRequested) {
@@ -379,6 +397,13 @@ function HostConsole() {
     })();
   };
 
+  const shiftStudioOneFader = (channel: StudioOneChannel, direction: number) => {
+    const maximum = channel.maxVolume || 1;
+    const current = studioOneFaderWrites.current.get(studioOneGroupKey(channel))?.value ?? channel.volume ?? 0;
+    const next = Math.min(maximum, Math.max(0, Math.round((current / maximum + direction / 100) * 1000000) / 1000000 * maximum));
+    if (next !== current) setStudioOneValue(channel, "volume", next);
+  };
+
   useEffect(() => {
     const faders = studioOneFadersRef.current;
     if (!faders) return;
@@ -389,11 +414,7 @@ function HostConsole() {
       const channel = studioOneChannels.find((item) => item.token === slider.dataset.channelToken);
       if (!channel) return;
       event.preventDefault();
-      const current = studioOneFaderWrites.current.get(studioOneGroupKey(channel))?.value ?? Number(slider.value);
-      slider.value = String(current);
-      slider.stepUp(event.deltaY < 0 ? 1 : -1);
-      const next = Number(slider.value);
-      if (next !== current) setStudioOneValue(channel, "volume", next);
+      shiftStudioOneFader(channel, event.deltaY < 0 ? 1 : -1);
     };
     faders.addEventListener("wheel", wheel, { passive: false });
     return () => faders.removeEventListener("wheel", wheel);
@@ -819,7 +840,14 @@ function HostConsole() {
                 </ul>
                 <div className="studio-one-fader-wrap">
                   {volumeChannel && <>
-                    <input aria-label={`${group.name}推子`} aria-valuetext={`${formatFaderDb((volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1))} dB`} aria-orientation="vertical" data-channel-token={volumeChannel.token} type="range" min="0" max={volumeChannel.maxVolume ?? 1} step="0.001" className="studio-one-fader" style={{ "--fader-fill": `${(volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1) * 100}%` } as CSSProperties} value={volumeChannel.volume ?? 0} onChange={(event) => setStudioOneValue(volumeChannel, "volume", Number(event.currentTarget.value))} />
+                    <input aria-label={`${group.name}推子`} aria-valuetext={`${Math.round((volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1) * 100)}%, ${formatFaderDb((volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1))} dB`} aria-orientation="vertical" data-channel-token={volumeChannel.token} type="range" min="0" max={volumeChannel.maxVolume ?? 1} step={(volumeChannel.maxVolume || 1) / 1000} className="studio-one-fader" style={{ "--fader-fill": `${(volumeChannel.volume ?? 0) / (volumeChannel.maxVolume || 1) * 100}%` } as CSSProperties} value={volumeChannel.volume ?? 0}
+                      onChange={(event) => setStudioOneValue(volumeChannel, "volume", Math.round(Number(event.currentTarget.value) / (volumeChannel.maxVolume || 1) * 100) / 100 * (volumeChannel.maxVolume || 1))}
+                      onKeyDown={(event) => {
+                        if (["ArrowUp", "ArrowRight", "PageUp", "ArrowDown", "ArrowLeft", "PageDown"].includes(event.key)) {
+                          event.preventDefault();
+                          shiftStudioOneFader(volumeChannel, ["ArrowUp", "ArrowRight", "PageUp"].includes(event.key) ? 1 : -1);
+                        }
+                      }} />
                     <FaderVolumeInput key={volumeChannel.token} name={group.name} value={volumeChannel.volume ?? 0}
                       max={volumeChannel.maxVolume ?? 1} onChange={(value) => setStudioOneValue(volumeChannel, "volume", value)} />
                   </>}
