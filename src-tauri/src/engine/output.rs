@@ -93,6 +93,26 @@ pub(crate) fn default_device_display_name() -> String {
 static LEAKED_SINKS: Mutex<Vec<(String, &'static MixerDeviceSink)>> = Mutex::new(Vec::new());
 
 impl Engine {
+    pub(super) fn startup_output(
+        output: Result<(&'static MixerDeviceSink, Player), String>,
+    ) -> (Option<&'static MixerDeviceSink>, Player, u64) {
+        match output {
+            Ok((handle, sink)) => (Some(handle), sink, Self::shared_output_latency_ms(handle)),
+            Err(_) => {
+                // No mixer or background consumer: failed startup must never advance a track.
+                let (sink, queue) = Player::new();
+                sink.pause();
+                drop(queue);
+                (None, sink, 0)
+            }
+        }
+    }
+
+    pub fn needs_shared_output(&self) -> bool {
+        !self.excl_active()
+            && (self.out.read().is_none() || self.shared_broken.load(Ordering::Relaxed))
+    }
+
     pub(super) fn invalidate_shared_output_cache() {
         LEAKED_SINKS.lock().clear();
     }
@@ -184,7 +204,7 @@ impl Engine {
         let mut old = self.sink.write();
         old.stop();
         *old = sink;
-        *self.out.write() = handle;
+        *self.out.write() = Some(handle);
         self.output_latency_ms
             .store(Self::shared_output_latency_ms(handle), Ordering::Relaxed);
         self.shared_broken.store(false, Ordering::Relaxed);
@@ -207,7 +227,7 @@ impl Engine {
 
     #[cfg(feature = "acceptance-tests")]
     pub fn acceptance_shared_output_key(&self) -> Option<String> {
-        let current = *self.out.read();
+        let current = (*self.out.read())?;
         LEAKED_SINKS
             .lock()
             .iter()
@@ -261,7 +281,7 @@ impl Engine {
                 let mut old_sink = self.sink.write();
                 old_sink.stop();
                 *old_sink = sink;
-                *self.out.write() = handle;
+                *self.out.write() = Some(handle);
             }
             self.output_latency_ms
                 .store(Self::shared_output_latency_ms(handle), Ordering::Relaxed);
@@ -300,7 +320,7 @@ impl Engine {
             *self.excl.write() = None;
             self.shared_broken.store(true, Ordering::Relaxed);
         }
-        if self.shared_broken.load(Ordering::Relaxed) {
+        if self.out.read().is_none() || self.shared_broken.load(Ordering::Relaxed) {
             self.rebuild_shared_output()?;
         }
         Ok(())
@@ -345,5 +365,21 @@ impl Engine {
         devices
             .into_iter()
             .any(|d| device_matches(&d, &names, pref))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn startup_without_audio_stays_paused_and_has_no_consuming_output() {
+        for error in ["No audio output device available", "Failed to open output device: driver unavailable"] {
+            let (output, player, latency) = Engine::startup_output(Err(error.into()));
+            assert!(output.is_none(), "unavailable hardware must not become a fake output");
+            assert!(player.is_paused());
+            assert!(player.empty(), "nothing may play until hardware opens successfully");
+            assert_eq!(latency, 0);
+        }
     }
 }

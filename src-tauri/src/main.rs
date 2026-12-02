@@ -73,6 +73,7 @@ mod taskbar_lyric;
 mod taskbar_lyric;
 mod webview_suspend;
 mod storage;
+mod startup_log;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -115,6 +116,7 @@ fn main() {
     if lyrics_video_renderer::run_if_requested() { return; }
     #[cfg(windows)]
     if lyrics_capture_renderer::run_if_requested() { return; }
+    startup_log::install();
     // WebKitGTK 2.4x 默认的 DMABUF 渲染器在虚拟机（vmwgfx）等无 DMA-BUF
     // 支持的显卡驱动上整窗黑屏（界面与音频均正常，仅画面不绘制）。
     // 未显式设置时禁用它，回退旧渲染路径；真机有 DMABUF 支持时两种路径
@@ -142,7 +144,7 @@ fn main() {
             }
         }
     }
-    tauri::Builder::default()
+    let application = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(studio_one_shortcuts::Shortcuts::default())
@@ -165,14 +167,13 @@ fn main() {
             // 只拦主窗口——桌面歌词窗口的关闭是正常功能（先存几何再关），
             // 退出路径（托盘退出）走的 app.exit，不触发 CloseRequested。
             if window.label() == "main" {
+                // Window focus can arrive before setup has registered the engine and database.
+                let Some(state) = window.app_handle().try_state::<AppState>() else { return; };
                 // 安全网：窗口获得焦点时若仍挂起（外部 ShowWindow 等绕过托盘
                 // 的显示路径），恢复 WebView 并补发状态，避免白屏/冻结界面
                 if let tauri::WindowEvent::Focused(true) = event {
                     let app = window.app_handle();
-                    let suspended = app
-                        .state::<AppState>()
-                        .webview_suspended
-                        .load(Ordering::SeqCst);
+                    let suspended = state.webview_suspended.load(Ordering::SeqCst);
                     if suspended {
                         resume_main_webview(app, true);
                     }
@@ -180,8 +181,7 @@ fn main() {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                     let app = window.app_handle();
                     let action = {
-                        let st = app.state::<AppState>();
-                        let conn = st.db.lock();
+                        let conn = state.db.lock();
                         db::get_setting(&conn, "close_action").unwrap_or_else(|| "tray".into())
                     };
                     if action == "tray" {
@@ -222,6 +222,7 @@ fn main() {
             }
         })
         .setup(|app| {
+            startup_log::record("Preparing application data");
             let handle = app.handle().clone();
             user_account::start_monitor(handle.clone());
             // Linux：部分窗口管理器（KWin 等）对启动期映射的窗口按"启动时最小化"
@@ -274,20 +275,20 @@ fn main() {
             }
             let app_data = handle.path().app_data_dir().map_err(|e| e.to_string())?;
             if remix_assets::is_embedded() {
-                if let Err(error) = remix_assets::prepare() { eprintln!("[remix] {error}"); }
+                if let Err(error) = remix_assets::prepare() { startup_log::record(&format!("[remix] {error}")); }
             }
             #[cfg(feature = "acceptance-tests")]
             let app_data = acceptance::profile_dir(app_data)?;
             let conn = db::init(&app_data.join("library.db"))?;
+            startup_log::record("Preparing storage directories");
+            for warning in storage::prepare_startup(&conn, &app_data)? {
+                startup_log::record(&warning);
+            }
             std::fs::create_dir_all(app_data.join("covers")).map_err(|e| e.to_string())?;
             let cache_directory = storage::path(&conn, &app_data, "cache")?;
-            std::fs::create_dir_all(&cache_directory).map_err(|e| e.to_string())?;
             let download_music = storage::path(&conn, &app_data, "downloads")?;
             let accompaniment_cache = app_data.join("AccompanimentSources");
-            let accompaniment_output = storage::path(&conn, &app_data, "accompaniment")?;
-            std::fs::create_dir_all(&download_music).map_err(|e| e.to_string())?;
             std::fs::create_dir_all(&accompaniment_cache).map_err(|e| e.to_string())?;
-            std::fs::create_dir_all(&accompaniment_output).map_err(|e| e.to_string())?;
 
             // 旧库存量封面补 160px 列表缩略图（后台线程，不阻塞启动）
             library::migrate_cover_thumbs(&app_data);
@@ -340,6 +341,8 @@ fn main() {
                 .and_then(|v| v.parse().ok())
                 // 默认 2GB：无损音质单曲可达几十 MB，无上限会无限膨胀
                 .unwrap_or(2 * 1024 * 1024 * 1024);
+            startup_log::record("Preparing audio engine");
+            let output_device = db::get_setting(&conn, "output_device").filter(|s| !s.is_empty());
             let eng = engine::Engine::new(
                 handle.clone(),
                 &cache_directory,
@@ -348,6 +351,7 @@ fn main() {
                 eq,
                 cache_limit,
                 smtc_tx,
+                output_device,
             )?;
             let eng = Arc::new(eng);
             eng.restore_accompaniment_gain(&db::get_setting(&conn, "accompaniment_gain").unwrap_or_default());
@@ -360,17 +364,6 @@ fn main() {
             #[cfg(not(windows))]
             let excl_pref = false;
             eng.set_exclusive_enabled(excl_pref);
-
-            // 恢复保存的输出设备偏好（空 = 跟随系统默认）
-            {
-                let pref = db::get_setting(&conn, "output_device").filter(|s| !s.is_empty());
-                if let Some(name) = pref {
-                    if let Err(e) = eng.switch_output_device(Some(&name)) {
-                        // 设备已不存在：回落默认并在日志说明
-                        eprintln!("[engine] 恢复输出设备「{name}」失败: {e}");
-                    }
-                }
-            }
 
             let obs_settings = db::get_setting(&conn, "obs_lyrics_settings").unwrap_or_default();
             app.manage(AppState {
@@ -407,6 +400,7 @@ fn main() {
             }
             #[cfg(feature = "acceptance-tests")]
             acceptance::start(handle.clone());
+            startup_log::record("Application setup completed");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -633,9 +627,15 @@ fn main() {
             commands::set_auto_update,
             commands::open_url,
         ])
-        .build(tauri::generate_context!())
-        .expect("error while building tauri application")
-        .run(|app, event| {
+        .build(tauri::generate_context!());
+    let application = match application {
+        Ok(application) => application,
+        Err(error) => {
+            startup_log::fatal(&error.to_string());
+            return;
+        }
+    };
+    application.run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 let _ = studio_one::restore_host_window();
             }

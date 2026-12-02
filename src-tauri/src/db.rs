@@ -251,7 +251,10 @@ fn add_column_if_missing(conn: &Connection, table: &str, column: &str, alter: &s
 }
 
 pub fn init(path: &Path) -> Result<Connection, String> {
-    let conn = Connection::open(path).map_err(|e| e.to_string())?;
+    if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent).map_err(|e| format!("无法创建播放器资料目录 {}：{e}", parent.display()))?;
+    }
+    let conn = Connection::open(path).map_err(|e| format!("无法打开播放器资料库 {}：{e}", path.display()))?;
     // busy_timeout 兜底写锁竞争（WAL 下写-写冲突时等待而非立刻报 SQLITE_BUSY）
     conn.busy_timeout(std::time::Duration::from_secs(5))
         .map_err(|e| e.to_string())?;
@@ -1594,6 +1597,20 @@ pub fn reorder_playlist(conn: &Connection, pid: i64, rowids: &[i64]) {
 #[cfg(test)]
 mod migration_tests {
     use super::*;
+
+    #[test]
+    fn startup_initializes_a_database_in_a_new_multilevel_profile() {
+        let root = std::env::temp_dir().join(format!("rustmusic-first-start-{}", rand::random::<u64>()));
+        let path = root.join("new").join("profile").join("library.db");
+        assert!(!path.parent().unwrap().exists());
+        let conn = init(&path).unwrap();
+        set_setting(&conn, "first_start", "saved");
+        assert_eq!(get_setting(&conn, "first_start").as_deref(), Some("saved"), "first launch must create a usable profile before opening SQLite");
+        drop(conn);
+        let reopened = init(&path).unwrap();
+        assert_eq!(get_setting(&reopened, "first_start").as_deref(), Some("saved"));
+        drop(reopened); std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn failed_storage_setting_save_rolls_back_library_relocation() {

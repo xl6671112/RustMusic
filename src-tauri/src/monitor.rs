@@ -30,6 +30,10 @@ fn emit_to_frontend(app: &AppHandle, event: &str, payload: serde_json::Value, wa
         schedule_resuspend(&app2);
     });
 }
+fn should_retry_output(recovering: bool, previous_default: &str, current_default: &str) -> bool {
+    recovering || (!current_default.is_empty() && current_default != previous_default)
+}
+
 /// 监听系统默认输出设备变化（耳机插入/拔出、切换默认设备）：
 /// 用户未固定设备时自动重建输出流跟到新默认设备，并通知前端刷新设置页。
 /// cpal/Windows 无设备变更回调，用轮询实现（2s 间隔，仅查名字开销可忽略）。
@@ -41,25 +45,43 @@ pub(crate) fn device_watcher(app: AppHandle) {
     loop {
         std::thread::sleep(std::time::Duration::from_secs(2));
         let now_default = crate::engine::default_device_display_name();
-        if now_default == last_default || now_default.is_empty() {
+        let recovering = eng.needs_shared_output();
+        if !should_retry_output(recovering, &last_default, &now_default) {
             continue;
         }
-        last_default = now_default.clone();
-        // 用户固定了设备（且该设备仍存在）时不打扰；跟随系统则自动切换。
-        // 匹配走 engine 的双通道规则（全名 + 旧版短名兜底）
-        if let Some(pref) = eng.device_preference() {
-            if eng.is_known_device(&pref) {
-                continue;
-            }
-            eprintln!("[engine] 固定设备「{pref}」已不存在，跟随系统默认");
+        let preference = eng.device_preference();
+        let target = preference.as_deref().filter(|pref| eng.is_known_device(pref));
+        if !recovering && target.is_some() {
+            last_default = now_default;
+            continue;
         }
-        eprintln!("[engine] 默认输出设备变更 → 切到 {now_default}");
-        if eng.switch_output_device(None).is_ok() {
+        // A missing or broken fixed device must not prevent use of a working default.
+        // Failed switches leave the original preference intact for the next retry.
+        let switched = eng.switch_output_device(target).or_else(|error| {
+            if target.is_some() { eng.switch_output_device(None) } else { Err(error) }
+        });
+        if switched.is_ok() {
+            last_default = now_default;
             let _ = app.emit(
                 "device://changed",
                 serde_json::json!({ "current": eng.current_device_name() }),
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::should_retry_output;
+
+    #[test]
+    fn startup_retries_unavailable_output_even_when_device_name_is_unchanged() {
+        assert!(should_retry_output(true, "Speakers", "Speakers"));
+        assert!(should_retry_output(true, "", ""));
+        assert!(!should_retry_output(false, "Speakers", "Speakers"),
+            "successful recovery must stop creating output streams on every poll");
+        assert!(should_retry_output(false, "Speakers", "Headphones"));
+        assert!(!should_retry_output(false, "Speakers", ""));
     }
 }
 pub(crate) fn monitor(app: AppHandle) {

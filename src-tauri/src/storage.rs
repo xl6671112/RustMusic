@@ -1,11 +1,15 @@
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::{fs, io::Read, path::{Path, PathBuf}};
+use std::{fs, io::{Read, Write}, path::{Path, PathBuf}};
 use tauri::{Manager, State};
 
 use crate::{db, AppState};
 
 const STORAGE_KINDS: [&str; 3] = ["cache", "downloads", "accompaniment"];
+
+fn default_path(app_data: &Path, kind: &str) -> PathBuf {
+    app_data.join(match kind { "cache" => "downloads", "downloads" => "下载音乐", _ => "Instrumental" })
+}
 
 fn setting_key(kind: &str) -> Result<&'static str, String> {
     match kind {
@@ -19,11 +23,49 @@ fn setting_key(kind: &str) -> Result<&'static str, String> {
 pub(crate) fn path(conn: &rusqlite::Connection, app_data: &Path, kind: &str) -> Result<PathBuf, String> {
     let key = setting_key(kind)?;
     let configured = db::get_setting(conn, key).filter(|value| !value.trim().is_empty());
-    Ok(configured.map(PathBuf::from).unwrap_or_else(|| match kind {
-        "cache" => app_data.join("downloads"),
-        "downloads" => app_data.join("下载音乐"),
-        _ => app_data.join("Instrumental"),
-    }))
+    Ok(configured.map(PathBuf::from).unwrap_or_else(|| default_path(app_data, kind)))
+}
+
+fn check_writable(directory: &Path) -> Result<(), String> {
+    fs::create_dir_all(directory).map_err(|e| e.to_string())?;
+    let probe = directory.join(format!(".rustmusic-write-check-{}-{}", std::process::id(), rand::random::<u128>()));
+    let mut file = fs::OpenOptions::new().write(true).create_new(true).open(&probe).map_err(|e| e.to_string())?;
+    let written = file.write_all(b"RustMusic storage check");
+    drop(file);
+    let removed = fs::remove_file(&probe);
+    written.and(removed).map_err(|e| e.to_string())
+}
+
+pub(crate) fn prepare_startup(conn: &rusqlite::Connection, app_data: &Path) -> Result<Vec<String>, String> {
+    use rusqlite::OptionalExtension;
+    let mut changes = Vec::new();
+    let mut warnings = Vec::new();
+    for kind in STORAGE_KINDS {
+        let key = setting_key(kind)?;
+        let configured = conn.query_row("SELECT value FROM settings WHERE key=?1", [key], |row| row.get::<_, String>(0))
+            .optional().map_err(|e| format!("无法读取播放器存储设置：{e}"))?.filter(|value| !value.trim().is_empty());
+        let default = default_path(app_data, kind);
+        let selected = configured.as_deref().map(PathBuf::from).unwrap_or_else(|| default.clone());
+        let Err(error) = check_writable(&selected) else { continue; };
+        let label = match kind { "cache" => "播放缓存", "downloads" => "下载歌曲", _ => "AI 伴奏" };
+        let Some(original) = configured else {
+            return Err(format!("{label}默认目录无法创建或写入：{}；{error}", default.display()));
+        };
+        check_writable(&default).map_err(|fallback_error| format!("{label}目录不可用：{}；{error}。默认目录也无法创建或写入：{}；{fallback_error}", selected.display(), default.display()))?;
+        warnings.push(format!("{label}原目录不可用：{}（{error}），已改用默认目录 {}。原路径保存在 storage_recovery_{kind}_dir，旧文件未移动或删除。", selected.display(), default.display()));
+        changes.push((key, format!("storage_recovery_{kind}_dir"), original, default));
+    }
+    if !changes.is_empty() {
+        let tx = conn.unchecked_transaction().map_err(|e| format!("无法保存存储恢复设置：{e}"))?;
+        for (key, recovery_key, original, default) in changes {
+            for (key, value) in [(recovery_key, original), (key.to_owned(), default.to_string_lossy().into_owned())] {
+                tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", rusqlite::params![key,value])
+                    .map_err(|e| format!("无法保存存储恢复设置：{e}"))?;
+            }
+        }
+        tx.commit().map_err(|e| format!("无法保存存储恢复设置：{e}"))?;
+    }
+    Ok(warnings)
 }
 
 #[derive(Serialize)]
@@ -34,11 +76,7 @@ pub struct Location { kind: &'static str, path: String, default: String }
 pub async fn storage_locations_get(state: State<'_, AppState>) -> Result<Vec<Location>, String> {
     let conn = state.db.lock();
     STORAGE_KINDS.iter().map(|kind| {
-        let default = match *kind {
-            "cache" => state.app_data.join("downloads"),
-            "downloads" => state.app_data.join("下载音乐"),
-            _ => state.app_data.join("Instrumental"),
-        };
+        let default = default_path(&state.app_data, kind);
         Ok(Location {
             kind,
             path: path(&conn, &state.app_data, kind)?.to_string_lossy().into_owned(),
@@ -222,6 +260,62 @@ pub async fn storage_location_migrate(app: tauri::AppHandle, kind: String, targe
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn startup_recovers_unavailable_custom_directories_without_losing_the_original_paths() {
+        let root = std::env::temp_dir().join(format!("rustmusic-storage-startup-{}", rand::random::<u64>()));
+        let app_data = root.join("profile");
+        fs::create_dir_all(&root).unwrap();
+        let conn = db::init(&app_data.join("library.db")).unwrap();
+        for kind in STORAGE_KINDS {
+            let blocked = root.join(format!("{kind}-unavailable"));
+            fs::write(&blocked, b"existing user file").unwrap();
+            db::set_setting(&conn, setting_key(kind).unwrap(), &blocked.to_string_lossy());
+        }
+        let warnings = prepare_startup(&conn, &app_data).unwrap();
+        assert_eq!(warnings.len(), 3);
+        for kind in STORAGE_KINDS {
+            let blocked = root.join(format!("{kind}-unavailable"));
+            assert_eq!(path(&conn, &app_data, kind).unwrap(), default_path(&app_data, kind), "all storage consumers must read the persisted fallback");
+            assert_eq!(db::get_setting(&conn, &format!("storage_recovery_{kind}_dir")).as_deref(), Some(blocked.to_string_lossy().as_ref()), "the user's original location must remain recoverable");
+            assert!(warnings.iter().any(|warning| warning.contains(blocked.to_string_lossy().as_ref())), "the warning must identify the failed location");
+            assert_eq!(fs::read(&blocked).unwrap(), b"existing user file", "startup recovery must not modify files occupying the original location");
+            assert_eq!(fs::read_dir(default_path(&app_data, kind)).unwrap().count(), 0, "the writeability probe must clean up only its own file");
+        }
+        assert!(prepare_startup(&conn, &app_data).unwrap().is_empty(), "persisted defaults must make the next launch stable without repeated recovery");
+        drop(conn); fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn startup_rejects_unavailable_defaults_without_committing_partial_recovery() {
+        let root = std::env::temp_dir().join(format!("rustmusic-storage-startup-default-{}", rand::random::<u64>()));
+        let conn = db::init(&root.join("library.db")).unwrap();
+        let original = root.join("blocked-custom");
+        fs::write(&original, b"custom user file").unwrap();
+        db::set_setting(&conn, "storage_cache_dir", &original.to_string_lossy());
+        let blocked_default = default_path(&root, "downloads");
+        fs::write(&blocked_default, b"default user file").unwrap();
+        let error = prepare_startup(&conn, &root).unwrap_err();
+        assert!(error.contains("默认目录") && error.contains(blocked_default.to_string_lossy().as_ref()), "failure must name the unavailable default instead of silently continuing");
+        assert_eq!(path(&conn, &root, "cache").unwrap(), original, "another category's recovery must not be committed before all defaults are verified");
+        assert!(db::get_setting(&conn, "storage_recovery_cache_dir").is_none());
+        assert_eq!(fs::read(&blocked_default).unwrap(), b"default user file");
+        drop(conn); fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn startup_recovery_reports_setting_write_failure_and_rolls_back() {
+        let root = std::env::temp_dir().join(format!("rustmusic-storage-startup-db-{}", rand::random::<u64>()));
+        let conn = db::init(&root.join("library.db")).unwrap();
+        let original = root.join("blocked-custom");
+        fs::write(&original, b"user file").unwrap();
+        db::set_setting(&conn, "storage_cache_dir", &original.to_string_lossy());
+        conn.execute_batch("CREATE TRIGGER reject_storage_recovery BEFORE UPDATE ON settings WHEN NEW.key='storage_cache_dir' BEGIN SELECT RAISE(ABORT,'write denied'); END;").unwrap();
+        assert!(prepare_startup(&conn, &root).unwrap_err().contains("保存存储恢复设置"));
+        assert_eq!(path(&conn, &root, "cache").unwrap(), original, "a failed persisted fallback must not report a successful recovery");
+        assert!(db::get_setting(&conn, "storage_recovery_cache_dir").is_none(), "the recovery key and effective path must commit atomically");
+        drop(conn); fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn migration_matches_windows_path_forms_without_touching_neighbor_folders() {

@@ -87,7 +87,7 @@ pub struct OutputDeviceInfo {
 
 pub struct Engine {
     /// 当前输出设备句柄（持有 cpal Stream 保活；设备切换时重建）
-    out: RwLock<&'static MixerDeviceSink>,
+    out: RwLock<Option<&'static MixerDeviceSink>>,
     sink: RwLock<Player>,
     dual: Arc<dual::DualTrack>,
     /// 边下边播：当前由流式下载供数的曲目（.part 路径 → 共享下载状态）。
@@ -146,9 +146,27 @@ impl Engine {
         eq: Arc<EqShared>,
         cache_limit: u64,
         smtc: Sender<SmtcMsg>,
+        mut output_device: Option<String>,
     ) -> Result<Self, String> {
-        let (handle, sink) = Self::build_output(None, true)?;
-        let latency_ms = Self::shared_output_latency_ms(handle);
+        let mut output = Self::build_output(output_device.as_deref(), true);
+        if let Err(error) = &output {
+            crate::startup_log::record(&format!("Audio output unavailable at startup: {error}"));
+            if output_device.is_some() {
+                output = Self::build_output(None, true);
+                match &output {
+                    Ok(_) => {
+                        // Use the fallback for this session without changing the saved setting.
+                        output_device = None;
+                        crate::startup_log::record("Using the default audio output for this session");
+                    }
+                    Err(error) => crate::startup_log::record(&format!(
+                        "Default audio output also unavailable at startup: {error}"
+                    )),
+                }
+            }
+        }
+        let (handle, sink, latency_ms) = Self::startup_output(output);
+        let output_unavailable = handle.is_none();
         // 皮肤律动：分接器常驻，分析线程在开关打开前空转（每 tick 一次原子读）
         let fx_shared = Arc::new(FxShared::new());
         fx::spawn(app.clone(), fx_shared.clone());
@@ -178,7 +196,7 @@ impl Engine {
             pos_ms: Arc::new(AtomicU64::new(0)),
             output_latency_ms: Arc::new(AtomicU64::new(latency_ms)),
             dur_ms: Arc::new(AtomicU64::new(0)),
-            user_paused: Arc::new(AtomicBool::new(false)),
+            user_paused: Arc::new(AtomicBool::new(output_unavailable)),
             stopped: Arc::new(AtomicBool::new(true)),
             rebuilding: Arc::new(AtomicBool::new(false)),
             switching: Arc::new(AtomicBool::new(false)),
@@ -194,14 +212,14 @@ impl Engine {
             downloads_dir: RwLock::new(downloads_dir),
             cache_limit: AtomicU64::new(cache_limit),
             smtc,
-            device_pref: RwLock::new(None),
+            device_pref: RwLock::new(output_device),
             exclusive_enabled: AtomicBool::new(false),
             fx: fx_shared,
             vocal: Arc::new(VocalShared::new()),
             pitch: Arc::new(crate::pitch::PitchShared::new()),
             pitch_track: parking_lot::Mutex::new(None),
             dual: Arc::new(dual::DualTrack::default()),
-            shared_broken: AtomicBool::new(false),
+            shared_broken: AtomicBool::new(output_unavailable),
             excl: RwLock::new(None),
         })
     }
@@ -341,6 +359,10 @@ impl Engine {
     fn start_at<S>(&self, src: S, info: TrackInfo, ms: u64, paused: bool, semitones: f32) -> Result<(), String>
     where S: Source<Item = f32> + Send + 'static,
     {
+        self.ensure_shared_output()?;
+        let handle = (*self.out.read()).ok_or_else(|| {
+            crate::i18n::pick("音频输出尚未就绪，请重新选择输出设备后重试", "Audio output is not ready; select an output device and retry")
+        })?;
         let diag_dur = src.total_duration();
         // 仅调试构建打印诊断，release 下这两个值没有任何读者
         #[cfg(debug_assertions)]
@@ -353,7 +375,7 @@ impl Engine {
         // 的采样率与声道上下文，避免 rodio 重采样器锁死在旧采样率；
         // switching 置位避免 monitor 采样到 empty 误判"播完"
         self.switching.store(true, Ordering::Relaxed);
-        let new_sink = Player::connect_new(self.out.read().mixer());
+        let new_sink = Player::connect_new(handle.mixer());
         new_sink.pause();
         new_sink.set_speed(f32::from_bits(self.speed.load(Ordering::Relaxed)));
         self.sink.read().stop();
