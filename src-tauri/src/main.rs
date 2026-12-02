@@ -12,6 +12,7 @@ mod pitch_playback_check;
 #[cfg(feature = "acceptance-tests")]
 mod accompaniment_gain_check;
 mod commands;
+mod storage_activity;
 mod credentials;
 mod db;
 mod engine;
@@ -71,6 +72,7 @@ mod taskbar_lyric;
 #[path = "taskbar_lyric_stub.rs"]
 mod taskbar_lyric;
 mod webview_suspend;
+mod storage;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -276,17 +278,20 @@ fn main() {
             }
             #[cfg(feature = "acceptance-tests")]
             let app_data = acceptance::profile_dir(app_data)?;
+            let conn = db::init(&app_data.join("library.db"))?;
             std::fs::create_dir_all(app_data.join("covers")).map_err(|e| e.to_string())?;
-            std::fs::create_dir_all(app_data.join("downloads")).map_err(|e| e.to_string())?;
-            let download_music = app_data.join("下载音乐");
+            let cache_directory = storage::path(&conn, &app_data, "cache")?;
+            std::fs::create_dir_all(&cache_directory).map_err(|e| e.to_string())?;
+            let download_music = storage::path(&conn, &app_data, "downloads")?;
             let accompaniment_cache = app_data.join("AccompanimentSources");
+            let accompaniment_output = storage::path(&conn, &app_data, "accompaniment")?;
             std::fs::create_dir_all(&download_music).map_err(|e| e.to_string())?;
             std::fs::create_dir_all(&accompaniment_cache).map_err(|e| e.to_string())?;
+            std::fs::create_dir_all(&accompaniment_output).map_err(|e| e.to_string())?;
 
             // 旧库存量封面补 160px 列表缩略图（后台线程，不阻塞启动）
             library::migrate_cover_thumbs(&app_data);
 
-            let conn = db::init(&app_data.join("library.db"))?;
             let download_music = library::norm_path(&download_music);
             let accompaniment_cache = library::norm_path(&accompaniment_cache);
             db::merge_folder_children(&conn, &accompaniment_cache)?;
@@ -337,7 +342,7 @@ fn main() {
                 .unwrap_or(2 * 1024 * 1024 * 1024);
             let eng = engine::Engine::new(
                 handle.clone(),
-                &app_data,
+                &cache_directory,
                 volume,
                 speed,
                 eq,
@@ -553,6 +558,8 @@ fn main() {
             commands::recent_online_list,
             commands::save_dir_get,
             commands::save_dir_set,
+            storage::storage_locations_get,
+            storage::storage_location_migrate,
             commands::add_online_to_playlist,
             commands::remove_playlist_entry,
             commands::remove_playlist_entries,

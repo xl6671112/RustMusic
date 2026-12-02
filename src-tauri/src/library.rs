@@ -69,6 +69,13 @@ pub fn spawn_scan(app: &AppHandle) {
 }
 
 pub fn run_scan(app: AppHandle) {
+    let _storage = match crate::storage_activity::begin() {
+        Ok(guard) => guard,
+        Err(error) => {
+            let _ = app.emit("scan://error", error);
+            return;
+        }
+    };
     let st = app.state::<AppState>();
     let folders = {
         let conn = st.db.lock();

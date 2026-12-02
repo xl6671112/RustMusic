@@ -154,17 +154,23 @@ mod shared;
 pub async fn list_accompaniments(
     state: tauri::State<'_, crate::AppState>,
 ) -> Result<Vec<AccompanimentResult>, String> {
-    let directory = state.app_data.join("Instrumental");
+    let storage = crate::storage_activity::begin()?;
+    let directory = crate::storage::path(&state.db.lock(), &state.app_data, "accompaniment")?;
     let account = crate::db::get_setting(&state.db.lock(), "netease_uid").unwrap_or_default();
-    tauri::async_runtime::spawn_blocking(move || cloud::list(&directory, &account))
+    tauri::async_runtime::spawn_blocking(move || {
+        let _storage = storage;
+        cloud::list(&directory, &account)
+    })
         .await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
 pub async fn delete_accompaniment(state: tauri::State<'_, crate::AppState>, path: String) -> Result<(), String> {
-    let directory = state.app_data.join("Instrumental");
+    let storage = crate::storage_activity::begin()?;
+    let directory = crate::storage::path(&state.db.lock(), &state.app_data, "accompaniment")?;
     let account = crate::db::get_setting(&state.db.lock(), "netease_uid").unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
+        let _storage = storage;
         let item = saved_accompaniment(&directory, &account, &path)?;
         library::delete(&directory, &item)
     }).await.map_err(|e| e.to_string())?
@@ -172,9 +178,11 @@ pub async fn delete_accompaniment(state: tauri::State<'_, crate::AppState>, path
 
 #[tauri::command]
 pub async fn set_default_accompaniment(state: tauri::State<'_, crate::AppState>, path: String) -> Result<(), String> {
-    let directory = state.app_data.join("Instrumental");
+    let storage = crate::storage_activity::begin()?;
+    let directory = crate::storage::path(&state.db.lock(), &state.app_data, "accompaniment")?;
     let account = crate::db::get_setting(&state.db.lock(), "netease_uid").unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
+        let _storage = storage;
         let item = saved_accompaniment(&directory, &account, &path)?;
         library::set_default(&directory, &item)
     }).await.map_err(|e| e.to_string())?
@@ -213,6 +221,16 @@ fn finish_accompaniment(mut result: AccompanimentResult, directory: &Path, accou
     library::persist(&result)?;
     library::restore_generated(directory, &result)?;
     Ok(result)
+}
+
+fn best_effort_cloud_reuse(result: Result<Option<AccompanimentResult>, String>) -> Option<AccompanimentResult> {
+    match result {
+        Ok(existing) => existing,
+        Err(error) => {
+            eprintln!("Accompaniment cloud lookup failed; continuing locally: {error}");
+            None
+        }
+    }
 }
 
 fn accompaniment_title(title: &str) -> String {
@@ -540,7 +558,7 @@ fn upload_result_with(
     }
 }
 
-fn output_path(source: &Path, app_data: &Path, input_sha256: &str) -> Result<PathBuf, String> {
+fn output_path(source: &Path, directory: &Path, input_sha256: &str) -> Result<PathBuf, String> {
     let stem = source
         .file_stem()
         .and_then(|s| s.to_str())
@@ -555,7 +573,7 @@ fn output_path(source: &Path, app_data: &Path, input_sha256: &str) -> Result<Pat
             }
         })
         .collect();
-    Ok(app_data.join("Instrumental").join(format!(
+    Ok(directory.join(format!(
         "{safe_stem} - {} - Instrumental.wav",
         &input_sha256[..12]
     )))
@@ -576,7 +594,9 @@ pub async fn extract_accompaniment(
     both: Option<bool>,
     model_id: Option<String>,
 ) -> Result<AccompanimentResult, String> {
+    let storage = crate::storage_activity::begin()?;
     tauri::async_runtime::spawn_blocking(move || {
+        let _storage = storage;
         let task_id = task_id.unwrap_or_default();
         let mut resolved_kind = source_kind.unwrap_or_else(|| "track".into());
         let mut resolved_id = source_id.unwrap_or_default();
@@ -586,7 +606,7 @@ pub async fn extract_accompaniment(
         let original_source = source.clone();
         let original_online = online.clone();
         let app_data = app.state::<crate::AppState>().app_data.clone();
-        let directory = app_data.join("Instrumental");
+        let directory = crate::storage::path(&app.state::<crate::AppState>().db.lock(), &app_data, "accompaniment")?;
         let account = crate::db::get_setting(&app.state::<crate::AppState>().db.lock(), "netease_uid").unwrap_or_default();
         let mut identity = AccompanimentResult {
             title: title.clone().unwrap_or_default(), artist: artist.clone().unwrap_or_default(),
@@ -626,7 +646,8 @@ pub async fn extract_accompaniment(
         resolved_kind = identity.source_kind.clone(); resolved_id = identity.source_id.clone();
         emit_progress(&app, &task_id, "cloud_check");
         if !force && model_id.as_deref().is_none_or(str::is_empty) {
-            if let Some(existing) = cloud::reuse(&identity, &directory, &account)? {
+            let existing = best_effort_cloud_reuse(cloud::reuse(&identity, &directory, &account));
+            if let Some(existing) = existing {
                 if !both || existing.vocals_path.is_some() || existing.vocals_cloud_id.is_some() {
                     library::restore_generated(&directory, &existing)?;
                     return Ok(existing);
@@ -720,7 +741,7 @@ pub async fn extract_accompaniment(
         });
         let song_artist = artist.unwrap_or_default();
         let song_album = album.unwrap_or_default();
-        let out = output_path(&src, &app_data, &input_sha256)?;
+        let out = output_path(&src, &directory, &input_sha256)?;
         fs::create_dir_all(out.parent().unwrap()).map_err(|e| e.to_string())?;
         let cache_path = out.with_extension("wav.cache.json");
         if let Some(meta) = fs::read(&cache_path).ok().filter(|_| !force && !both) {
@@ -944,13 +965,20 @@ pub async fn play_accompaniment(
 
 #[tauri::command]
 pub async fn regenerate_accompaniment(app: tauri::AppHandle, path: String, task_id: Option<String>) -> Result<AccompanimentResult, String> {
+    let _regeneration = crate::storage_activity::begin()?;
+    let storage = crate::storage_activity::begin()?;
     let (directory, account) = {
         let state = app.state::<crate::AppState>();
-        let account = crate::db::get_setting(&state.db.lock(), "netease_uid").unwrap_or_default();
-        (state.app_data.join("Instrumental"), account)
+        let conn = state.db.lock();
+        let account = crate::db::get_setting(&conn, "netease_uid").unwrap_or_default();
+        let directory = crate::storage::path(&conn, &state.app_data, "accompaniment")?;
+        (directory, account)
     };
-    let item = tauri::async_runtime::spawn_blocking(move || cloud::list(&directory, &account)?.into_iter()
-        .find(|item| item.path == path).ok_or_else(|| "伴奏记录已不存在".to_string()))
+    let item = tauri::async_runtime::spawn_blocking(move || {
+        let _storage = storage;
+        cloud::list(&directory, &account)?.into_iter()
+            .find(|item| item.path == path).ok_or_else(|| "伴奏记录已不存在".to_string())
+    })
         .await.map_err(|e| e.to_string())??;
     if item.original_source.is_none() && item.online.is_none() { return Err("此旧伴奏没有原曲关联，请从原曲右键选择重新生成".into()); }
     extract_accompaniment(app, task_id, item.original_source, item.online, Some(item.title),
@@ -959,9 +987,11 @@ pub async fn regenerate_accompaniment(app: tauri::AppHandle, path: String, task_
 
 #[tauri::command]
 pub async fn retry_accompaniment_upload(state: tauri::State<'_, crate::AppState>, path: String) -> Result<AccompanimentResult, String> {
-    let directory = state.app_data.join("Instrumental");
+    let storage = crate::storage_activity::begin()?;
+    let directory = crate::storage::path(&state.db.lock(), &state.app_data, "accompaniment")?;
     let account = crate::db::get_setting(&state.db.lock(), "netease_uid").unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
+        let _storage = storage;
         let mut local = library::list(&directory)?;
         local.extend(library::list(&directory.join("Vocals"))?);
         let result = local.into_iter().find(|item| item.path == path).ok_or("本地音轨不存在")?;
@@ -972,12 +1002,14 @@ pub async fn retry_accompaniment_upload(state: tauri::State<'_, crate::AppState>
 
 #[tauri::command]
 pub async fn find_accompaniment(state: tauri::State<'_, crate::AppState>, query: OnlineAccompanimentRequest) -> Result<Option<AccompanimentResult>, String> {
-    let directory = state.app_data.join("Instrumental");
+    let storage = crate::storage_activity::begin()?;
+    let directory = crate::storage::path(&state.db.lock(), &state.app_data, "accompaniment")?;
     let account = crate::db::get_setting(&state.db.lock(), "netease_uid").unwrap_or_default();
     let original_source = if query.kind == "track" {
         query.id.parse().ok().and_then(|id| crate::db::get_track(&state.db.lock(), id)).map(|track| track.path)
     } else { None };
     tauri::async_runtime::spawn_blocking(move || {
+        let _storage = storage;
         let original = AccompanimentResult {
             title:query.title.clone(), artist:query.artist.clone(), album:query.album.clone(),
             cover:query.cover.clone(), duration_ms:query.duration_ms, source_kind:query.kind.clone(),
@@ -996,7 +1028,7 @@ pub async fn find_accompaniment(state: tauri::State<'_, crate::AppState>, query:
             return Ok(Some(selected));
         }
         if let Some(found) = find_local_accompaniment(&cloud::list(&directory, &account)?, &original) { return Ok(Some(found)); }
-        match cloud::reuse(&original, &directory, &account)? {
+        match best_effort_cloud_reuse(cloud::reuse(&original, &directory, &account)) {
             Some(reused) => Ok(library::managed(&directory, vec![reused])?.into_iter().next()),
             None => Ok(None),
         }
@@ -1208,6 +1240,12 @@ mod tests {
             output.file_name().unwrap(),
             "song - 0123456789ab - Instrumental.wav"
         );
+    }
+
+    #[test]
+    fn cloud_lookup_failure_does_not_block_local_extraction() {
+        assert!(best_effort_cloud_reuse(Err("cloud unavailable".into())).is_none(),
+            "a failed optional cloud lookup must fall through to local extraction instead of aborting the task");
     }
 
     #[test]

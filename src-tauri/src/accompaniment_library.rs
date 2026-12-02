@@ -191,6 +191,29 @@ mod tests {
             cover:"https://fixture/real-cover.jpg".into(),duration_ms:234567, ..Default::default() }
     }
     #[test]
+    fn migration_preserves_default_deleted_and_source_links_with_canonical_windows_paths() {
+        let source = directory();
+        let target = directory();
+        let mut result = fixture(&source, "song");
+        result.source_kind.clear(); result.source_id.clear();
+        result.original_source = Some(source.join("original.flac").to_string_lossy().into_owned());
+        persist(&result).unwrap();
+        set_default(&source, &result).unwrap();
+        let mut management = read_management(&source).unwrap();
+        management.deleted.insert(source.join("deleted.wav").to_string_lossy().replace('\\', "/").to_lowercase());
+        save_management(&source, &management).unwrap();
+        for entry in fs::read_dir(&source).unwrap() {
+            let entry = entry.unwrap(); fs::copy(entry.path(), target.join(entry.file_name())).unwrap();
+        }
+        crate::storage::rewrite_json_paths(&target, &fs::canonicalize(&source).unwrap(), &fs::canonicalize(&target).unwrap()).unwrap();
+        let items = managed(&target, list(&target).unwrap()).unwrap();
+        assert!(items[0].is_default, "moving generated audio must retain the user's selected default");
+        assert_eq!(items[0].original_source.as_deref(), Some(crate::library::norm_path(&target.join("original.flac")).as_str()), "source association must move with local source files");
+        let management = read_management(&target).unwrap();
+        assert!(management.deleted.contains(&target.join("deleted.wav").to_string_lossy().replace('\\', "/").to_lowercase()), "deleted results must not reappear after a directory move");
+        fs::remove_dir_all(source).unwrap(); fs::remove_dir_all(target).unwrap();
+    }
+    #[test]
     fn deleting_one_generated_version_preserves_source_and_other_versions() {
         let dir = directory();
         let source = dir.parent().unwrap().join(format!("original-{}.wav", rand::random::<u64>()));

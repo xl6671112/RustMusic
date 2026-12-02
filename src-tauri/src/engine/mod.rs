@@ -117,7 +117,7 @@ pub struct Engine {
     want_url: Arc<RwLock<Option<String>>>,
     /// 正在后台下载的 URL 集合，防止同一 URL 并发下载写坏缓存文件
     downloading: RwLock<HashSet<String>>,
-    downloads_dir: PathBuf,
+    downloads_dir: RwLock<PathBuf>,
     /// 缓存上限（字节），0 = 不限制；下载完成后超限即 LRU 清理
     cache_limit: AtomicU64,
     smtc: Sender<SmtcMsg>,
@@ -140,7 +140,7 @@ pub struct Engine {
 impl Engine {
     pub fn new(
         app: AppHandle,
-        app_data: &Path,
+        downloads_dir: &Path,
         volume: f32,
         speed: f32,
         eq: Arc<EqShared>,
@@ -152,7 +152,7 @@ impl Engine {
         // 皮肤律动：分接器常驻，分析线程在开关打开前空转（每 tick 一次原子读）
         let fx_shared = Arc::new(FxShared::new());
         fx::spawn(app.clone(), fx_shared.clone());
-        let downloads_dir = app_data.join("downloads");
+        let downloads_dir = downloads_dir.to_path_buf();
         let _ = std::fs::create_dir_all(&downloads_dir);
         // 旧版缓存按 URL 哈希命名（无稳定前缀），链接签名变化导致
         // 这些文件永不再命中，启动时清掉以免白占磁盘。
@@ -191,7 +191,7 @@ impl Engine {
             play_seq: AtomicU64::new(0),
             want_url: Arc::new(RwLock::new(None)),
             downloading: RwLock::new(HashSet::new()),
-            downloads_dir,
+            downloads_dir: RwLock::new(downloads_dir),
             cache_limit: AtomicU64::new(cache_limit),
             smtc,
             device_pref: RwLock::new(None),
@@ -208,6 +208,7 @@ impl Engine {
     // ---------- 播放 ----------
 
     pub fn play_file(&self, info: TrackInfo) -> Result<(), String> {
+        let _storage = crate::storage_activity::begin()?;
         use tauri::Manager;
         // Serialize song identity changes with pitch edits, including preloaded playback.
         let mut active = self.pitch_track.lock();
@@ -305,6 +306,7 @@ impl Engine {
     }
 
     pub fn prepare_stem(&self, expected: &str, path: &str, selected: bool, instrumental: bool) -> Result<(), String> {
+        let _storage = crate::storage_activity::begin()?;
         let seq = self.play_seq.load(Ordering::Relaxed);
         let cached = self.dual.audio.read().iter().any(|s| s.path == path);
         let decoded = if selected && !cached {
@@ -512,6 +514,7 @@ impl Engine {
     }
 
     pub fn seek(&self, ms: u64) -> Result<(), String> {
+        let _storage = crate::storage_activity::begin()?;
         // 独占模式：解码器在会话线程内，seek 走会话重建（同 FLAC 策略）
         if self.excl_active() {
             let info = self.current.read().clone().ok_or_else(|| {

@@ -280,6 +280,63 @@ pub fn set_setting(conn: &Connection, key: &str, value: &str) {
     );
 }
 
+pub fn relocate_folder_paths(conn: &Connection, old: &Path, new: &Path) -> Result<(), String> {
+    fn relocated(value: &str, old: &Path, new: &Path) -> Option<String> {
+        let value = value.replace('/', "\\");
+        let old = old.to_string_lossy().replace('/', "\\").trim_end_matches('\\').to_owned();
+        let prefix = value.get(..old.len())?;
+        if !prefix.eq_ignore_ascii_case(&old) || value.as_bytes().get(old.len()).is_some_and(|next| *next != b'\\') {
+            return None;
+        }
+        let rest = value.get(old.len()..)?.trim_start_matches('\\');
+        Some(if rest.is_empty() { new.to_string_lossy().into_owned() } else { new.join(rest).to_string_lossy().into_owned() })
+    }
+
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    let tracks = {
+        let mut stmt = tx.prepare("SELECT path, lrc_path FROM tracks").map_err(|e| e.to_string())?;
+        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))
+            .map_err(|e| e.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+        rows
+    };
+    for (path, lrc_path) in tracks {
+        let Some(moved_path) = relocated(&path, old, new) else { continue; };
+        let moved_lrc = relocated(&lrc_path, old, new).unwrap_or(lrc_path);
+        tx.execute("UPDATE tracks SET path=?1, lrc_path=?2 WHERE path=?3", params![moved_path, moved_lrc, path])
+            .map_err(|e| format!("更新资料库路径失败：{e}"))?;
+    }
+    let folders = {
+        let mut stmt = tx.prepare("SELECT id, path FROM folders").map_err(|e| e.to_string())?;
+        let rows = stmt.query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?)))
+            .map_err(|e| e.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+        rows
+    };
+    for (id, path) in folders {
+        if let Some(moved) = relocated(&path, old, new) {
+            tx.execute("UPDATE folders SET path=?1 WHERE id=?2", params![moved, id])
+                .map_err(|e| format!("更新资料库文件夹失败：{e}"))?;
+        }
+    }
+    let pitch_keys = {
+        let mut stmt = tx.prepare("SELECT key FROM settings WHERE key LIKE 'song_pitch_v1:path:%'").map_err(|e| e.to_string())?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0)).map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+        rows
+    };
+    for key in pitch_keys {
+        let Some(path) = key.strip_prefix("song_pitch_v1:path:") else { continue; };
+        if let Some(moved) = relocated(path, old, new) {
+            let moved = crate::library::norm_path(Path::new(&moved));
+            #[cfg(windows)]
+            let moved = moved.to_lowercase();
+            tx.execute("UPDATE settings SET key=?1 WHERE key=?2", params![format!("song_pitch_v1:path:{moved}"), key]).map_err(|e| format!("更新歌曲变调记忆失败：{e}"))?;
+        }
+    }
+    tx.execute("INSERT OR IGNORE INTO folders(path) VALUES(?1)", params![new.to_string_lossy()]).map_err(|e| e.to_string())?;
+    tx.execute("INSERT INTO settings(key,value) VALUES('save_dir',?1) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![new.to_string_lossy()]).map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())
+}
+
 pub fn presence_id(conn: &Connection) -> rusqlite::Result<String> {
     if let Some(id) = get_setting(conn, "presence_id") {
         return Ok(id);
@@ -1537,6 +1594,42 @@ pub fn reorder_playlist(conn: &Connection, pid: i64, rowids: &[i64]) {
 #[cfg(test)]
 mod migration_tests {
     use super::*;
+
+    #[test]
+    fn failed_storage_setting_save_rolls_back_library_relocation() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE folders (id INTEGER PRIMARY KEY, path TEXT UNIQUE NOT NULL); CREATE TABLE tracks(path TEXT PRIMARY KEY,lrc_path TEXT NOT NULL); CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL CHECK(value != 'D:\\Moved')); INSERT INTO folders VALUES(1,'C:\\Original'); INSERT INTO tracks VALUES('C:\\Original\\song.wav','C:\\Original\\song.lrc');").unwrap();
+        set_setting(&conn, r"song_pitch_v1:path:c:\original\song.wav", "-3");
+        assert!(relocate_folder_paths(&conn, Path::new(r"C:\Original"), Path::new(r"D:\Moved")).is_err(), "a failed settings write must abort the whole migration");
+        let path: String = conn.query_row("SELECT path FROM tracks", [], |row| row.get(0)).unwrap();
+        assert_eq!(path, r"C:\Original\song.wav", "keeping the old storage setting requires keeping its library paths");
+        assert_eq!(list_folders(&conn)[0].path, r"C:\Original");
+        assert_eq!(get_setting(&conn, r"song_pitch_v1:path:c:\original\song.wav").as_deref(), Some("-3"), "a failed migration must retain the original song's pitch key");
+    }
+
+    #[test]
+    fn relocating_downloaded_music_updates_track_lyrics_and_folder_paths() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE folders (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE NOT NULL); CREATE TABLE tracks (path TEXT PRIMARY KEY, lrc_path TEXT NOT NULL, missing INTEGER NOT NULL DEFAULT 0); CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);").unwrap();
+        add_folder(&conn, r"C:\Music\downloads").unwrap();
+        conn.execute("INSERT INTO tracks(path,lrc_path) VALUES(?1,?2)", params![r"C:\Music\downloads\song.flac", r"C:\Music\downloads\song.lrc"]).unwrap();
+        let pitch_key = format!("song_pitch_v1:path:{}", crate::library::norm_path(Path::new(r"C:\Music\downloads\song.flac")).to_lowercase());
+        set_setting(&conn, &pitch_key, "3.5");
+        set_setting(&conn, r"song_pitch_v1:path:c:\music\downloads-other\song.flac", "-2");
+        set_setting(&conn, "song_pitch_v1:netease::42", "4");
+
+        relocate_folder_paths(&conn, Path::new(r"C:\Music\downloads"), Path::new(r"D:\Library\downloads")).unwrap();
+
+        let track: (String, String) = conn.query_row("SELECT path,lrc_path FROM tracks", [], |row| Ok((row.get(0)?,row.get(1)?))).unwrap();
+        assert_eq!(track, (r"D:\Library\downloads\song.flac".into(), r"D:\Library\downloads\song.lrc".into()));
+        assert_eq!(list_folders(&conn)[0].path, r"D:\Library\downloads");
+        assert_eq!(get_setting(&conn, "save_dir").as_deref(), Some(r"D:\Library\downloads"));
+        let moved_pitch_key = format!("song_pitch_v1:path:{}", crate::library::norm_path(Path::new(r"D:\Library\downloads\song.flac")).to_lowercase());
+        assert_eq!(get_setting(&conn, &moved_pitch_key).as_deref(), Some("3.5"), "moving a downloaded song must retain its path-keyed pitch memory");
+        assert!(get_setting(&conn, &pitch_key).is_none(), "future saves must use the new path rather than a stale duplicate key");
+        assert_eq!(get_setting(&conn, r"song_pitch_v1:path:c:\music\downloads-other\song.flac").as_deref(), Some("-2"));
+        assert_eq!(get_setting(&conn, "song_pitch_v1:netease::42").as_deref(), Some("4"));
+    }
 
     #[test]
     fn lyrics_cache_refreshes_legacy_payload_once_even_when_provider_has_no_romanization() {

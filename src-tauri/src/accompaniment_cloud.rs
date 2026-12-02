@@ -151,6 +151,16 @@ fn reconcile_local(results: &mut [AccompanimentResult], available: &[Value], acc
 }
 
 pub(super) fn list(directory: &Path, account: &str) -> Result<Vec<AccompanimentResult>, String> {
+    let cookie = crate::credentials::get("netease_music_u");
+    list_with(directory, account, cookie.as_deref(), rows)
+}
+
+fn list_with(
+    directory: &Path,
+    account: &str,
+    cookie: Option<&str>,
+    load_rows: impl FnOnce(&str) -> Result<Vec<Value>, String>,
+) -> Result<Vec<AccompanimentResult>, String> {
     let mut results = library::list(directory)?;
     let mut vocals = library::list(&directory.join("Vocals"))?;
     for vocal in &mut vocals {
@@ -167,8 +177,14 @@ pub(super) fn list(directory: &Path, account: &str) -> Result<Vec<AccompanimentR
         vocal.vocals_cloud_id = None;
     }
     results.extend(vocals);
-    let Some(cookie) = crate::credentials::get("netease_music_u") else { return library::managed(directory, results); };
-    let available = rows(&cookie)?;
+    let Some(cookie) = cookie else { return library::managed(directory, results); };
+    let available = match load_rows(cookie) {
+        Ok(available) => available,
+        Err(error) => {
+            eprintln!("Accompaniment cloud listing failed; showing local files only: {error}");
+            return library::managed(directory, results);
+        }
+    };
     reconcile_local(&mut results, &available, account)?;
     let references = list_references(directory, account)?;
     for row in &available {
@@ -196,6 +212,38 @@ pub(super) fn list(directory: &Path, account: &str) -> Result<Vec<AccompanimentR
         });
     }
     library::managed(directory, results)
+}
+
+#[cfg(test)]
+mod list_tests {
+    use super::*;
+
+    #[test]
+    fn unavailable_cloud_does_not_hide_saved_local_accompaniment() {
+        let directory = std::env::temp_dir().join(format!("rustmusic-cloud-list-{}-{}", std::process::id(), rand::random::<u64>()));
+        fs::create_dir_all(&directory).unwrap();
+        let audio = directory.join("local.wav");
+        let mut wav = vec![0u8; 1200];
+        wav[..4].copy_from_slice(b"RIFF");
+        wav[8..12].copy_from_slice(b"WAVE");
+        wav[40..44].copy_from_slice(b"data");
+        fs::write(&audio, wav).unwrap();
+        let saved = AccompanimentResult {
+            path: audio.to_string_lossy().into_owned(),
+            title: "local".into(),
+            upload_status: "failed_local_preserved".into(),
+            upload_error: Some("offline".into()),
+            ..Default::default()
+        };
+        library::persist(&saved).unwrap();
+
+        let listed = list_with(&directory, "account", Some("cookie"), |_| Err("cloud unavailable".into())).unwrap();
+        assert_eq!(listed.len(), 1, "A cloud API failure must not remove playable local results from the accompaniment page");
+        assert_eq!(listed[0].path, saved.path);
+        assert_eq!(listed[0].upload_status, "failed_local_preserved");
+
+        fs::remove_dir_all(directory).unwrap();
+    }
 }
 
 pub(super) fn publish(result: &mut AccompanimentResult, directory: &Path, account: &str, replace: bool) -> Result<(), String> {

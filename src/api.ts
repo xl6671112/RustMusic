@@ -239,6 +239,8 @@ export const api = {
   saveDirGet: () =>
     invoke<{ dir: string; default: string }>("save_dir_get"),
   saveDirSet: (dir: string) => invoke<void>("save_dir_set", { dir }),
+  storageLocationsGet: () => invoke<{ kind: "cache" | "downloads" | "accompaniment"; path: string; default: string }[]>("storage_locations_get"),
+  storageLocationMigrate: (kind: "cache" | "downloads" | "accompaniment", target: string) => invoke<void>("storage_location_migrate", { kind, target }),
   addOnlineToPlaylist: (req: {
     playlistId: number;
     kind: string;

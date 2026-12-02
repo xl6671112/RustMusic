@@ -37,6 +37,7 @@ import AiModelDownloads from "../components/AiModelDownloads";
 import UserAccountSettings from "../components/UserAccountSettings";
 import LyricsFontPicker from "../components/LyricsFontPicker";
 import PlayerShortcutsSettings from "../components/PlayerShortcutsSettings";
+import StorageLocations from "../components/StorageLocations";
 import type { DesktopLyricsStyle } from "../theme";
 
 const EQ_FREQS = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
@@ -142,8 +143,6 @@ export default function SettingsView() {
   const cacheLimit = useStore((s) => s.cacheLimit);
   const setCacheLimit = useStore((s) => s.setCacheLimit);
   const cacheBytes = useStore((s) => s.cacheBytes);
-  const [saveDir, setSaveDir] = useState("");
-  const [saveDirDefault, setSaveDirDefault] = useState("");
   // 挂载时按持久化的增益识别已选预设
   const [preset, setPreset] = useState(() => {
     const hit = PRESETS.find(
@@ -196,13 +195,6 @@ export default function SettingsView() {
   };
 
   useEffect(() => {
-    api
-      .saveDirGet()
-      .then((d) => {
-        setSaveDir(d.dir);
-        setSaveDirDefault(d.default);
-      })
-      .catch(() => {});
     refreshDevices();
     api
       .taskbarLyricsListDisplays()
@@ -232,23 +224,6 @@ export default function SettingsView() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const pickSaveDir = async () => {
-    try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const selected = await open({
-        directory: true,
-        multiple: false,
-        title: tr("选择下载保存目录", "Select Download Folder"),
-      });
-      if (!selected || typeof selected !== "string") return;
-      await api.saveDirSet(selected);
-      setSaveDir(selected);
-      useStore.getState().toast(tr("下载目录已更新", "Download folder updated"), "success");
-    } catch (e) {
-      useStore.getState().toast(String(e), "error");
-    }
-  };
 
   const setBand = (i: number, v: number) => {
     const g = [...eqGains];
@@ -1261,40 +1236,8 @@ export default function SettingsView() {
 
         {/* 下载目录 */}
         <section id="settings-download" style={{ ["--row-idx" as string]: 6 }} className={sectionClass}>
-          <h2 className="text-[14.5px] font-semibold mb-3">{tr("下载保存目录", "Download Folder")}</h2>
-          <div className="flex items-center gap-3">
-            <Folder size={14} className="text-[var(--ink-2)] shrink-0" />
-            <span
-              className="text-[12.5px] text-[var(--ink)] truncate flex-1 min-w-0"
-              title={saveDir || saveDirDefault}
-            >
-              {saveDir || saveDirDefault}
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                className="btn-secondary !py-1.5 !px-3 flex items-center gap-1.5"
-                onClick={() => {
-                  const target = saveDir || saveDirDefault;
-                  if (target) {
-                    api.openFolder(target).catch((e) => useStore.getState().toast(String(e), "error"));
-                  }
-                }}
-                title={tr("在资源管理器中显示", "Open in File Manager")}
-              >
-                <FolderOpen size={13} />
-                {tr("在资源管理器中显示", "Show in Folder")}
-              </button>
-              <button className="btn-secondary !py-1.5 !px-3" onClick={pickSaveDir}>
-                {tr("更改目录", "Change Folder")}
-              </button>
-            </div>
-          </div>
-          <p className="text-[11.5px] text-[var(--ink-3)] mt-2">
-            {tr(
-              "在线歌曲“下载到本地”将保存到此目录，并自动加入资料库（含标签与歌词）。",
-              'Online tracks saved via "Download to Local" are stored here and added to your library with tags and lyrics.'
-            )}
-          </p>
+          <h2 className="text-[14.5px] font-semibold mb-3">{tr("文件存储位置", "Storage Locations")}</h2>
+          <StorageLocations />
         </section>
 
         {/* 缓存 */}

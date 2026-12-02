@@ -44,12 +44,7 @@ pub struct OnlineSaveReq {
 
 fn save_dir(state: &State<AppState>) -> std::path::PathBuf {
     let conn = state.db.lock();
-    let custom = db::get_setting(&conn, "save_dir").unwrap_or_default();
-    if custom.is_empty() {
-        state.app_data.join("下载音乐")
-    } else {
-        std::path::PathBuf::from(custom)
-    }
+    crate::storage::path(&conn, &state.app_data, "downloads").unwrap_or_else(|_| state.app_data.join("下载音乐"))
 }
 
 fn sanitize_filename(s: &str) -> String {
@@ -136,6 +131,7 @@ pub(crate) fn download_accompaniment_source(app: &AppHandle, req: OnlineSaveReq)
 }
 
 fn download_online_internal(app: &AppHandle, req: OnlineSaveReq, accompaniment: bool) -> Result<serde_json::Value, String> {
+    let _storage = crate::storage_activity::begin()?;
     let state = app.state::<AppState>();
     let title = req.title.trim().to_string();
     if title.is_empty() {
@@ -545,6 +541,7 @@ pub async fn save_dir_get(state: State<'_, AppState>) -> Result<serde_json::Valu
 
 #[tauri::command]
 pub async fn save_dir_set(state: State<'_, AppState>, dir: String) -> Result<(), String> {
+    let _storage = crate::storage_activity::begin()?;
     let p = std::path::PathBuf::from(&dir);
     if !p.is_dir() {
         return Err(crate::i18n::pick("该路径不是文件夹", "Path is not a directory").into());

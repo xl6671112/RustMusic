@@ -74,12 +74,13 @@ impl Engine {
     }
 
     fn cache_path_for(&self, key: &str, ext: &str) -> PathBuf {
-        self.downloads_dir.join(format!("{key}.{ext}"))
+        self.downloads_dir.read().join(format!("{key}.{ext}"))
     }
 
     /// 播放在线音源：有缓存直接播放，否则后台下载（带进度事件）完成后自动播放。
     /// 下载完成后按缓存上限做 LRU 清理。
     pub fn play_url(self: &Arc<Self>, url: String, info: TrackInfo) -> Result<(), String> {
+        let storage = crate::storage_activity::begin()?;
         let url = url.trim().to_string();
         if !url.starts_with("http://") && !url.starts_with("https://") {
             return Err(crate::i18n::pick(
@@ -192,6 +193,7 @@ impl Engine {
         }
 
         std::thread::spawn(move || {
+            let _storage = storage;
             let result = download_to(&app, &url, &cache, is_bili, Some(&shared));
             engine.downloading.write().remove(&key);
             match result {
@@ -259,7 +261,8 @@ impl Engine {
     /// 缓存目录内所有完整缓存文件（含大小与最后访问时间），按新旧降序
     fn cache_entries(&self) -> Vec<(PathBuf, u64, std::time::SystemTime)> {
         let mut out = Vec::new();
-        if let Ok(rd) = std::fs::read_dir(&self.downloads_dir) {
+        let downloads_dir = self.downloads_dir.read().clone();
+        if let Ok(rd) = std::fs::read_dir(downloads_dir) {
             for e in rd.flatten() {
                 let p = e.path();
                 if !p.is_file() {
@@ -288,9 +291,34 @@ impl Engine {
         (total, count)
     }
 
+    pub fn set_downloads_dir(&self, path: PathBuf) -> Result<(), String> {
+        std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+        *self.downloads_dir.write() = path;
+        Ok(())
+    }
+
+    pub fn relocate_storage_paths(&self, old: &Path, new: &Path) {
+        if let Some(key) = self.pitch_track.lock().as_mut() {
+            if let Some(path) = key.strip_prefix("song_pitch_v1:path:").and_then(|path| crate::storage::relocated(path, old, new)) {
+                *key = format!("song_pitch_v1:path:{}", path.to_lowercase());
+            }
+        }
+        if let Some(info) = self.current.write().as_mut() {
+            if let Some(path) = crate::storage::relocated(&info.path, old, new) { info.path = path; }
+        }
+        if let Some((path, _)) = self.active_streaming.write().as_mut() {
+            if let Some(moved) = crate::storage::relocated(path, old, new) { *path = moved; }
+        }
+        for stem in self.dual.audio.write().iter_mut() {
+            if let Some(path) = crate::storage::relocated(&stem.path, old, new) { stem.path = path; }
+        }
+        self.emit_state(self.now_playing());
+    }
+
     /// 强制清理全部缓存；正在播放的文件跳过（Windows 上删除会失败）。
     /// 返回删除的文件数。
     pub fn clear_cache(&self) -> u32 {
+        let Ok(_storage) = crate::storage_activity::begin() else { return 0; };
         let playing = self
             .current
             .read()
@@ -322,6 +350,7 @@ impl Engine {
     /// LRU 清理：超过上限时从最旧开始删，直到回到上限内。
     /// 跳过正在播放的文件和 .part 下载中间文件（后者不占上限，由下载流程自管）。
     fn evict_cache(&self) {
+        let Ok(_storage) = crate::storage_activity::begin() else { return; };
         let limit = self.cache_limit();
         if limit == 0 {
             return;
