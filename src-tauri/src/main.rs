@@ -1,5 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(all(not(debug_assertions), not(feature = "custom-protocol")))]
+compile_error!("Production player builds require --features custom-protocol to embed the frontend instead of connecting to localhost:1420");
+
 mod bilibili;
 mod accompaniment;
 mod ai_models;
