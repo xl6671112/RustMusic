@@ -9,7 +9,6 @@
 using Microsoft::WRL::ComPtr;
 extern "C" void* rustmusic_spout_create(ID3D11Device*, const char*) noexcept;
 extern "C" bool rustmusic_spout_send(void*, ID3D11Texture2D*) noexcept;
-extern "C" bool rustmusic_spout_refresh(void*, ID3D11Texture2D*) noexcept;
 extern "C" void rustmusic_spout_destroy(void*) noexcept;
 
 static void require(bool condition, const char* message) {
@@ -36,42 +35,42 @@ static ComPtr<ID3D11Texture2D> texture(ID3D11Device* device, UINT width, UINT he
 
 static void receive_and_check(spoutDX& receiver, void* sender, ID3D11Texture2D* sent,
                               UINT width, UINT height, std::array<unsigned char, 4> rgba) {
-    bool received = false;
     for (int attempt = 0; attempt < 50; ++attempt) {
         require(rustmusic_spout_send(sender, sent), "Send test texture");
         const bool connected = receiver.ReceiveTexture();
-        receiver.IsUpdated();
-        if (connected && receiver.GetSenderTexture()) { received = true; break; }
+        const bool updated = receiver.IsUpdated();
+        if (!connected || updated || !receiver.IsFrameNew() || !receiver.GetSenderTexture()) { Sleep(10); continue; }
+        require(receiver.GetSenderWidth() == width && receiver.GetSenderHeight() == height,
+                "Receiver size does not match canvas");
+        auto received_texture = receiver.GetSenderTexture();
+        D3D11_TEXTURE2D_DESC description{};
+        received_texture->GetDesc(&description);
+        require(description.Format == DXGI_FORMAT_R8G8B8A8_UNORM, "Unexpected channel order");
+        description.Usage = D3D11_USAGE_STAGING;
+        description.BindFlags = 0;
+        description.MiscFlags = 0;
+        description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+        ComPtr<ID3D11Texture2D> staging;
+        require(SUCCEEDED(receiver.GetDX11Device()->CreateTexture2D(&description, nullptr, &staging)),
+                "Create verification readback texture");
+        auto context = receiver.GetDX11Context();
+        context->CopyResource(staging.Get(), received_texture);
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        require(SUCCEEDED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Read received pixels");
+        bool matches = true;
+        for (UINT y = 0; y < height; ++y) {
+            const auto row = static_cast<unsigned char*>(mapped.pData) + y * mapped.RowPitch;
+            for (UINT x = 0; x < width * 4; ++x) matches = matches && row[x] == rgba[x % 4];
+        }
+        context->Unmap(staging.Get(), 0);
+        // Separate GPU devices can complete a shared copy a frame later.
+        if (matches) return;
         Sleep(10);
     }
-    require(received, "Receiver did not connect");
-    require(receiver.GetSenderWidth() == width && receiver.GetSenderHeight() == height,
-            "Receiver size does not match canvas");
-    auto received_texture = receiver.GetSenderTexture();
-    D3D11_TEXTURE2D_DESC description{};
-    received_texture->GetDesc(&description);
-    require(description.Format == DXGI_FORMAT_R8G8B8A8_UNORM, "Unexpected channel order");
-    description.Usage = D3D11_USAGE_STAGING;
-    description.BindFlags = 0;
-    description.MiscFlags = 0;
-    description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-    ComPtr<ID3D11Texture2D> staging;
-    require(SUCCEEDED(receiver.GetDX11Device()->CreateTexture2D(&description, nullptr, &staging)),
-            "Create verification readback texture");
-    auto context = receiver.GetDX11Context();
-    context->CopyResource(staging.Get(), received_texture);
-    D3D11_MAPPED_SUBRESOURCE mapped{};
-    require(SUCCEEDED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Read received pixels");
-    bool matches = true;
-    for (UINT y = 0; y < height; ++y) {
-        const auto row = static_cast<unsigned char*>(mapped.pData) + y * mapped.RowPitch;
-        for (UINT x = 0; x < width * 4; ++x) matches = matches && row[x] == rgba[x % 4];
-    }
-    context->Unmap(staging.Get(), 0);
-    require(matches, "Received colors or alpha changed");
+    require(false, "Receiver did not produce the expected colors and alpha within 50 frames");
 }
 
-static int check_webview(const char* name, int seconds, bool fixture) {
+static int check_webview(const char* name, int seconds, bool fixture, bool cached = false) {
     DisableSpoutLog();
     spoutDX receiver;
     require(receiver.OpenDirectX11(), "Open external receiver");
@@ -85,15 +84,37 @@ static int check_webview(const char* name, int seconds, bool fixture) {
     UINT visible_samples = 0;
     UINT missing_samples = 0;
     UINT counter_resets = 0;
+    UINT shared_handle_changes = 0;
+    HANDLE first_handle = nullptr;
+    ComPtr<ID3D11Texture2D> cached_texture;
+    spoutFrameCount cached_sync;
+    std::set<unsigned long long> tail_hashes;
     spoutSenderNames names;
     const char* frame_path = getenv("RUSTMUSIC_SPOUT_TEST_FRAME");
     std::array<std::array<unsigned char, 4>, 4> colors{};
     const auto deadline = GetTickCount64() + static_cast<ULONGLONG>(seconds) * 1000;
     while (GetTickCount64() < deadline) {
         if (!names.FindSenderName(name)) ++missing_samples;
-        const bool connected = receiver.ReceiveTexture();
-        receiver.IsUpdated();
-        auto received = receiver.GetSenderTexture();
+        bool connected = true;
+        if (!cached || !cached_texture) {
+            connected = receiver.ReceiveTexture();
+            receiver.IsUpdated();
+            if (cached && connected && receiver.GetSenderTexture()) {
+                first_handle = receiver.GetSenderHandle();
+                require(SUCCEEDED(receiver.GetDX11Device()->OpenSharedResource(first_handle,
+                        IID_PPV_ARGS(&cached_texture))), "Open persistent receiver texture");
+                require(cached_sync.CreateAccessMutex(name), "Open persistent receiver mutex");
+                cached_sync.EnableFrameCount(name);
+            }
+        }
+        unsigned int width = 0, height = 0;
+        HANDLE handle = nullptr;
+        DWORD format = 0;
+        if (names.GetSenderInfo(name, width, height, handle, format)) {
+            if (!first_handle) first_handle = handle;
+            if (HandleToULong(handle) != HandleToULong(first_handle)) ++shared_handle_changes;
+        }
+        auto received = cached ? cached_texture.Get() : receiver.GetSenderTexture();
         if (!connected || !received) { Sleep(20); continue; }
         D3D11_TEXTURE2D_DESC description{};
         received->GetDesc(&description);
@@ -107,7 +128,13 @@ static int check_webview(const char* name, int seconds, bool fixture) {
         require(SUCCEEDED(receiver.GetDX11Device()->CreateTexture2D(&description, nullptr, &staging)),
                 "Create external verification readback");
         auto context = receiver.GetDX11Context();
+        if (cached && !cached_sync.CheckTextureAccess(received)) { Sleep(20); continue; }
         context->CopyResource(staging.Get(), received);
+        if (cached) {
+            context->Flush();
+            cached_sync.GetNewFrame();
+            cached_sync.AllowTextureAccess(received);
+        }
         D3D11_MAPPED_SUBRESOURCE mapped{};
         require(SUCCEEDED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Read external frame");
         unsigned long long hash = 14695981039346656037ULL;
@@ -120,6 +147,7 @@ static int check_webview(const char* name, int seconds, bool fixture) {
             }
         }
         hashes.insert(hash);
+        if (GetTickCount64() + 3000 >= deadline) tail_hashes.insert(hash);
         if (visible) ++visible_samples;
         if (frame_path) {
             std::ofstream file(frame_path, std::ios::binary);
@@ -136,7 +164,7 @@ static int check_webview(const char* name, int seconds, bool fixture) {
             }
         }
         context->Unmap(staging.Get(), 0);
-        const auto next_frame = receiver.GetSenderFrame();
+        const auto next_frame = cached ? cached_sync.GetSenderFrame() : receiver.GetSenderFrame();
         if (last_frame >= 0 && next_frame != last_frame) ++advancing_frames;
         if (last_frame >= 0 && next_frame < last_frame) ++counter_resets;
         last_frame = next_frame;
@@ -144,8 +172,8 @@ static int check_webview(const char* name, int seconds, bool fixture) {
         ++samples;
         Sleep(45);
     }
-    printf("{\"samples\":%u,\"firstFrame\":%ld,\"lastFrame\":%ld,\"advancingFrames\":%u,\"visibleSamples\":%u,\"missingSamples\":%u,\"counterResets\":%u,\"distinctImages\":%zu,\"sizes\":[",
-           samples, first_frame, last_frame, advancing_frames, visible_samples, missing_samples, counter_resets, hashes.size());
+    printf("{\"samples\":%u,\"firstFrame\":%ld,\"lastFrame\":%ld,\"advancingFrames\":%u,\"visibleSamples\":%u,\"missingSamples\":%u,\"counterResets\":%u,\"distinctImages\":%zu,\"tailDistinctImages\":%zu,\"sharedHandleChanges\":%u,\"cachedReceiver\":%s,\"sizes\":[",
+           samples, first_frame, last_frame, advancing_frames, visible_samples, missing_samples, counter_resets, hashes.size(), tail_hashes.size(), shared_handle_changes, cached ? "true" : "false");
     bool separator = false;
     for (auto size : sizes) {
         printf("%s[%u,%u]", separator ? "," : "", size.first, size.second);
@@ -186,6 +214,9 @@ int main(int argc, char** argv) {
         if (argc >= 3 && strcmp(argv[1], "--receive-any") == 0) {
             return check_webview(argv[2], argc >= 4 ? std::max(2, atoi(argv[3])) : 6, false);
         }
+        if (argc >= 3 && strcmp(argv[1], "--receive-cached") == 0) {
+            return check_webview(argv[2], argc >= 4 ? std::max(2, atoi(argv[3])) : 6, false, true);
+        }
         ComPtr<ID3D11Device> device;
         ComPtr<ID3D11DeviceContext> context;
         require(SUCCEEDED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
@@ -219,20 +250,19 @@ int main(int argc, char** argv) {
             const auto before = receiver_a.GetSenderFrame();
             const std::array<unsigned char, 4> color{static_cast<unsigned char>(song + 100), 91, 241, 128};
             frame_a = texture(device.Get(), 32, 24, color);
-            require(rustmusic_spout_refresh(sender_a, frame_a.Get()), "Refresh song texture");
+            receive_and_check(receiver_a, sender_a, frame_a.Get(), 32, 24, color);
             HANDLE handle = nullptr;
             require(names.FindSenderName(name_a.c_str()) && names.GetSenderInfo(name_a.c_str(), width, height, handle, format),
                     "Song refresh disconnected the selected sender");
-            require(handle && handle != previous_handle, "Song refresh reused the retired shared handle");
+            require(handle && handle == previous_handle, "Same-size frames replaced the receiver's shared texture");
             previous_handle = handle;
-            receive_and_check(receiver_a, sender_a, frame_a.Get(), 32, 24, color);
             require(receiver_a.GetSenderFrame() > before, "Song refresh reset a connected receiver's frame counter");
         }
         rustmusic_spout_destroy(sender_a);
         rustmusic_spout_destroy(sender_b);
         require(!names.FindSenderName(name_a.c_str()) && !names.FindSenderName(name_b.c_str()),
                 "Closed sender remains registered");
-        printf("PASS: independent Spout senders, exact RGBA/alpha, resize, 32 song texture refreshes without disconnects or counter resets, unregister\n");
+        printf("PASS: independent Spout senders, exact RGBA/alpha, resize, 32 frame changes with a stable shared texture and advancing frame counters, unregister\n");
         return 0;
     } catch (const std::exception& error) {
         fprintf(stderr, "FAIL: %s\n", error.what());

@@ -65,7 +65,7 @@ try {
       transformCallback: (callback) => { callbacks.set(++callbackId, callback); return callbackId; },
       invoke: async (cmd, args) => {
         if (cmd === "plugin:event|listen") listeners.set(args.event, callbacks.get(args.handler));
-        if (cmd === "plugin:event|emit") window.nativeEvents.push({ event: args.event, lyricsListening: listeners.has("dlyrics://push") });
+        if (cmd === "plugin:event|emit") window.nativeEvents.push({ event: args.event, payload: args.payload, lyricsListening: listeners.has("dlyrics://push") });
         if (cmd === "plugin:event|listen" && args.event === "studio-one://shortcut") {
           if (args.target.label !== "host-console") throw new Error("目标未指向主播控制台");
           onShortcut = callbacks.get(args.handler);
@@ -132,6 +132,12 @@ try {
   assert.equal(await allowResize.isChecked(), true, "Window resizing remains allowed by default");
   await page.waitForFunction(() => window.resizeStates.at(-1) === true);
   await page.waitForFunction(() => window.nativeEvents.some(({ event, lyricsListening }) => event === "host-console://lyrics-ready" && lyricsListening));
+  const detectionMode = page.getByLabel("电音调性识别范围", { exact: true });
+  assert.equal(await detectionMode.inputValue(), "whole", "The console shares the main panel's whole-song default");
+  await detectionMode.selectOption("first");
+  await page.waitForFunction(() => window.nativeEvents.some(item => item.event === "host-console://electric-detection-mode" && item.payload === "first"));
+  await page.evaluate(() => window.pushConsoleEvent("host-console://electric-state", { available: true, strength: 50, detectionMode: "whole" }));
+  assert.equal(await detectionMode.inputValue(), "whole", "Main-panel state updates also update the console's mode selector");
   assert.equal(await page.locator(".host-console-lyric-current > span:first-child").textContent(), "暂无歌词", "A newly opened console has a useful empty state before the main window sends lyrics");
   const accompanimentGain = page.getByRole("slider", { name: "伴奏增益", exact: true });
   const masterVolume = page.getByRole("slider", { name: "播放器音量", exact: true });

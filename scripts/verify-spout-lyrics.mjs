@@ -53,7 +53,7 @@ const lines = createInterface({ input: child.stdout });
 lines.on('line', line => { replies += line + '\n'; });
 async function receive(seconds) {
   return await new Promise((resolve, reject) => {
-    const receiver = spawn(path.join(root, 'outputs/spout-native-check/Release/spout_roundtrip_check.exe'), ['--receive-any', name, String(seconds)], { windowsHide: true });
+    const receiver = spawn(path.join(root, 'outputs/spout-native-check/Release/spout_roundtrip_check.exe'), [process.env.SPOUT_TEST_CACHED_RECEIVER ? '--receive-cached' : '--receive-any', name, String(seconds)], { windowsHide: true });
     let stdout = '', stderr = '';
     receiver.stdout.on('data', data => { stdout += data; });
     receiver.stderr.on('data', data => { stderr += data; });
@@ -81,6 +81,10 @@ try {
   assert.ok(pageLoads >= 4, 'Each song, including replay, must reload the lyric document');
   assert.equal(during.missingSamples, 0, 'A song refresh must not remove the selected output from an existing receiver');
   assert.equal(during.counterResets, 0, 'Connected receivers must retain a continuous frame counter across song refreshes');
+  assert.ok(during.tailDistinctImages > 1, 'Lyrics must keep animating at the end of the connected session, after all song refreshes');
+  if (process.env.SPOUT_TEST_CACHED_RECEIVER) {
+    assert.equal(during.sharedHandleChanges, 0, 'Same-size song changes must keep the texture already opened by the receiver');
+  }
 } finally {
   child.stdin.end('{"command":"close"}\n');
   for (let i = 0; i < 100 && child.exitCode === null; i++) await delay(100);
