@@ -1,6 +1,9 @@
 #ifndef HelperPath
   #error HelperPath must point to the verified component_setup.exe
 #endif
+#ifndef AppVersion
+  #define AppVersion "1.2.15"
+#endif
 #ifndef ReleaseURL
   #define ReleaseURL "https://music.xn--hlr32k.com/api/component-release?platform=windows-x86_64"
 #endif
@@ -11,7 +14,7 @@
 [Setup]
 AppId={#SetupAppId}
 AppName=RustMusic
-AppVersion=1.2.14
+AppVersion={#AppVersion}
 AppPublisher=RustMusic
 DefaultDirName={autopf}\RustMusic
 DisableWelcomePage=no
@@ -19,7 +22,7 @@ DisableDirPage=no
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\rustmusic.exe
 UninstallFilesDir={app}\resources
-OutputBaseFilename=RustMusic_1.2.14_online-x64-setup
+OutputBaseFilename=RustMusic_{#AppVersion}_online-x64-setup
 SetupIconFile=..\src-tauri\icons\icon.ico
 Compression=lzma2/max
 SolidCompression=yes

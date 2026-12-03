@@ -6,6 +6,8 @@ param(
     [Parameter(Mandatory)][string]$OutputDirectory
 )
 $ErrorActionPreference = 'Stop'
+$version = (Get-Content (Join-Path $PSScriptRoot '../package.json') -Raw | ConvertFrom-Json).version
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid player version' }
 $helper = (Resolve-Path -LiteralPath $HelperPath).Path
 $key = (Resolve-Path -LiteralPath $SigningKey).Path
 $signer = (Resolve-Path -LiteralPath $SignerTool).Path
@@ -35,14 +37,14 @@ $compiler = Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
 if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'Inno Setup compiler not found' }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-$installer = Join-Path $output 'RustMusic_1.2.14_online-x64-setup.exe'
+$installer = Join-Path $output "RustMusic_${version}_online-x64-setup.exe"
 if (Test-Path -LiteralPath $installer) { throw 'Refusing to overwrite an existing online installer' }
-& $compiler "/DHelperPath=$helper" "/O$output" (Join-Path $PSScriptRoot 'Online.iss')
+& $compiler "/DHelperPath=$helper" "/DAppVersion=$version" "/O$output" (Join-Path $PSScriptRoot 'Online.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Online installer compilation failed' }
 & $signer sign $installer $key
 if ($LASTEXITCODE -ne 0) { throw 'Online installer signing failed' }
 @{
-    version='1.2.14'; helperSha256=$ExpectedHelperSha256.ToLowerInvariant(); publicKey=$publicKey
+    version=$version; helperSha256=$ExpectedHelperSha256.ToLowerInvariant(); publicKey=$publicKey
     helperDependencies=$helperDependencies
     installer=$installer; installerBytes=(Get-Item -LiteralPath $installer).Length
     installerSha256=(Get-FileHash -LiteralPath $installer).Hash.ToLowerInvariant()
