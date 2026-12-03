@@ -547,6 +547,36 @@ bool spoutDX::SendTexture(ID3D11Texture2D* pTexture)
 
 
 //---------------------------------------------------------
+// RustMusic: refresh the shared texture while retaining the sender registration.
+bool spoutDX::RefreshSender(ID3D11Texture2D* pTexture)
+{
+	if (!pTexture) return false;
+	if (!m_bSpoutInitialized) return SendTexture(pTexture);
+	D3D11_TEXTURE2D_DESC desc{};
+	pTexture->GetDesc(&desc);
+	if (desc.Width != m_Width || desc.Height != m_Height || (DWORD)desc.Format != m_dwFormat)
+		return SendTexture(pTexture);
+
+	ID3D11Texture2D* next = nullptr;
+	HANDLE handle = nullptr;
+	// Keep the old texture alive until its replacement is ready, preventing handle reuse.
+	if (!spoutdx.CreateSharedDX11Texture(m_pd3dDevice, m_Width, m_Height,
+		(DXGI_FORMAT)m_dwFormat, &next, handle)) return false;
+	m_pImmediateContext->CopyResource(next, pTexture);
+	m_pImmediateContext->Flush();
+	if (!sendernames.UpdateSender(m_SenderName, m_Width, m_Height, handle, m_dwFormat)) {
+		next->Release();
+		return false;
+	}
+	auto previous = m_pSharedTexture;
+	m_pSharedTexture = next;
+	m_dxShareHandle = handle;
+	if (previous) previous->Release();
+	m_pImmediateContext->Flush();
+	return true;
+}
+
+//---------------------------------------------------------
 // Function: SendTexture
 // Send part of a DirectX11 texture
 //

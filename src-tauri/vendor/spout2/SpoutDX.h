@@ -98,6 +98,8 @@ class SPOUT_DLLEXP spoutDX {
 	bool SendBackBuffer();
 	// Send a texture
 	bool SendTexture(ID3D11Texture2D* pTexture);
+	// RustMusic: replace song resources without disconnecting existing receivers.
+	bool RefreshSender(ID3D11Texture2D* pTexture);
 	// Send part of a texture
 	bool SendTexture(ID3D11Texture2D* pTexture,
 		unsigned int xoffset, unsigned int yoffset,

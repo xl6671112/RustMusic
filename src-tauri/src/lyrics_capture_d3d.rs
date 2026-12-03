@@ -62,6 +62,7 @@ pub(crate) struct CaptureSurface {
     shader_input: Option<(ID3D11Texture2D, ID3D11ShaderResourceView)>,
     render_target: Option<ID3D11RenderTargetView>,
     spout: Option<spout::SpoutSender>,
+    spout_refresh_pending: bool,
 }
 
 // The owning render thread serializes every immediate-context operation.
@@ -133,6 +134,7 @@ impl CaptureSurface {
             shader_input: None,
             render_target: None,
             spout: None,
+            spout_refresh_pending: false,
         };
         unsafe {
             surface._device.CreateRenderTargetView(surface.back_buffer.as_ref().ok_or("Lyrics swapchain is not ready")?, None, Some(&mut surface.render_target)).map_err(|error| error.to_string())?;
@@ -173,8 +175,13 @@ impl CaptureSurface {
     pub(crate) fn set_spout_sender(&mut self, name: Option<&str>) -> Result<(), String> {
         if self.spout.as_ref().map(|sender| sender.name()) == name { return Ok(()); }
         self.spout = None;
+        self.spout_refresh_pending = false;
         if let Some(name) = name { self.spout = Some(spout::SpoutSender::new(&self._device, name)?); }
         Ok(())
+    }
+
+    pub(crate) fn refresh_spout(&mut self) {
+        self.spout_refresh_pending = self.spout.is_some();
     }
 
     pub(crate) fn present_texture(&mut self, width: u32, height: u32, texture: &ID3D11Texture2D) -> Result<(), String> {
@@ -224,6 +231,10 @@ impl CaptureSurface {
             if let Some(sender) = self.spout.as_mut() {
                 // Unbind before Spout's GPU-to-GPU copy, preserving straight alpha.
                 self.context.OMSetRenderTargets(None, None::<&ID3D11DepthStencilView>);
+                if self.spout_refresh_pending {
+                    sender.refresh(self.back_buffer.as_ref().ok_or("Lyrics swapchain is not ready")?)?;
+                    self.spout_refresh_pending = false;
+                }
                 sender.send(self.back_buffer.as_ref().ok_or("Lyrics swapchain is not ready")?)?;
             }
             self.swap_chain.Present(0, DXGI_PRESENT(0)).ok().map_err(|error| format!("Present lyrics GPU frame: {error}"))

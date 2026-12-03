@@ -25,6 +25,15 @@ bool rustmusic_spout_send(void* sender, ID3D11Texture2D* texture) noexcept {
     }
 }
 
+bool rustmusic_spout_refresh(void* sender, ID3D11Texture2D* texture) noexcept {
+    if (!sender || !texture) return false;
+    try {
+        return static_cast<spoutDX*>(sender)->RefreshSender(texture);
+    } catch (...) {
+        return false;
+    }
+}
+
 void rustmusic_spout_destroy(void* sender) noexcept {
     try {
         delete static_cast<spoutDX*>(sender);

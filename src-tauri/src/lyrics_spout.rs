@@ -5,6 +5,7 @@ use windows::{core::Interface, Win32::Graphics::Direct3D11::{ID3D11Device, ID3D1
 extern "C" {
     fn rustmusic_spout_create(device: *mut c_void, name: *const c_char) -> *mut c_void;
     fn rustmusic_spout_send(sender: *mut c_void, texture: *mut c_void) -> bool;
+    fn rustmusic_spout_refresh(sender: *mut c_void, texture: *mut c_void) -> bool;
     fn rustmusic_spout_destroy(sender: *mut c_void);
 }
 
@@ -27,6 +28,14 @@ impl SpoutSender {
     }
 
     pub(super) fn name(&self) -> &str { &self.name }
+
+    pub(super) fn refresh(&mut self, texture: &ID3D11Texture2D) -> Result<(), String> {
+        if unsafe { rustmusic_spout_refresh(self.sender.as_ptr(), texture.as_raw()) } {
+            Ok(())
+        } else {
+            Err("Spout 切歌画面刷新失败".to_owned())
+        }
+    }
 
     pub(super) fn send(&mut self, texture: &ID3D11Texture2D) -> Result<(), String> {
         if unsafe { rustmusic_spout_send(self.sender.as_ptr(), texture.as_raw()) } {

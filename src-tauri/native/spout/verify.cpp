@@ -4,10 +4,12 @@
 #include <set>
 #include <stdexcept>
 #include <vector>
+#include <fstream>
 
 using Microsoft::WRL::ComPtr;
 extern "C" void* rustmusic_spout_create(ID3D11Device*, const char*) noexcept;
 extern "C" bool rustmusic_spout_send(void*, ID3D11Texture2D*) noexcept;
+extern "C" bool rustmusic_spout_refresh(void*, ID3D11Texture2D*) noexcept;
 extern "C" void rustmusic_spout_destroy(void*) noexcept;
 
 static void require(bool condition, const char* message) {
@@ -79,9 +81,16 @@ static int check_webview(const char* name, int seconds, bool fixture) {
     long first_frame = -1;
     long last_frame = -1;
     UINT samples = 0;
+    UINT advancing_frames = 0;
+    UINT visible_samples = 0;
+    UINT missing_samples = 0;
+    UINT counter_resets = 0;
+    spoutSenderNames names;
+    const char* frame_path = getenv("RUSTMUSIC_SPOUT_TEST_FRAME");
     std::array<std::array<unsigned char, 4>, 4> colors{};
     const auto deadline = GetTickCount64() + static_cast<ULONGLONG>(seconds) * 1000;
     while (GetTickCount64() < deadline) {
+        if (!names.FindSenderName(name)) ++missing_samples;
         const bool connected = receiver.ReceiveTexture();
         receiver.IsUpdated();
         auto received = receiver.GetSenderTexture();
@@ -102,13 +111,22 @@ static int check_webview(const char* name, int seconds, bool fixture) {
         D3D11_MAPPED_SUBRESOURCE mapped{};
         require(SUCCEEDED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Read external frame");
         unsigned long long hash = 14695981039346656037ULL;
+        bool visible = false;
         for (UINT y = 0; y < description.Height; y += 2) {
             const auto row = static_cast<unsigned char*>(mapped.pData) + y * mapped.RowPitch;
             for (UINT x = 0; x < description.Width * 4; x += 4) {
+                visible = visible || row[x + 3] > 0;
                 for (UINT c = 0; c < 4; ++c) { hash ^= row[x + c]; hash *= 1099511628211ULL; }
             }
         }
         hashes.insert(hash);
+        if (visible) ++visible_samples;
+        if (frame_path) {
+            std::ofstream file(frame_path, std::ios::binary);
+            for (UINT y = 0; y < description.Height; ++y) {
+                file.write(static_cast<const char*>(mapped.pData) + y * mapped.RowPitch, description.Width * 4);
+            }
+        }
         if (description.Width > 180 && description.Height > 60) {
             const std::array<UINT, 4> xs{5, 40, 100, 160};
             const std::array<UINT, 4> ys{5, 40, 40, 40};
@@ -118,13 +136,16 @@ static int check_webview(const char* name, int seconds, bool fixture) {
             }
         }
         context->Unmap(staging.Get(), 0);
-        last_frame = receiver.GetSenderFrame();
+        const auto next_frame = receiver.GetSenderFrame();
+        if (last_frame >= 0 && next_frame != last_frame) ++advancing_frames;
+        if (last_frame >= 0 && next_frame < last_frame) ++counter_resets;
+        last_frame = next_frame;
         if (first_frame < 0) first_frame = last_frame;
         ++samples;
         Sleep(45);
     }
-    printf("{\"samples\":%u,\"firstFrame\":%ld,\"lastFrame\":%ld,\"distinctImages\":%zu,\"sizes\":[",
-           samples, first_frame, last_frame, hashes.size());
+    printf("{\"samples\":%u,\"firstFrame\":%ld,\"lastFrame\":%ld,\"advancingFrames\":%u,\"visibleSamples\":%u,\"missingSamples\":%u,\"counterResets\":%u,\"distinctImages\":%zu,\"sizes\":[",
+           samples, first_frame, last_frame, advancing_frames, visible_samples, missing_samples, counter_resets, hashes.size());
     bool separator = false;
     for (auto size : sizes) {
         printf("%s[%u,%u]", separator ? "," : "", size.first, size.second);
@@ -136,7 +157,8 @@ static int check_webview(const char* name, int seconds, bool fixture) {
         printf("%s[%u,%u,%u,%u]", i ? "," : "", c[0], c[1], c[2], c[3]);
     }
     printf("]}\n");
-    require(samples > 1 && last_frame > first_frame, "External Spout frames are not advancing");
+    require(samples > 1 && advancing_frames > 0, "External Spout frames are not advancing");
+    require(visible_samples > 0, "External Spout image remained fully transparent");
     if (!fixture) return 0;
     require(hashes.size() > 1, "External lyric animation did not change");
     const std::array<std::array<unsigned char, 4>, 4> expected{{{0, 0, 0, 0}, {255, 255, 255, 255}, {50, 220, 100, 115}, {224, 64, 224, 89}}};
@@ -188,12 +210,29 @@ int main(int argc, char** argv) {
         receive_and_check(receiver_b, sender_b, frame_b.Get(), 8, 16, color_b);
         frame_a = texture(device.Get(), 32, 24, color_a);
         receive_and_check(receiver_a, sender_a, frame_a.Get(), 32, 24, color_a);
+        spoutSenderNames names;
+        unsigned int width = 0, height = 0;
+        DWORD format = 0;
+        HANDLE previous_handle = nullptr;
+        require(names.GetSenderInfo(name_a.c_str(), width, height, previous_handle, format), "Read initial sender handle");
+        for (int song = 0; song < 32; ++song) {
+            const auto before = receiver_a.GetSenderFrame();
+            const std::array<unsigned char, 4> color{static_cast<unsigned char>(song + 100), 91, 241, 128};
+            frame_a = texture(device.Get(), 32, 24, color);
+            require(rustmusic_spout_refresh(sender_a, frame_a.Get()), "Refresh song texture");
+            HANDLE handle = nullptr;
+            require(names.FindSenderName(name_a.c_str()) && names.GetSenderInfo(name_a.c_str(), width, height, handle, format),
+                    "Song refresh disconnected the selected sender");
+            require(handle && handle != previous_handle, "Song refresh reused the retired shared handle");
+            previous_handle = handle;
+            receive_and_check(receiver_a, sender_a, frame_a.Get(), 32, 24, color);
+            require(receiver_a.GetSenderFrame() > before, "Song refresh reset a connected receiver's frame counter");
+        }
         rustmusic_spout_destroy(sender_a);
         rustmusic_spout_destroy(sender_b);
-        spoutSenderNames names;
         require(!names.FindSenderName(name_a.c_str()) && !names.FindSenderName(name_b.c_str()),
                 "Closed sender remains registered");
-        printf("PASS: independent Spout senders, exact RGBA/alpha, resize, unregister\n");
+        printf("PASS: independent Spout senders, exact RGBA/alpha, resize, 32 song texture refreshes without disconnects or counter resets, unregister\n");
         return 0;
     } catch (const std::exception& error) {
         fprintf(stderr, "FAIL: %s\n", error.what());

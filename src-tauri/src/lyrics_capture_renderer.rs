@@ -151,8 +151,8 @@ pub fn run_source_with_outputs(url: String, title: String, geometry: Value, init
                         if command["command"] == "spout-refresh" {
                             if spout_enabled.load(Ordering::SeqCst) {
                                 if let Some(sequence) = command["sequence"].as_u64() {
-                                    if song_refresh.request(sequence, Instant::now()) {
-                                        surface.set_spout_sender(None)?;
+                                    if song_refresh.request(sequence) {
+                                        surface.refresh_spout();
                                     }
                                 }
                             }
@@ -161,16 +161,12 @@ pub fn run_source_with_outputs(url: String, title: String, geometry: Value, init
                         let enabled = command["enabled"] == true;
                         match surface.set_spout_sender(enabled.then_some(sender_name.as_str())) {
                             Ok(()) => {
-                                song_refresh.cancel();
                                 spout_enabled.store(enabled, Ordering::SeqCst);
                                 reply(json!({"spoutEnabled":enabled}));
                                 if !enabled && !window_open.load(Ordering::SeqCst) { return Ok(()); }
                             }
                             Err(error) => reply(json!({"spoutError":error,"spoutEnabled":spout_enabled.load(Ordering::SeqCst)})),
                         }
-                    }
-                    if spout_enabled.load(Ordering::SeqCst) && song_refresh.reconnect_due(Instant::now()) {
-                        surface.set_spout_sender(Some(&sender_name)).map_err(|error| format!("Spout 切歌刷新失败：{error}"))?;
                     }
                     #[cfg(feature = "acceptance-tests")]
                     let frame_started = Instant::now();
