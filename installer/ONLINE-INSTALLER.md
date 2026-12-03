@@ -38,7 +38,24 @@ try {
 Prepare verified component ZIPs with `scripts/build-component-release.ps1
 -Action Prepare`. After uploading them, finalize the catalog with `-Action
 Finalize`, a real download map, a private signing key, `asset_signer`, and Python
-with `cryptography` installed. Keep signing keys outside the public repository.
+with `cryptography` installed.
+
+To include every model currently offered by the backend, run
+`scripts/build-component-models.ps1` with an existing finalized component
+directory as `-BaseDirectory` and a new `-Destination`. The base directory must
+contain both `archives.json` and `release-manifest.json`; the latter supplies
+the existing download routes. This checks the downloaded model packages,
+preserves existing component archives and model folders, and adds missing models
+as optional components. Model names and descriptions come from the saved backend catalog.
+An unsupported or invalid model stops preparation rather than silently omitting
+it. New backend models require preparing and publishing a new signed catalog;
+the installer reads that catalog on its next run without being rebuilt.
+
+After uploading any new archives, finalize the new directory with `-Action
+Finalize`, a complete real download map, a private signing key, `asset_signer`,
+and Python with `cryptography` installed. Publish the signed manifest and update
+only the independent component release pointer. Keep signing keys outside the
+public repository. This does not change updates offered to existing users.
 
 Build the installer with Inno Setup 6 using `installer/build-online.ps1`. Supply
 the verified helper path and SHA256, signing key, signer executable, and output
