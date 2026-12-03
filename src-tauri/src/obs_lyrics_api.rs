@@ -3,13 +3,15 @@ use rand::RngCore;
 use rusqlite::OptionalExtension;
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::{io::{Read, Write}, net::TcpListener, sync::{Mutex, OnceLock}, thread, time::Duration};
+use std::{io::{Read, Write}, net::TcpListener, sync::{mpsc, Mutex, OnceLock}, thread, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 const ADDRESS: &str = "127.0.0.1:17844";
 const API_URL: &str = "http://127.0.0.1:17844";
 const MAX_BODY: usize = 8 * 1024 * 1024;
 static SERVER_ERROR: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+type WorkshopReply = Result<Value, String>;
+static WORKSHOP_REQUEST: OnceLock<Mutex<Option<(String, mpsc::Sender<WorkshopReply>)>>> = OnceLock::new();
 const DEFAULT_SETTINGS: &str = include_str!("../../docs/obs-lyrics-api-defaults.json");
 const FOLIA_CATALOG: &str = include_str!("../../docs/obs-lyrics-api-folia.json");
 const PV_CATALOG: &str = include_str!("../../pv-overlay/dist/catalog.json");
@@ -52,6 +54,44 @@ pub fn set_obs_lyrics_api_enabled(state: State<'_, AppState>, enabled: bool) -> 
 pub fn rotate_obs_lyrics_api_key(state: State<'_, AppState>) -> Result<ApiInfo, String> {
     write_setting(&state.db.lock(), "obs_lyrics_api_key", &new_key())?;
     api_info(&state)
+}
+
+pub(crate) fn workshop_busy() -> bool {
+    WORKSHOP_REQUEST.get().is_some_and(|request| request.lock().map(|request| request.is_some()).unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn complete_lyrics_workshop_api(window: tauri::WebviewWindow, id: String, result: Option<Value>, error: Option<String>) -> Result<(), String> {
+    if window.label() != "main" { return Err("仅主播放器可完成歌词工坊操作".into()); }
+    let mut pending = WORKSHOP_REQUEST.get_or_init(|| Mutex::new(None)).lock().map_err(|e| e.to_string())?;
+    if !pending.as_ref().is_some_and(|(expected, _)| expected == &id) { return Err("歌词工坊请求已结束".into()); }
+    let (_, sender) = pending.take().unwrap();
+    sender.send(match error { Some(error) => Err(error), None => result.ok_or_else(|| "歌词工坊结果为空".into()) }).map_err(|_| "歌词工坊请求已超时".to_string())
+}
+
+fn workshop_request(app: &AppHandle, operation: &str, input: Value) -> Result<Value, ApiError> {
+    let id = new_key();
+    let (sender, receiver) = mpsc::channel();
+    {
+        let mut pending = WORKSHOP_REQUEST.get_or_init(|| Mutex::new(None)).lock().map_err(|e| (500,e.to_string()))?;
+        if pending.is_some() { return Err((503,"歌词工坊正在处理其他操作".into())); }
+        *pending = Some((id.clone(),sender));
+    }
+    // UI and AI use the same browser builder, including the original effect code.
+    let was_suspended = app.state::<AppState>().webview_suspended.load(std::sync::atomic::Ordering::SeqCst);
+    if was_suspended {
+        crate::webview_suspend::resume_main_webview(app,false);
+        thread::sleep(Duration::from_millis(250));
+    }
+    let result = (|| {
+        app.emit_to("main","lyrics-workshop-api",json!({"id":id,"operation":operation,"input":input})).map_err(|e| (503,e.to_string()))?;
+        receiver.recv_timeout(Duration::from_secs(60)).map_err(|_| (503,"歌词工坊暂不可用或处理超时，请等待播放器加载完成后重试".into()))?.map_err(|error| (400,error))
+    })();
+    if let Ok(mut pending) = WORKSHOP_REQUEST.get_or_init(|| Mutex::new(None)).lock() {
+        if pending.as_ref().is_some_and(|(expected,_)| expected == &id) { pending.take(); }
+    }
+    if was_suspended { crate::webview_suspend::schedule_resuspend(app); }
+    result
 }
 
 pub fn start(app: AppHandle) {
@@ -114,8 +154,11 @@ fn read_request(reader: &mut impl Read) -> Result<Request, ApiError> {
     }
     if !matches!(host, Some("127.0.0.1:17844" | "localhost:17844")) { return Err((403, "Host 无效".into())); }
     let size = length.unwrap_or(0);
-    if size > MAX_BODY { return Err((413, "请求最大 8 MB".into())); }
-    if size > 0 && content_type.split(';').next() != Some("application/json") { return Err((415, "请发送 application/json".into())); }
+    let workshop_import = method == "POST" && path == "/workshop/import";
+    let maximum = if workshop_import { crate::lyrics_workshop::MAX_HTML_BYTES } else { MAX_BODY };
+    if size > maximum { return Err((413, if workshop_import { "歌词工坊 HTML 最大 64 MB" } else { "请求最大 8 MB" }.into())); }
+    let expected_type = if workshop_import { "text/html" } else { "application/json" };
+    if size > 0 && content_type.split(';').next() != Some(expected_type) { return Err((415, format!("请发送 {expected_type}"))); }
     let authorization = authorization.unwrap_or("").to_string();
     let mut body = bytes[header_end..].to_vec();
     if body.len() > size { return Err((400, "请求长度不匹配".into())); }
@@ -191,6 +234,26 @@ fn dispatch(app: &AppHandle, request: Request) -> Result<(&'static str, String),
     if !authorized(&request.authorization, &info.api_key) { return Err((401, "API Key 无效，请使用 Authorization: Bearer <API Key>".into())); }
     let body = || serde_json::from_slice::<Value>(&request.body).map_err(|_| (400, "JSON 正文无效".into()));
     let output = match (request.method.as_str(), request.path.as_str()) {
+        ("POST", "/workshop/export") => {
+            let input = body()?;
+            let template = if let Some(id) = input["id"].as_str() {
+                saved_json(&state,"obs_lyrics_templates","[]")?.as_array().and_then(|templates|templates.iter().find(|template|template["id"]==id)).cloned().ok_or((404,"找不到模板".into()))?
+            } else { json!({"id":"current","name":input["name"].as_str().unwrap_or("当前歌词风格"),"settings":saved_json(&state,"obs_lyrics_settings",DEFAULT_SETTINGS)?}) };
+            let html = workshop_request(app,"export",template)?;
+            let html = html.as_str().filter(|html| html.len() <= crate::lyrics_workshop::MAX_HTML_BYTES).ok_or((500,"歌词工坊导出结果无效".into()))?;
+            return Ok(("text/html; charset=utf-8",html.into()));
+        },
+        ("POST", "/workshop/import") => {
+            let html = std::str::from_utf8(&request.body).map_err(|_| (400,"歌词 HTML 须使用 UTF-8".into()))?;
+            let mut template = workshop_request(app,"import",json!({"html":html}))?;
+            let mut templates = saved_json(&state,"obs_lyrics_templates","[]")?.as_array().cloned().ok_or((500,"已保存模板格式无效".into()))?;
+            if templates.iter().any(|saved| saved["name"]==template["name"]) { return Err((409,"已有同名模板，请修改 HTML 作品名称后导入".into())); }
+            template["id"] = json!(new_key());
+            template["settings"] = template_settings(template["settings"].clone())?;
+            templates.push(template.clone());
+            save_templates(&state,app,&Value::Array(templates))?;
+            template
+        },
         ("GET", "/settings") => saved_json(&state, "obs_lyrics_settings", DEFAULT_SETTINGS)?,
         ("PATCH", "/settings") => {
             let settings = patch_settings(saved_json(&state, "obs_lyrics_settings", DEFAULT_SETTINGS)?, body()?)?;
@@ -254,6 +317,8 @@ fn inferred_schema(value: &Value) -> Value {
 fn settings_schema() -> Value {
     let mut schema = inferred_schema(&serde_json::from_str::<Value>(DEFAULT_SETTINGS).unwrap());
     let fields = schema["properties"].as_object_mut().unwrap();
+    fields.insert("workshopFile".into(),json!({"type":"string","readOnly":true,"description":"通过 POST /workshop/import 导入作品后由播放器设置；不要手工填写磁盘路径"}));
+    fields.insert("workshopControls".into(),json!({"type":"array","readOnly":true,"maxItems":40,"description":"HTML 作品 metadata.controls 声明的 color/number 控件；通过 customHtmlValues[id] 调整值"}));
     let enumeration = |choices: &str| json!({"type":"string","enum":choices.split_whitespace().collect::<Vec<_>>()});
     let color = json!({"type":"string","pattern":"^#[a-fA-F0-9]{6}$"});
     fields.insert("preset".into(), enumeration("classic karaoke neon minimal stage nowplaying nowplaying-liquid nowplaying-skeuo nowplaying-fly aurora hologram ripple danmaku jizura pv-tool folia-cadenza folia-cappella folia-claddagh folia-classic folia-diorama folia-fume folia-hanabi folia-lumiere folia-machi folia-metaphor folia-monet folia-nebbia folia-partita folia-pendolo folia-prompt folia-sonnet folia-still folia-tempera folia-tilt"));
@@ -340,12 +405,18 @@ fn openapi() -> Value {
     let mut apply = operation("立即应用已保存模板");
     apply["parameters"] = json!([{"name":"id","in":"path","required":true,"schema":{"type":"string"}}]);
     let mut delete = operation("删除一个已保存模板"); delete["parameters"] = apply["parameters"].clone();
+    let mut import_html = operation("导入完整 UTF-8 HTML 作品包并加入我的歌词风格；返回 id，可再调用 apply 应用");
+    import_html["requestBody"] = json!({"required":true,"content":{"text/html":{"schema":{"type":"string","maxLength":67108864}}}});
+    let mut export_html = operation("导出原始效果代码、资源和当前设置，返回单文件 HTML；{} 导出当前风格，id 指定已保存模板");
+    export_html["requestBody"] = json!({"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string","maxLength":80}}}}}});
+    export_html["responses"]["200"] = json!({"description":"完整 HTML 作品包，最大64MiB","content":{"text/html":{"schema":{"type":"string"}}}});
     json!({"openapi":"3.0.3","info":{"title":"RustMusic 本机 OBS 歌词 API","version":"1.0.0","description":"只控制本机 OBS 歌词。先 GET /settings，按需 PATCH；所有修改立即持久保存并同步 OBS。HTML、Folia、JIZURA 均支持。详细参数、示例和限制见 API 首页。"},"servers":[{"url":API_URL}],"components":{"securitySchemes":{"ApiKey":{"type":"http","scheme":"bearer"}},"schemas":{"LyricsSettings":settings_schema()}},"paths":{
         "/settings":{"get":operation("读取当前 OBS 歌词设置"),"patch":patch},
         "/catalog/jizura":{"get":operation("读取 JIZURA 默认配置、配色、字体和全部效果组合目录")},
         "/catalog/folia":{"get":operation("读取 Folia 19 种模式的真实默认动画参数、开关、选项与范围")},
         "/catalog/pv":{"get":operation("读取 PV 原版模板及默认配色目录")},
         "/templates":{"get":operation("读取已保存模板"),"post":create},
+        "/workshop/import":{"post":import_html},"/workshop/export":{"post":export_html},
         "/templates/{id}/apply":{"post":apply},"/templates/{id}":{"delete":delete}
     }})
 }
@@ -369,6 +440,32 @@ mod tests {
         let raw = format!("PATCH /settings HTTP/1.1\r\nHost: {ADDRESS}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{data}", data.len());
         assert_eq!(read_request(&mut Cursor::new(raw.as_bytes())).unwrap().body, data.as_bytes(), "large HTML must not be silently truncated to the first read");
         assert!(read_request(&mut Cursor::new(&raw.as_bytes()[..raw.len()-1])).is_err(), "incomplete HTML must never be saved");
+    }
+    #[test]
+    fn workshop_files_have_a_separate_bounded_html_upload_path() {
+        let data = "x".repeat(MAX_BODY + 1);
+        let request = |path:&str,mime:&str| format!("POST {path} HTTP/1.1\r\nHost: {ADDRESS}\r\nContent-Type: {mime}\r\nContent-Length: {}\r\n\r\n{data}",data.len());
+        let parsed = read_request(&mut Cursor::new(request("/workshop/import","text/html; charset=utf-8"))).unwrap();
+        assert_eq!(parsed.body.len(),data.len(),"real compiled Folia artworks exceed the ordinary settings JSON limit and must not be truncated");
+        assert!(matches!(read_request(&mut Cursor::new(request("/settings","application/json"))),Err((413,_))),"large artwork uploads must not widen ordinary control endpoints");
+        assert!(matches!(read_request(&mut Cursor::new(request("/workshop/import","application/json"))),Err((415,_))),"artwork transport is raw HTML, without a second large JSON encoding");
+        let oversized = format!("POST /workshop/import HTTP/1.1\r\nHost: {ADDRESS}\r\nContent-Type: text/html\r\nContent-Length: {}\r\n\r\n",crate::lyrics_workshop::MAX_HTML_BYTES+1);
+        assert!(matches!(read_request(&mut Cursor::new(oversized)),Err((413,_))),"size validation must occur before allocating the upload body");
+    }
+    #[test]
+    fn workshop_documentation_exposes_authenticated_file_routes_and_controls() {
+        let document = openapi();
+        assert_eq!(document["paths"]["/workshop/import"]["post"]["security"],json!([{"ApiKey":[]}]));
+        assert!(document["paths"]["/workshop/import"]["post"]["requestBody"]["content"]["text/html"].is_object());
+        assert!(document["paths"]["/workshop/export"]["post"]["responses"]["200"]["content"]["text/html"].is_object());
+        assert!(DOCS.contains("customHtmlValues") && DOCS.contains("RustMusicLyrics.subscribe") && DOCS.contains("--data-binary"),"AI authors need the actual import transport and live control contract, not just a list of endpoints");
+        let mut initial:Value=serde_json::from_str(DEFAULT_SETTINGS).unwrap();
+        initial["workshopControls"]=json!([{"id":"spark-size","label":"粒子大小","type":"number","defaultValue":"8","min":1,"max":30,"step":1}]);
+        let changed=patch_settings(initial,json!({"customHtmlValues":{"spark-size":12}})).unwrap();
+        assert_eq!(changed["customHtmlValues"]["spark-size"],12);
+        assert!(patch_settings(changed.clone(),json!({"customHtmlValues":{"spark-size":99}})).is_err(),"AI changes must respect the ranges declared by the effect author");
+        let saved=template_settings(changed).unwrap();
+        assert_eq!(saved["workshopControls"][0]["id"],"spark-size","saving as a local style must preserve editable author controls");
     }
     #[test]
     fn bearer_auth_does_not_accept_missing_or_old_keys() {

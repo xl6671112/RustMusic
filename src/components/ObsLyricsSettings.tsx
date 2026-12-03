@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Copy, Download, Eye, EyeOff, Plus, RotateCw, Share2, Trash2 } from "lucide-react";
+import { Copy, Download, Eye, EyeOff, FileDown, FolderOpen, Plus, RotateCw, Share2, Trash2 } from "lucide-react";
 
 import { defaultStyleValues, initial, loadLyricsSettings, presets, styleFields, styleKey, widgets, type Config, type StyleField } from "../obsLyricsPresets";
 import { fetchStyles, saveLyricsSettings, type StylePack } from "../obsLyricsUpdates";
@@ -13,6 +13,7 @@ import { PV_STYLES } from "../pvSettings";
 import PvSettings from "./PvSettings";
 import LyricsVideoExport from "./LyricsVideoExport";
 import LyricsOrientationSettings from "./LyricsOrientationSettings";
+import WorkshopControls from "./WorkshopControls";
 import { lyricOrientationForAspect, lyricsPreviewStyle, withLyricsOrientation } from "../lyricsOrientation";
 import { useStore } from "../store";
 import { exportFoliaPackage, importFoliaPackage } from "../foliaPackage";
@@ -20,6 +21,9 @@ import ObsLyricsApiSettings from "./ObsLyricsApiSettings";
 import ObsLyricsCanvases from "./ObsLyricsCanvases";
 import { spoutName, useLyricsOutputs } from "../useLyricsOutputs";
 import { importLyricsTemplateLink, readLyricsTemplates, shareLyricsTemplate, templateSnapshot, updateLyricsTemplates, type LyricsTemplate } from "../obsLyricsTemplates";
+import { exportLyricsHtml, importLyricsHtml } from "../lyricsWorkshop";
+import { lyricsPreviewUrl } from "../lyricsPreview";
+import { useDetachedLyricsPreview } from "../useDetachedLyricsPreview";
 const JizuraSettings=lazy(()=>import("./JizuraSettings"));
 export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>void}){
   const lyricsAltMode=useStore(s=>s.lyricsAltMode),setLyricsAltMode=useStore(s=>s.setLyricsAltMode);
@@ -29,6 +33,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
   const [foliaExpanded,setFoliaExpanded]=useState(false);
   const [htmlExpanded,setHtmlExpanded]=useState(false);
   const [sceneEnabled,setSceneEnabled]=useState<boolean|null>(null);
+  const detachedPreview=useDetachedLyricsPreview(draft,setStatus,sceneEnabled!==true);
   const [primaryWindow,setPrimaryWindow]=useState<{visible:boolean}|null>(null),[primaryLoaded,setPrimaryLoaded]=useState(false),[primaryBusy,setPrimaryBusy]=useState(false);
   const primaryPending=useRef(false);
   const {outputs,loaded:outputsLoaded}=useLyricsOutputs(setStatus);
@@ -65,6 +70,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
   const [templateBusy,setTemplateBusy]=useState(false);
   const creatingStylePending=useRef(false);
   const templatePending=useRef(false);
+  const workshopImport=useRef<HTMLInputElement>(null);
   async function refreshTemplates(){
     try {setStyleTemplates(await readLyricsTemplates())}
     catch(error){setStatus(`读取歌词风格失败：${String(error)}`)}
@@ -135,6 +141,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
   useEffect(()=>{void checkStyles()},[]);
   useEffect(()=>{frame.current?.contentWindow?.postMessage({type:"obs-preview-settings",settings:draft},"http://127.0.0.1:17842")},[draft,loaded]);
   useEffect(()=>{const receive=(event:MessageEvent)=>{if(event.origin!=="http://127.0.0.1:17842"||event.source!==frame.current?.contentWindow||event.data?.type!=="folia-tuning-defaults"||!event.data.defaults||typeof event.data.defaults!=="object")return;setFoliaDefaults(event.data.defaults)};window.addEventListener("message",receive);return()=>window.removeEventListener("message",receive)},[]);
+  useEffect(()=>{const off=listen<Record<string,Record<string,unknown>>>("lyrics-preview-defaults",({payload})=>{if(payload&&typeof payload==="object")setFoliaDefaults(payload)});return()=>{void off.then(remove=>remove()).catch(()=>{})}},[]);
   const foliaSelected=draft.preset.startsWith("folia-");
   const jizuraSelected=draft.preset==="jizura";
   const pvSelected=draft.preset==="pv-tool";
@@ -193,6 +200,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
   async function shareStyle(){
     const selected=styleTemplates?.find(template=>template.id===draft.localStyleId);
     if(!selected||templatePending.current)return;
+    if(draft.workshopFile){await exportHtml();return;}
     templatePending.current=true;setTemplateBusy(true);
     try {
       const link=await shareLyricsTemplate({...selected,settings:templateSnapshot(draft)});
@@ -213,11 +221,27 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       setShareLink("");setStatus(`已删除歌词风格“${selected.name}”`);
     }catch(error){setStatus(`删除失败：${String(error)}`)}finally{creatingStylePending.current=false;setCreatingStyle(false)}
   }
-  async function importStyle(){
+  async function exportHtml(){
+    if(templatePending.current||creatingStylePending.current)return;
+    templatePending.current=true;setTemplateBusy(true);
+    try {
+      const name=styleName.trim()||styleTemplates?.find(template=>template.id===draft.localStyleId)?.name||presets.find(([id])=>id===draft.preset)?.[1]||"JIZURA 歌词";
+      const template={id:draft.localStyleId||crypto.randomUUID(),name,settings:templateSnapshot(draft)};
+      const {save}=await import("@tauri-apps/plugin-dialog");
+      const filename=name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,"_").replace(/[. ]+$/,"")||"歌词";
+      const path=await save({title:"导出歌词 HTML",defaultPath:filename+".html",filters:[{name:"歌词 HTML",extensions:["html","htm"]}]});
+      if(!path){setStatus("已取消导出");return;}
+      setStatus("正在导出歌词 HTML…");
+      const blob=await exportLyricsHtml(template);
+      await invoke("save_lyrics_workshop_html",{path,html:await blob.text()});
+      setStatus(`歌词 HTML 已导出：${path}`);
+    }catch(error){setStatus(`导出失败：${String(error)}`)}finally{templatePending.current=false;setTemplateBusy(false)}
+  }
+  async function importStyle(file?:File){
     if(templatePending.current||creatingStylePending.current||styleTemplates===null)return;
     templatePending.current=true;setTemplateBusy(true);
     try {
-      const template=await importLyricsTemplateLink(importLink),base=template.name;
+      const template=file?await importLyricsHtml(file):await importLyricsTemplateLink(importLink),base=template.name;
       const next=await updateLyricsTemplates(latest=>{
         if(latest.length>=100)throw new Error("最多保存 100 个歌词风格");
         for(let index=2;latest.some(item=>item.name===template.name);index++){
@@ -228,7 +252,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       });
       setStyleTemplates(next);applyStyle({...structuredClone(template.settings),localStyleId:template.id});
       setImportLink("");setImportExpanded(false);setShareLink("");setStatus(`已导入“${template.name}”，保存设置后生效`);
-    }catch(error){setStatus(`导入失败：${String(error)}`)}finally{templatePending.current=false;setTemplateBusy(false)}
+    }catch(error){setStatus(`导入失败：${String(error)}`)}finally{templatePending.current=false;setTemplateBusy(false);if(workshopImport.current)workshopImport.current.value="";}
   }
   function field<K extends keyof Config>(key:K,value:Config[K]){setDraft(v=>{const next={...v,[key]:value};if((styleFields as readonly string[]).includes(key)){const active=styleKey(v),saved={...(v.styleSettings||{})};saved[active]={...(saved[active]||{}),[key]:value};next.styleSettings=saved}return next});setStatus("有未保存的修改")}
   function applyStyle(settings:Config){setDraft(previous=>({...settings,styleSettings:{...previous.styleSettings,[styleKey(settings)]:Object.fromEntries(styleFields.map(key=>[key,settings[key]]))}}))}
@@ -274,7 +298,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     finally {setFoliaPackageBusy(false)}
   }
   const lyricsUrl="http://127.0.0.1:17842/lyrics";
-  const previewUrl=`http://127.0.0.1:17842/${foliaSelected?"folia":jizuraSelected?"jizura":pvSelected?"pv":"lyrics-preview"}`;
+  const previewUrl=lyricsPreviewUrl(draft);
   const customHtmlError=validateLyricHtml(draft.customHtml);
   const customFields=draft.customHtmlEnabled&&!customHtmlError?readLyricHtmlSettings(draft.customHtml):[];
   const customPreviewSrc=customHtmlError||!draft.customHtml.trim()?"":buildLyricHtmlDocument(draft.customHtml,draft.customHtmlValues);
@@ -324,9 +348,12 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
           <input aria-label="新歌词风格名称" className={ctl+" flex-1 basis-32"} placeholder="新风格名称（可选）" value={styleName} disabled={styleTemplates===null||creatingStyle||saving} onChange={event=>setStyleName(event.target.value)} onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();void createStyle()}}}/>
           <div className="flex shrink-0 gap-2"><button type="button" className={ctl+" inline-flex shrink-0 items-center gap-1.5"} disabled={styleTemplates===null||creatingStyle||saving} onClick={()=>void createStyle()}><Plus size={14}/>另存为新风格</button>
           <button type="button" className={ctl+" inline-flex w-9 shrink-0 items-center justify-center !px-0"} title="导入歌词风格" aria-label="导入歌词风格" aria-expanded={importExpanded} aria-controls="lyrics-style-import" disabled={styleTemplates===null||creatingStyle||saving||templateBusy} onClick={()=>setImportExpanded(value=>!value)}><Download size={15}/></button>
+          {(foliaSelected||jizuraSelected||draft.workshopFile)&&<button type="button" className={ctl+" inline-flex w-9 shrink-0 items-center justify-center !px-0"} title="导出歌词 HTML" aria-label="导出歌词 HTML" disabled={templateBusy||creatingStyle||saving} onClick={()=>void exportHtml()}><FileDown size={15}/></button>}
           </div>
         </div>
         {importExpanded&&<div id="lyrics-style-import" className="flex min-w-0 flex-wrap gap-2">
+          <input ref={workshopImport} type="file" accept=".html,.htm,text/html" aria-label="歌词 HTML 文件" className="hidden" onChange={event=>{const file=event.currentTarget.files?.[0];if(file)void importStyle(file)}}/>
+          <button type="button" className={ctl+" inline-flex shrink-0 items-center gap-1.5"} disabled={templateBusy} onClick={()=>workshopImport.current?.click()}><FolderOpen size={14}/>导入 HTML 文件</button>
           <input type="url" aria-label="歌词风格分享链接" className={ctl+" w-0 flex-1 basis-40"} placeholder="粘贴分享链接" value={importLink} disabled={templateBusy} onChange={event=>setImportLink(event.target.value)} onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();void importStyle()}}}/>
           <button type="button" className={ctl+" inline-flex shrink-0 items-center gap-1.5"} disabled={templateBusy||!importLink.trim()} onClick={()=>void importStyle()}><Download size={14}/>导入链接</button>
         </div>}
@@ -345,6 +372,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       </>}
     </div>
     <div className="mt-4"><LyricsOrientationSettings value={draft.canvasOrientation} disabled={saving} onChange={orientation=>{setDraft(previous=>withLyricsOrientation(previous,orientation));setStatus("有未保存的修改")}}/></div>
+    <WorkshopControls value={draft} onChange={values=>field("customHtmlValues",values)}/>
     {pvSelected?<PvSettings value={draft} disabled={saving} onChange={patchPvSettings}/>:jizuraSelected?<Suspense fallback={<p role="status" className="mt-4 text-[12px] text-[var(--ink-3)]">正在加载 JIZURA 设置…</p>}><JizuraSettings value={draft.jizura} onChange={value=>{setDraft(previous=>({...previous,jizura:value,canvasOrientation:lyricOrientationForAspect(value.project?.aspect)}));setStatus("有未保存的修改")}}/></Suspense>:foliaSelected?<div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--shade)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h4 className="text-[12px] font-semibold text-[var(--ink)]">Folia 歌词样式设置</h4><p className="mt-1 text-[10px] text-[var(--ink-3)]">关闭自定义动画时，当前样式使用原版动画参数。</p></div>
@@ -440,11 +468,11 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     </div>
     </div>}
     </>}
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-5 text-[var(--ink-3)]"><span className="font-semibold text-[var(--ink-2)]">{pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版预览":jizuraSelected?"JIZURA 实时歌词预览":"实时预览"}</span><span>跟随当前歌曲 · 当前歌词风格立即预览</span></div>
-    <div className="mt-2 overflow-hidden rounded-xl border border-[var(--line)]" style={{backgroundColor:"#202127",backgroundImage:"conic-gradient(#2b2c33 25%,transparent 0 50%,#2b2c33 0 75%,transparent 0)",backgroundSize:"20px 20px"}}>
-      <iframe key={foliaSelected?"folia":jizuraSelected?"jizura":pvSelected?"pv":"lyrics"} ref={frame} title={pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版歌词预览":jizuraSelected?"JIZURA 实时歌词预览":"OBS 歌词预览"} src={previewUrl} onLoad={()=>frame.current?.contentWindow?.postMessage({type:"obs-preview-settings",settings:draft},"http://127.0.0.1:17842")} className="block border-0" style={lyricsPreviewStyle(draft)} />
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-5 text-[var(--ink-3)]"><span className="font-semibold text-[var(--ink-2)]">{pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版预览":jizuraSelected?"JIZURA 实时歌词预览":"实时预览"}</span><label className="flex items-center gap-2 text-[12px] text-[var(--ink-2)]"><input type="checkbox" aria-label="独立预览窗口" className="accent-[var(--accent)]" checked={detachedPreview.detached} disabled={!loaded||detachedPreview.busy} onChange={event=>void detachedPreview.toggle(event.currentTarget.checked)}/>独立预览窗口</label></div>
+    {!detachedPreview.detached&&<><div className="mt-2 overflow-hidden rounded-xl border border-[var(--line)]" style={{backgroundColor:"#202127",backgroundImage:"conic-gradient(#2b2c33 25%,transparent 0 50%,#2b2c33 0 75%,transparent 0)",backgroundSize:"20px 20px"}}>
+      <iframe key={draft.workshopFile??(foliaSelected?"folia":jizuraSelected?"jizura":pvSelected?"pv":"lyrics")} ref={frame} title={pvSelected?"PV Tool 实时歌词预览":foliaSelected?"Folia 原版歌词预览":jizuraSelected?"JIZURA 实时歌词预览":"OBS 歌词预览"} src={previewUrl} onLoad={()=>frame.current?.contentWindow?.postMessage({type:"obs-preview-settings",settings:draft},"http://127.0.0.1:17842")} className="block border-0" style={lyricsPreviewStyle(draft)} />
     </div>
-    <p className="mt-2 text-[10px] leading-relaxed text-[var(--ink-3)]">透明网格仅用于预览；没有播放歌曲或当前没有歌词时，此处保持空白。</p>
+    <p className="mt-2 text-[10px] leading-relaxed text-[var(--ink-3)]">透明网格仅用于预览；没有播放歌曲或当前没有歌词时，此处保持空白。</p></>}
     <LyricsVideoExport settings={draft} disabled={!loaded||saving}/>
     <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-4">
       <button type="button" disabled={saving||creatingStyle||styleTemplates===null} className={ctl+" !border-transparent !bg-[var(--accent)] !text-[var(--accent-on)] font-medium"} onClick={save}>{saving?"保存中…":"保存设置"}</button>

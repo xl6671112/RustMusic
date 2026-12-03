@@ -136,6 +136,10 @@ try {
   assert.equal(await detectionMode.inputValue(), "whole", "The console shares the main panel's whole-song default");
   await detectionMode.selectOption("first");
   await page.waitForFunction(() => window.nativeEvents.some(item => item.event === "host-console://electric-detection-mode" && item.payload === "first"));
+  await detectionMode.selectOption("vocals");
+  await page.waitForFunction(() => window.nativeEvents.some(item => item.event === "host-console://electric-detection-mode" && item.payload === "vocals"));
+  await page.evaluate(() => window.pushConsoleEvent("host-console://electric-state", { available: true, strength: 50, detectionMode: "vocals" }));
+  assert.equal(await detectionMode.inputValue(), "vocals", "Singer-based detection state must remain synchronized with the main panel instead of reverting to full mix");
   await page.evaluate(() => window.pushConsoleEvent("host-console://electric-state", { available: true, strength: 50, detectionMode: "whole" }));
   assert.equal(await detectionMode.inputValue(), "whole", "Main-panel state updates also update the console's mode selector");
   assert.equal(await page.locator(".host-console-lyric-current > span:first-child").textContent(), "暂无歌词", "A newly opened console has a useful empty state before the main window sends lyrics");

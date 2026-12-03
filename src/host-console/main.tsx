@@ -25,7 +25,7 @@ type ConsoleState = {
   accompanimentChecked: boolean;
   accompanimentReady: boolean;
 };
-type ElectricState = { available: boolean; strength: number; detectionMode: "whole" | "first" };
+type ElectricState = { available: boolean; strength: number; detectionMode: "whole" | "first" | "vocals" };
 type StudioOneHost = { pid: number; thread: number; name: string; title: string; hidden: boolean };
 type StudioOneGroup = { key: string; name: string; index: number | null; channels: StudioOneChannel[] };
 type RackMenu = { x: number; y: number; group: string; effect?: string; slot?: number; preset?: string };
@@ -145,7 +145,7 @@ function HostConsole() {
   const [accompanimentGain, setAccompanimentGain] = useState(0);
   const [electric, setElectric] = useState<ElectricState>(() => {
     let detectionMode: ElectricState["detectionMode"] = "whole";
-    try { if (localStorage.getItem("rustmusic.autotuneDetectionMode") === "first") detectionMode = "first"; } catch {}
+    try { const saved = localStorage.getItem("rustmusic.autotuneDetectionMode"); if (saved === "first" || saved === "vocals") detectionMode = saved; } catch {}
     return { available: false, strength: 50, detectionMode };
   });
   const [vocalAmount, setVocalAmount] = useState(0);
@@ -634,7 +634,7 @@ function HostConsole() {
         }
       }),
       listen<ElectricState>("host-console://electric-state", ({ payload }) => {
-        setElectric({ available: payload.available, strength: Math.max(0, Math.min(100, payload.strength)), detectionMode: payload.detectionMode === "first" ? "first" : "whole" });
+        setElectric({ available: payload.available, strength: Math.max(0, Math.min(100, payload.strength)), detectionMode: payload.detectionMode === "first" || payload.detectionMode === "vocals" ? payload.detectionMode : "whole" });
       }),
       listen<string>("host-console://electric-error", ({ payload }) => setError(payload)),
       listen<number>("player://pitch", ({ payload }) => {
@@ -843,10 +843,10 @@ function HostConsole() {
             </div>
             <input aria-label="电音修音强度" className="w-full accent-[var(--accent)] disabled:opacity-40" type="range" min="0" max="100" step="1" value={electric.strength} disabled={!electric.available} onChange={(event) => changeElectricStrength(Number(event.currentTarget.value))} />
             <label className="mt-1 flex items-center justify-between gap-2 text-[10px] text-[var(--ink-3)]" title={electric.available ? "数值越高，修音越快" : "未检测到可控制的电音插件"}><span>调性识别</span><select aria-label="电音调性识别范围" className="h-6 min-w-0 rounded-md border border-[var(--line)] bg-[var(--bg)] px-1 text-[10px] text-[var(--ink)]" value={electric.detectionMode} onChange={event => {
-              const mode = event.target.value === "first" ? "first" : "whole";
+              const mode = event.target.value === "first" || event.target.value === "vocals" ? event.target.value : "whole";
               setElectric(current => ({ ...current, detectionMode: mode }));
               void emit("host-console://electric-detection-mode", mode).catch(reason => setError(String(reason)));
-            }}><option value="whole">整首歌</option><option value="first">第一段（开头 5 秒）</option></select></label>
+            }}><option value="whole">整首歌</option><option value="first">第一段（开头 5 秒）</option><option value="vocals">根据歌手计算基调</option></select></label>
           </div>
         </section>
       </div>

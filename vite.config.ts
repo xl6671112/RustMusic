@@ -21,6 +21,7 @@ export default defineConfig({
         main: "index.html",
         "desktop-lyrics": "desktop-lyrics.html",
         "host-console": "host-console.html",
+        "lyrics-preview": "lyrics-preview.html",
       },
     },
   },

@@ -38,6 +38,7 @@ type LyricInput = {
 };
 
 type OverlayState = {
+  exporting?: boolean;
   canvasEnabled?: boolean;
   trackKey?: string | null;
   title?: string;
@@ -66,7 +67,8 @@ const Settings = lazy(() => import("./Settings"));
 function useFoliaFont(family: string, id?: string) {
   useEffect(() => {
     if (!id || !/^[0-9a-f]{64}\.(ttf|otf|woff2?)$/i.test(id)) return;
-    const font = new FontFace(family, `url(/fonts/${id})`);
+    const asset = (window as Window & { RustMusicLyrics?: { asset: (path: string) => string } }).RustMusicLyrics?.asset;
+    const font = new FontFace(family, `url("${asset?.(`/fonts/${id}`) ?? `/fonts/${id}`}")`);
     document.fonts.add(font);
     void font.load().catch(() => undefined);
     return () => { document.fonts.delete(font); };
@@ -172,7 +174,7 @@ function FoliaOverlay({ state, live }: {
   const showBackground = appearance?.showOriginalBackground === true;
   const portrait = state.settings?.canvasOrientation === "portrait";
   const ratio = portrait ? 9 / 16 : 16 / 9;
-  const exporting = location.pathname.startsWith("/video-export/");
+  const exporting = state.exporting === true || location.pathname.startsWith("/video-export/");
   const assets = state.settings?.foliaAssets;
   useFoliaFont("RustMusicFoliaLyrics", appearance?.fontFile);
   useFoliaFont("RustMusicFoliaSubtitles", appearance?.subtitleFontFile);
@@ -321,7 +323,7 @@ function FoliaOverlay({ state, live }: {
               paused={rendererProps.paused ?? false} staticMode={false} />
           </Suspense></div>}
           <div className="absolute inset-0" style={{ transform: `scale(${fitScale})`, transformOrigin: "center", opacity: appearance?.visualizerOpacity, ["--folia-glow-color" as string]: theme.glowColor }}>
-            <Suspense fallback={null}>{visualizer}</Suspense>
+            <Suspense fallback={null}>{visualizer}<WorkshopReady /></Suspense>
             <VisualizerHarmonyOverlay
               currentTime={currentTime}
               lines={lines}
@@ -336,6 +338,19 @@ function FoliaOverlay({ state, live }: {
       </VisualizerBackdropContext.Provider>
     </LyricRenderQualityGlobalContext.Provider>
   );
+}
+
+function WorkshopReady() {
+  useEffect(() => {
+    const workshop = (window as Window & { RustMusicLyrics?: { ready: () => void } }).RustMusicLyrics;
+    if (!workshop) return;
+    let active = true, frame = 0;
+    void document.fonts.ready.then(() => {
+      if (active) frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { if (active) workshop.ready(); }); });
+    });
+    return () => { active = false; cancelAnimationFrame(frame); };
+  }, []);
+  return null;
 }
 
 function App() {
@@ -380,7 +395,7 @@ function App() {
         const next = await response.json() as OverlayState;
         document.documentElement.style.visibility = next.canvasEnabled === false ? "hidden" : "";
         if (canvasId && next.canvasEnabled === false) { location.reload(); return; }
-        if ((canvasId || location.pathname === "/lyrics" || location.pathname === "/lyrics/") && !previewSettings.current && !next.settings?.preset?.startsWith("folia-")) {
+        if ((canvasId || location.pathname === "/lyrics" || location.pathname === "/lyrics/") && !previewSettings.current && (!next.settings?.preset?.startsWith("folia-") || (next.settings as FoliaSettings & { workshopFile?: string })?.workshopFile)) {
           location.reload();
           return;
         }

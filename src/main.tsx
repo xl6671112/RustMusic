@@ -7,11 +7,13 @@ import { initTheme } from "./theme";
 import { applySkin, loadSkin } from "./skins";
 import { initI18n } from "./i18n";
 import { initBranding } from "./branding";
+import { startLyricsWorkshopApi } from "./lyricsWorkshopApi";
 
 import { PLATFORM } from "./platform";
 
 initI18n();
 void initBranding();
+void startLyricsWorkshopApi().catch(error=>console.error("歌词工坊 API 初始化失败",error));
 initTheme();
 applySkin(loadSkin());
 // 平台标记（CSS 按平台差异化），首屏即可用，无异步闪烁

@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>歌词工坊</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent}#error{position:absolute;color:#ef697a;font:14px system-ui}</style></head><body><iframe id="workshop" title="歌词作品" sandbox="allow-scripts"></iframe><div id="error" role="status"></div><script>
+(() => {
+  const frame = document.getElementById('workshop'), error = document.getElementById('error');
+  const canvas = /^\/canvas\/([a-zA-Z0-9-]+)$/.exec(location.pathname)?.[1];
+  const preview = location.pathname === '/workshop-preview';
+  let settings = null, file = '', state = null, stopped = false, timer = 0, loadTimer = 0, ready = false;
+  const controller = new AbortController();
+  let embedded = new Set(), resources = new Map(), loadingAssets = false, assetKey = '';
+  function references() {
+    const settings = state.settings || {}, refs = new Map();
+    const font = id => { if (/^[a-f0-9]{64}\.(ttf|otf|woff2?)$/.test(id || '')) refs.set(id, '/fonts/' + id); };
+    font(settings.fontFile);font(settings.foliaAppearance?.fontFile);font(settings.foliaAppearance?.subtitleFontFile);
+    for (const id of Object.values(settings.jizura?.fontFiles || {})) font(id);
+    for (const entries of Object.values(settings.foliaAssets || {})) if (Array.isArray(entries)) {
+      for (const entry of entries) if (/^[a-f0-9]{64}\.(png|jpg|webp|gif)$/.test(entry.file || '')) refs.set(entry.file, '/folia-images/' + entry.file);
+    }
+    return new Map([...refs].filter(([id]) => !embedded.has(id)));
+  }
+  async function send() {
+    if (!ready || !state || loadingAssets || stopped) return;
+    const refs = references(), key = [...refs.keys()].sort().join(','), currentFile = file;
+    if (key !== assetKey) {
+      loadingAssets = true;
+      try {
+        const next = new Map();
+        for (const [id,path] of refs) {
+          let encoded = resources.get(id);
+          if (!encoded) {
+            const response = await fetch(path, {signal:AbortSignal.any([controller.signal,AbortSignal.timeout(5000)])});
+            if (!response.ok) throw Error('歌词素材读取失败，请重新导入字体或图片');
+            const bytes = new Uint8Array(await response.arrayBuffer()), parts = [];
+            for (let index=0;index<bytes.length;index+=32768) parts.push(String.fromCharCode(...bytes.subarray(index,index+32768)));
+            encoded = btoa(parts.join(''));
+          }
+          next.set(id,encoded);
+        }
+        if (stopped || currentFile !== file) return;
+        resources = next;assetKey = key;
+        frame.contentWindow.postMessage({type:'rustmusic-workshop-assets',files:Object.fromEntries(resources)}, '*');
+      } catch (reason) { if (!stopped) error.textContent = String(reason); return; }
+      finally { loadingAssets = false; }
+      if (key !== [...references().keys()].sort().join(',')) { void send(); return; }
+    }
+    frame.contentWindow.postMessage({type:'rustmusic-workshop-state',state}, '*');
+  }
+  addEventListener('message', event => {
+    if (event.source === frame.contentWindow) {
+      if (event.data?.type === 'rustmusic-workshop-ready') { ready = true; embedded = new Set(Array.isArray(event.data.assets)?event.data.assets:[]); clearTimeout(loadTimer); error.textContent = ''; void send(); }
+      if (event.data?.type === 'rustmusic-workshop-error') error.textContent = String(event.data.error || '歌词作品加载失败');
+      if (event.data?.type === 'rustmusic-workshop-rendered') {
+        document.documentElement.dataset.workshopReady = 'true';
+        dispatchEvent(new Event('rustmusic-workshop-rendered'));
+      }
+    } else if (event.source === parent && preview && event.data?.type === 'obs-preview-settings' && event.data.settings) {
+      settings = event.data.settings;
+      if (state) { state = {...state, settings}; update(); }
+    }
+  });
+  function update() {
+    const id = state?.settings?.workshopFile;
+    if (!/^[a-f0-9]{64}\.html$/.test(id || '')) return;
+    document.documentElement.style.visibility = state.canvasEnabled === false ? 'hidden' : '';
+    if (file !== id) {
+      file = id; ready = false; embedded.clear();resources.clear();assetKey = '';error.textContent = ''; delete document.documentElement.dataset.workshopReady;
+      clearTimeout(loadTimer);
+      loadTimer = setTimeout(() => { if (!ready) error.textContent = '歌词作品加载失败，请重新导入 HTML 文件'; }, 20000);
+      frame.src = '/workshop-files/' + id + '?runtime=2';
+    }
+    void send();
+  }
+  async function poll() {
+    try {
+      const response = await fetch('/state' + (canvas ? '?canvas=' + canvas : ''), {cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(2500)])});
+      if (!response.ok) throw Error('歌词数据读取失败');
+      const next = await response.json();
+      if (stopped) return;
+      if (!preview && (!next.settings?.workshopFile || canvas && next.canvasEnabled === false)) { location.reload(); return; }
+      state = {...next,...(settings ? {settings} : {}),exporting:location.pathname.startsWith('/video-export/')};
+      update();
+    } catch (reason) { if (!state) error.textContent = String(reason); }
+    if (!stopped) timer = setTimeout(poll, 66);
+  }
+  addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); clearTimeout(loadTimer); controller.abort(); frame.src = 'about:blank'; state = null; resources.clear();embedded.clear(); });
+  poll();
+})();
+</script></body></html>

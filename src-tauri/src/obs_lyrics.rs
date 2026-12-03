@@ -18,8 +18,8 @@ static LYRICS: OnceLock<Mutex<Value>> = OnceLock::new();
 static SETTINGS: OnceLock<Mutex<Value>> = OnceLock::new();
 static SERVER_ERROR: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 const MAX_FONT_BYTES: usize = 20 * 1024 * 1024;
-const FOLIA_WORKERS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/folia-workers.rs"));
-const JIZURA_ASSETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/jizura-assets.rs"));
+pub(crate) const FOLIA_WORKERS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/folia-workers.rs"));
+pub(crate) const JIZURA_ASSETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/jizura-assets.rs"));
 const JIZURA_PAGE: &str = include_str!("../../jizura-overlay/dist/lyrics.html");
 const PV_ASSETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/pv-assets.rs"));
 const PV_PAGE: &str = include_str!("../../pv-overlay/dist/lyrics.html");
@@ -50,7 +50,9 @@ fn regular_lyrics_page() -> &'static str {
     include_str!("../../src/obs-lyrics.html")
 }
 pub(crate) fn lyrics_page_for_settings(settings: &Value) -> &'static str {
-    if uses_folia_renderer(settings) {
+    if settings.get("workshopFile").and_then(Value::as_str).is_some_and(crate::lyrics_workshop::valid_id) {
+        crate::lyrics_workshop::PAGE
+    } else if uses_folia_renderer(settings) {
         FOLIA_PAGE
     } else if settings.get("preset").and_then(Value::as_str) == Some("jizura") {
         JIZURA_PAGE
@@ -294,9 +296,13 @@ pub async fn import_folia_image(state: State<'_, AppState>, data: String) -> Res
 }
 
 fn validate_settings(v: &Value) -> Result<(), String> {
+    crate::lyrics_workshop::validate_controls(v)?;
     let o = v
         .as_object()
         .ok_or("OBS lyrics settings must be an object")?;
+    if o.get("workshopFile").is_some_and(|id| !id.as_str().is_some_and(crate::lyrics_workshop::valid_id)) {
+        return Err("歌词 HTML 作品编号无效".into());
+    }
     if o.get("officialCss").is_some_and(|v| v.as_str().map_or(true, |s| s.len()>6000 || ["url","@import","expression","image-set","\\","<",">"].iter().any(|x| s.to_lowercase().contains(x)))) { return Err("官网歌词风格无效".into()); }
     if !matches!(
         o.get("preset").and_then(Value::as_str),
@@ -578,6 +584,7 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
         return;
     }
     if crate::lyrics_video_export::serve(&mut stream, path) { return; }
+    if crate::lyrics_workshop::serve(&mut stream, path, font_directory) { return; }
     if path == "/system-fonts" {
         let (status, body) = match system_font_families() {
             Ok(fonts) => ("200 OK", serde_json::to_string(&fonts).unwrap_or_else(|_| "[]".into())),

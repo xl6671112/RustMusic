@@ -44,6 +44,8 @@ mod lyrics;
 mod models;
 mod monitor;
 mod obs_lyrics;
+mod lyrics_workshop;
+mod lyrics_preview;
 mod obs_lyrics_api;
 mod obs_lyrics_canvases;
 #[cfg(windows)]
@@ -443,9 +445,18 @@ fn main() {
             obs_lyrics::validate_obs_lyrics_template,
             obs_lyrics::get_obs_lyrics_templates,
             obs_lyrics::set_obs_lyrics_templates,
+            lyrics_workshop::get_lyrics_workshop_runtime,
+            lyrics_workshop::import_lyrics_workshop_html,
+            lyrics_workshop::read_lyrics_workshop_html,
+            lyrics_workshop::save_lyrics_workshop_html,
+            lyrics_preview::get_lyrics_preview_settings,
+            lyrics_preview::update_lyrics_preview,
+            lyrics_preview::open_lyrics_preview,
+            lyrics_preview::close_lyrics_preview,
             obs_lyrics_api::get_obs_lyrics_api,
             obs_lyrics_api::set_obs_lyrics_api_enabled,
             obs_lyrics_api::rotate_obs_lyrics_api_key,
+            obs_lyrics_api::complete_lyrics_workshop_api,
             obs_lyrics_canvases::get_obs_lyrics_canvases,
             obs_lyrics_canvases::set_obs_lyrics_canvases,
             obs_lyrics_canvases::open_obs_lyrics_canvas,

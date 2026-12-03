@@ -123,8 +123,38 @@ fn analyze_window(path: &str, position_ms: u64) -> Result<KeyResult, String> {
         analyzed_seconds: samples.len() as f32 / RATE as f32, pending: false })
 }
 
+fn analyze_vocals(path: &str, duration_ms: u64) -> Result<KeyResult, String> {
+    let mut source = engine::open_playable_source(path, 0)?;
+    let duration = source.total_duration().map(|d| d.as_millis() as u64).unwrap_or(duration_ms);
+    let fft = Fft::new(WIN);
+    let mut chroma = [0.0; 12];
+    let (mut frames, mut samples) = (0, 0);
+    let span = duration.saturating_sub(10_000);
+    for (index, at) in [0, span / 3, span * 2 / 3, span].into_iter().enumerate() {
+        if index > 0 && (span == 0 || source.try_seek(Duration::from_millis(at)).is_err()) { break; }
+        let stereo = UniformSourceIterator::new(
+            &mut source, 2.try_into().unwrap(), 44100.try_into().unwrap(),
+        ).take_duration(Duration::from_secs(10));
+        let vocals = crate::vocal::VocalSource::isolated(stereo)?;
+        let audio: Vec<f32> = UniformSourceIterator::new(
+            vocals, 1.try_into().unwrap(), RATE.try_into().unwrap(),
+        ).collect();
+        samples += audio.len();
+        frames += accumulate(&audio, &fft, &mut chroma);
+    }
+    if frames < 3 { return Err("有效人声片段不足，无法可靠识别歌手基调；请切换识别方式或手动选择。".into()); }
+    let candidates = rank(&chroma);
+    let needs_confirmation = candidates[0].score < 0.65 || candidates[0].score - candidates[1].score < 0.06;
+    Ok(KeyResult { path: path.into(), candidates, needs_confirmation, analyzed_seconds: samples as f32 / RATE as f32, pending: false })
+}
+
+fn cache_key(path: &str, size: u64, stamp: u128, vocal_only: bool) -> String {
+    if vocal_only { format!("tonality_vocals_v1:{path}:{size}:{stamp}") }
+    else { format!("tonality_v1:{path}:{size}:{stamp}") }
+}
+
 #[tauri::command]
-pub async fn detect_track_key(app: tauri::AppHandle, expected_path: String, force: bool, position_ms: Option<u64>) -> Result<KeyResult, String> {
+pub async fn detect_track_key(app: tauri::AppHandle, expected_path: String, force: bool, position_ms: Option<u64>, vocal_only: Option<bool>) -> Result<KeyResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
 
         let state = app.state::<AppState>();
@@ -139,16 +169,19 @@ pub async fn detect_track_key(app: tauri::AppHandle, expected_path: String, forc
             _ => return Err("本地音源文件不存在或尚未完成".into()),
         };
         let stamp = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos()).unwrap_or(0);
+        let vocal_only = vocal_only.unwrap_or(false);
+        if vocal_only && position_ms.is_some() { return Err("人声识别不支持同时指定开头片段".into()); }
         if let Some(position) = position_ms {
             return analyze_window(&expected_path, position);
         }
-        let cache_key = format!("tonality_v1:{expected_path}:{}:{stamp}", meta.len());
+        let cache_key = cache_key(&expected_path, meta.len(), stamp, vocal_only);
         if !force {
             if let Some(raw) = db::get_setting(&state.db.lock(), &cache_key) {
                 if let Ok(result) = serde_json::from_str::<KeyResult>(&raw) { return Ok(result); }
             }
         }
-        let result = analyze(&expected_path, current.state.info.duration_ms)?;
+        let result = if vocal_only { analyze_vocals(&expected_path, current.state.info.duration_ms)? }
+            else { analyze(&expected_path, current.state.info.duration_ms)? };
         db::set_setting(&state.db.lock(), &cache_key, &serde_json::to_string(&result).map_err(|e| e.to_string())?);
         Ok(result)
     }).await.map_err(|e| e.to_string())?
@@ -158,6 +191,12 @@ pub async fn detect_track_key(app: tauri::AppHandle, expected_path: String, forc
 mod tests {
     use super::*;
     use std::{fs, io::Write};
+
+    #[test]
+    fn vocal_detection_never_reuses_the_accompaniment_dominated_mix_result() {
+        assert_ne!(cache_key("song.wav", 10, 20, true), cache_key("song.wav", 10, 20, false));
+        assert_eq!(cache_key("song.wav", 10, 20, false), "tonality_v1:song.wav:10:20");
+    }
 
     fn write_fixture_wav(path: &Path) {
         let frames = RATE as usize * 32;

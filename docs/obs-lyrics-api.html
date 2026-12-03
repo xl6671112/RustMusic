@@ -31,7 +31,23 @@ curl -X PATCH http://127.0.0.1:17844/settings -H "Authorization: Bearer YOUR_API
 <tr><td>POST /templates</td><td>正文 {"name":"我的模板"} 保存当前设置；可附加完整 settings 对象。最多 100 个模板，同名返回 409。</td></tr>
 <tr><td>POST /templates/{id}/apply</td><td>立即应用模板，无需正文</td></tr>
 <tr><td>DELETE /templates/{id}</td><td>删除指定模板</td></tr>
+<tr><td>POST /workshop/export</td><td>application/json 正文 {} 导出当前 Folia/JIZURA/已导入作品；{"id":"模板编号"} 导出指定模板。响应为完整 text/html 单文件作品包。</td></tr>
+<tr><td>POST /workshop/import</td><td>text/html 正文为完整 UTF-8 HTML 文件，最大 64 MiB；导入为本地风格并返回 id、name、settings。再调用 /templates/{id}/apply 应用。同名返回 409。</td></tr>
 </table>
+<h2>AI 编辑单文件歌词作品</h2>
+<p>导出与界面使用相同的作品打包器，包含原版效果代码、工作线程、字体和图片；不是颜色配置的近似重写。直接打开文件只显示作品名称、作者和项目来源。先导出，再修改文件中的 rustmusic-effect-* 效果脚本与 rustmusic-workshop JSON 信息，然后导入。播放器需已加载完成；后台隐藏时会短暂恢复内部网页处理，不显示或聚焦主窗口。处理超过 60 秒返回 503，失败时不会假装已创建模板。</p>
+<pre>curl -X POST http://127.0.0.1:17844/workshop/export -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" --data '{}' -o lyrics.html
+curl -X POST http://127.0.0.1:17844/workshop/import -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: text/html; charset=utf-8" --data-binary @lyrics.html
+curl -X POST http://127.0.0.1:17844/templates/RETURNED_ID/apply -H "Authorization: Bearer YOUR_API_KEY"</pre>
+<p>只能导入文件内容，不能传磁盘路径。HTML 单独使用 64 MiB 上限，其他 JSON 请求仍为 8 MB；素材沿用 32 MB 总量与原校验。API 不会替 AI 写任意磁盘文件。作品在隔离环境中运行，没有播放器原生权限，也不能读取 API Key 或访问外部网络。</p>
+<h2>让作品暴露设置</h2>
+<p>在 script#rustmusic-workshop 的 JSON 顶层添加 controls 数组，最多 40 项。控件支持 color 与 number，id 使用小写字母开头、后接小写字母/数字/连字符，最长 32 字符；label 最长 32 字。defaultValue 为字符串，number 另填有限的 min、max、正数 step。导入后歌词设置会出现默认收起的“作品设置”。</p>
+<pre>"controls": [
+  {"id":"highlight","label":"高亮颜色","type":"color","defaultValue":"#66ffcc"},
+  {"id":"spark-size","label":"粒子大小","type":"number","defaultValue":"8","min":1,"max":30,"step":1}
+]</pre>
+<p>用户修改或 AI PATCH /settings {"customHtmlValues":{"spark-size":12}} 后会保存并同步所有输出；GET /settings 的 workshopControls 可读取控件声明。效果可直接使用 CSS 变量 var(--rustmusic-highlight)、var(--rustmusic-spark-size)，数值单位用 calc(var(--rustmusic-spark-size) * 1px)。JavaScript 使用 RustMusicLyrics.getState().settings.customHtmlValues，并通过 RustMusicLyrics.subscribe(state =&gt; ...) 响应更新；未设置的值使用 controls 中的默认值。再导出会保留控件与已保存值。</p>
+<p>RustMusicLyrics.getState() 还提供 trackKey、lyrics.lines（timeMs/text/words）、positionMs、durationMs、playing、playbackRate、lyricOffsetMs 与 settings；asset('/fonts/文件编号.ttf') 或 asset('/folia-images/文件编号.png') 返回内嵌素材地址；首帧调用 ready()；onDispose(callback) 停止动画、计时器并释放自建资源。保留导出文件中的桥接脚本、许可证和来源，替换效果时移除原效果脚本以避免同时运行两套效果。</p>
 <h2>普通歌词与 HTML</h2>
 <p>preset 可选 classic、karaoke、neon、minimal、stage、nowplaying、nowplaying-liquid、nowplaying-skeuo、nowplaying-fly、aurora、hologram、ripple、danmaku；mode 可选 current、current-next、multi。size 12–120 整数，width 240–3000 整数，weight 400/600/700/800，align left/center/right，color 使用 #RRGGBB，strokeWidth 0–8，lineHeight 1–3，letterSpacing -2–20，translationSize 10–80，rows 1–8，offsetY -500–500。</p>
 <p>支持 motion、widget、css、htmlTuningEnabled、customHtmlEnabled、customHtml、customHtmlValues、font、fontFile、fontName、stroke、shadow、particleDissolve 与粒子参数、rawEffectsEnabled 与配色、bounceTrailType、bounceTrailDuration、bounceTrailLength。完整字段、数值范围与结构见 OpenAPI。</p>

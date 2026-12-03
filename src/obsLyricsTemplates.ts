@@ -65,6 +65,7 @@ export function updateLyricsTemplates(update: (templates: LyricsTemplate[]) => L
 }
 
 export async function exportLyricsTemplate(template: LyricsTemplate): Promise<Blob> {
+  if (template.settings.workshopFile) throw new Error("此风格包含独立效果代码，请使用导出 HTML 分享");
   const settings = templateSnapshot(template.settings);
   // Audio analysis and track identity belong to the local song, not a shared visual style.
   if (settings.jizura) {
@@ -102,7 +103,7 @@ export async function importLyricsTemplate(blob: Blob): Promise<LyricsTemplate> 
   }
   // Copy only known OBS settings; imported links cannot carry application/account settings.
   const keys = [...Object.keys(initial), "styleSettings", "officialCss", "officialStyleId", "officialStyleVersion", "htmlTuningEnabled",
-    "jizura", "pv", "foliaTunings", "foliaTuningEnabled", "foliaAppearance", "foliaAssets"];
+    "jizura", "pv", "foliaTunings", "foliaTuningEnabled", "foliaAppearance", "foliaAssets", "workshopControls"];
   const rawSettings = p.settings;
   const settings = loadLyricsSettings(Object.fromEntries(keys.filter(key => key in rawSettings).map(key => [key, rawSettings[key]])));
   await invoke("validate_obs_lyrics_template", { settings });

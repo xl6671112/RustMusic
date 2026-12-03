@@ -37,7 +37,8 @@ export type Appearance = Partial<Pick<Theme,
 
 export type AssetSlot = "monet" | "emoji" | "avatar" | "tempera";
 export type Asset = { id: string; name: string; file: string };
-export const imageUrls = (assets?: Asset[]) => assets?.map(({id, name, file}) => ({ id, name, url: `/folia-images/${file}` }));
+export const imageUrls = (assets?: Asset[]) => assets?.map(({id, name, file}) => ({ id, name, url:
+  (window as Window & { RustMusicLyrics?: { asset: (path: string) => string } }).RustMusicLyrics?.asset(`/folia-images/${file}`) ?? `/folia-images/${file}` }));
 
 export type FoliaSettings = {
   canvasOrientation?: "landscape" | "portrait";

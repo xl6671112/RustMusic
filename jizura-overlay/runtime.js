@@ -50,7 +50,7 @@
       if (!font || !/^[a-f0-9]{64}\.(ttf|otf|woff2?)$/i.test(file)) return;
       const id = key + '|' + file;
       if (importedFonts.has(id)) return;
-      const face = new FontFace(J.safeFamily((project.userFonts || []).find(item => item.key === key)?.family || key), `url("/fonts/${file}")`);
+      const face = new FontFace(J.safeFamily((project.userFonts || []).find(item => item.key === key)?.family || key), `url("${window.RustMusicLyrics?.asset(`/fonts/${file}`) || `/fonts/${file}`}")`);
       await face.load();
       if (activeGeneration !== generation) return;
       document.fonts.add(face);
@@ -62,6 +62,7 @@
       return J.restoreUserFonts(project.userFonts || []);
     }).then(() => {
       if (activeGeneration !== generation || !plan) return;
+      if (window.RustMusicLyrics) return document.fonts.ready;
       return J.ensureFonts(project.lyrics + project.title + project.artist, J.fontsOfPlan(plan));
     }).then(() => {
       if (activeGeneration === generation) {
@@ -77,7 +78,7 @@
     state = next;
     settings = preview || state.settings?.jizura || {};
     document.documentElement.style.visibility = state.canvasEnabled === false ? "hidden" : "";
-    if (!preview && (/^\/lyrics\/?$/.test(location.pathname) || /^\/canvas\//.test(location.pathname)) && state.settings?.preset !== "jizura") {
+    if (!preview && (/^\/lyrics\/?$/.test(location.pathname) || /^\/canvas\//.test(location.pathname)) && (state.settings?.preset !== "jizura" || state.settings?.workshopFile)) {
       location.reload();
       return;
     }
@@ -150,6 +151,7 @@
       renderer.frame(context, plan, time, { scale: canvas.width / plan.W, transparent: settings.transparent !== false });
       canvas.dataset.time = time.toFixed(3);
       canvas.dataset.transparent = String(settings.transparent !== false);
+      window.RustMusicLyrics?.ready();
       if (renderError) fail("", "render");
     } catch (reason) {
       fail(`歌词渲染失败：${String(reason)}`, "render");

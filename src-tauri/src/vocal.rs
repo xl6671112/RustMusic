@@ -47,6 +47,7 @@ pub struct VocalSource<S> {
     flush_frames: usize,
     wet_mix: f32,
     mix_step: f32,
+    isolate: bool,
 }
 
 impl<S: Source<Item = f32>> VocalSource<S> {
@@ -58,12 +59,23 @@ impl<S: Source<Item = f32>> VocalSource<S> {
 
     pub fn can_process(&self) -> bool { self.ch == 2 && self.host.is_some() }
 
+    pub(crate) fn isolated(inner: S) -> Result<Self, String> {
+        if inner.channels().get() != 2 { return Err("人声识别需要双通道音源".into()); }
+        let host = RemixHost::open(inner.sample_rate().get())
+            .map_err(|error| format!("人声分离插件不可用：{error}"))?;
+        let shared = Arc::new(VocalShared::new());
+        shared.set(100.0)?;
+        let mut source = Self::with_host(inner, shared, Some(host));
+        source.isolate = true;
+        Ok(source)
+    }
+
     fn with_host(inner: S, shared: Arc<VocalShared>, host: Option<RemixHost>) -> Self {
         let ch=inner.channels().get();
         let flush_frames=host.as_ref().map_or(0, RemixHost::latency);
         let mix_step=1.0/(inner.sample_rate().get() as f32*0.005).max(1.0);
         let wet_mix=if shared.amount()>0.0 {1.0} else {0.0};
-        Self { inner, shared, host, ch, ready: VecDeque::new(), pending: Vec::with_capacity(2048), dry_ready: VecDeque::new(), eof:false, flush_frames, wet_mix, mix_step }
+        Self { inner, shared, host, ch, ready: VecDeque::new(), pending: Vec::with_capacity(2048), dry_ready: VecDeque::new(), eof:false, flush_frames, wet_mix, mix_step, isolate: false }
     }
 }
 
@@ -83,7 +95,8 @@ impl<S: Source<Item = f32>> Iterator for VocalSource<S> {
                         if index%2==0 {
                             self.wet_mix+=(target-self.wet_mix).clamp(-self.mix_step,self.mix_step);
                         }
-                        self.ready.push_back(if self.wet_mix==0.0 {dry} else if self.wet_mix==1.0 {processed} else {dry+(processed-dry)*self.wet_mix});
+                        // Both signals share the plugin latency, so subtraction retains only removed vocals.
+                        self.ready.push_back(if self.isolate {dry-processed} else if self.wet_mix==0.0 {dry} else if self.wet_mix==1.0 {processed} else {dry+(processed-dry)*self.wet_mix});
                     }
                     self.pending.clear();
                 } else { self.ready.extend(self.pending.drain(..)); }
@@ -255,6 +268,14 @@ mod tests {
             assert!(delta > 0.1, "Remix did not process the fixture");
         }
         assert_ne!(outputs[1], outputs[2], "50 and 100 must select distinct plugin behavior");
+        let src=rodio::buffer::SamplesBuffer::new(rodio::ChannelCount::new(2).unwrap(),rodio::SampleRate::new(44100).unwrap(),source.clone());
+        let isolated:Vec<f32>=VocalSource::isolated(src).unwrap().collect();
+        assert_eq!(isolated.len(),source.len(),"key detection must keep vocals on the original timeline");
+        assert!(isolated.iter().all(|v|v.is_finite()));
+        assert!(isolated.iter().any(|v|v.abs()>1e-5),"vocal analysis must not receive a silent placeholder");
+        for ((vocal,music),dry) in isolated.iter().zip(&outputs[2]).zip(&source) {
+            assert!((vocal+music-dry).abs()<1e-5,"separated vocals and accompaniment must reconstruct the latency-aligned original");
+        }
         let shared=Arc::new(VocalShared::new());
         let src=rodio::buffer::SamplesBuffer::new(rodio::ChannelCount::new(2).unwrap(),rodio::SampleRate::new(44100).unwrap(),source.clone());
         let mut live=VocalSource::new(src,shared.clone());

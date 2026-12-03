@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "RustMusic 主窗口能力",
-  "windows": ["main", "desktop-lyrics", "host-console"],
+  "windows": ["main", "desktop-lyrics", "host-console", "lyrics-preview"],
   "permissions": [
     "core:default",
     "core:window:allow-minimize",

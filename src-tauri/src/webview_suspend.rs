@@ -40,6 +40,7 @@ pub(crate) fn show_main(app: &AppHandle) {
 /// 的推送。窗口本体常驻（关闭=隐藏），以可见性为准——按存在性判断的话，
 /// 关掉歌词后主窗口会永远无法挂起回收内存
 pub(crate) fn suspend_main_webview(app: &AppHandle) {
+    if crate::obs_lyrics_api::workshop_busy() { return; }
     // Automatic DAW control follows frontend track changes even while the player is in the tray.
     let dlyrics_visible = app
         .get_webview_window("desktop-lyrics")
