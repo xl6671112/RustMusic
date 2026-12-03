@@ -15,6 +15,7 @@ AppVersion=1.2.13
 AppPublisher=RustMusic
 DefaultDirName={autopf}\RustMusic
 DisableWelcomePage=no
+DisableDirPage=no
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\rustmusic.exe
 UninstallFilesDir={app}\resources
@@ -57,7 +58,7 @@ var
   ProgressPage: TOutputProgressWizardPage;
   SnapshotDir, Helper, LastError, CatalogVersion: String;
   ComponentIDs: TArrayOfString;
-  CatalogLoaded: Boolean;
+  CatalogLoaded, CatalogLoading: Boolean;
 
 function PhaseLabel(const Phase: String): String;
 begin
@@ -111,12 +112,14 @@ end;
 
 function LoadCatalog: Boolean;
 var
-  Ini, Section, Name, Size: String;
+  Ini, Section, Name, Size, Description: String;
   I, Count: Integer;
   Required: Boolean;
 begin
   Result := CatalogLoaded;
-  if Result then exit;
+  if Result or CatalogLoading then exit;
+  CatalogLoading := True;
+  try
   ProgressPage.SetText('正在获取安装组件', '请稍候');
   if not RunHelper('catalog "{#ReleaseURL}" "' + SnapshotDir + '"') then exit;
   Ini := SnapshotDir + '\components.ini';
@@ -134,14 +137,20 @@ begin
     Required := GetIniString(Section, 'required', '0', Ini) = '1';
     Name := GetIniString(Section, 'name', ComponentIDs[I], Ini);
     Size := GetIniString(Section, 'size', '0', Ini);
+    Description := GetIniString(Section, 'description', '', Ini);
     if Required then Name := Name + '（必选）';
-    ComponentPage.CheckListBox.AddCheckBox(Name + ' · ' + Size + ' 字节',
-      GetIniString(Section, 'description', '', Ini), 0, Required, not Required,
+    if Description <> '' then Name := Name + #13#10 + Description;
+    Size := '约 ' + IntToStr((StrToInt64Def(Size, 0) + 1048575) div 1048576) + ' MB';
+    ComponentPage.CheckListBox.AddCheckBox(Name,
+      Size, 0, Required, not Required,
       False, False, nil);
   end;
   ComponentPage.SubCaptionLabel.Caption := '版本 ' + CatalogVersion + ' · AI 模型可稍后在播放器中安装';
   CatalogLoaded := True;
   Result := True;
+  finally
+    CatalogLoading := False;
+  end;
 end;
 
 function IsWebView2Installed: Boolean;
@@ -187,8 +196,18 @@ begin
   Helper := ExpandConstant('{tmp}\component_setup.exe');
   ExtractTemporaryFile('component_setup.exe');
   ComponentPage := CreateInputOptionPage(wpSelectDir, '选择安装组件',
-    '主程序及必需依赖始终安装，AI 模型按需选择。', '', False, False);
+    '主程序及必需依赖始终安装，AI 模型按需选择。',
+    '正在获取组件列表。' + #13#10 + '模型特点和下载大小将在下方显示。', False, False);
   ProgressPage := CreateOutputProgressPage('在线安装 RustMusic', '');
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = ComponentPage.ID) and not CatalogLoaded and not CatalogLoading then begin
+    if not LoadCatalog then
+      ComponentPage.SubCaptionLabel.Caption :=
+        '无法获取组件列表。' + #13#10 + '请检查网络，点击“下一步”重试。';
+  end;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -200,8 +219,11 @@ begin
       Result := False;
       exit;
     end;
-    Result := LoadCatalog;
-    if not Result and not WizardSilent then MsgBox(LastError, mbError, MB_OK);
+  end;
+  if (CurPageID = ComponentPage.ID) and not CatalogLoaded then begin
+    LoadCatalog;
+    Result := False;
+    if not CatalogLoaded and not WizardSilent then MsgBox(LastError, mbError, MB_OK);
   end;
 end;
 
