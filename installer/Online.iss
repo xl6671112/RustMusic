@@ -165,6 +165,22 @@ begin
     ShellExec('open', 'https://go.microsoft.com/fwlink/?linkid=2124701', '', '', SW_SHOWNORMAL, ewNoWait, ExitCode);
 end;
 
+function InitializeUninstall: Boolean;
+var
+  ExitCode: Integer;
+begin
+  Result := Exec(ExpandConstant('{app}\resources\component_setup.exe'),
+    'check-uninstall "' + ExpandConstant('{app}') + '"', '', SW_HIDE,
+    ewWaitUntilTerminated, ExitCode);
+  if Result then Result := ExitCode = 0;
+  if not Result then begin
+    Log('Component uninstall preflight failed: ' + IntToStr(ExitCode));
+    SuppressibleMsgBox('卸载检查未通过，组件信息可能不完整或文件正在使用。' + #13#10 +
+      '请先关闭使用这些组件的程序，再重试卸载。当前未删除任何文件。',
+      mbError, MB_OK, IDOK);
+  end;
+end;
+
 procedure InitializeWizard;
 begin
   SnapshotDir := ExpandConstant('{tmp}\component-snapshot');

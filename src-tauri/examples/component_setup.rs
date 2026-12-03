@@ -22,8 +22,9 @@ fn run()->Result<(),String> {
                 }
             })?;
         }
+        Some("check-uninstall") if args.len()==3 => component_update::check_uninstall(std::path::Path::new(&args[2]))?,
         Some("uninstall") if args.len()==3 => component_update::uninstall(std::path::Path::new(&args[2]))?,
-        _=>return Err("Usage: component_setup info | catalog <release-url> <snapshot-dir> | install <snapshot-dir> <install-dir> <component-ids> [progress.ini] | uninstall <install-dir>".into()),
+        _=>return Err("Usage: component_setup info | catalog <release-url> <snapshot-dir> | install <snapshot-dir> <install-dir> <component-ids> [progress.ini] | check-uninstall <install-dir> | uninstall <install-dir>".into()),
     }
     Ok(())
 }

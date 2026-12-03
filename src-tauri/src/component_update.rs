@@ -279,22 +279,33 @@ fn reject_newer_executable(root:&Path, incoming:&str)->Result<(),String> {
 #[cfg(not(windows))]
 fn reject_newer_executable(_: &Path,_:&str)->Result<(),String> {Ok(())}
 
-pub fn uninstall(root:&Path)->Result<(),String> {
+fn uninstall_files(root:&Path)->Result<Vec<PathBuf>,String> {
     let manifest=verify(&fs::read(root.join(INSTALLED_MANIFEST)).map_err(|e|e.to_string())?,&fs::read_to_string(root.join(INSTALLED_SIGNATURE)).map_err(|e|e.to_string())?)?;
     let receipt:Receipt=serde_json::from_slice(&fs::read(root.join(RECEIPT)).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
-    let components=manifest.selected(&receipt.selected)?;let mut files=Vec::new();let mut directories=BTreeSet::new();
+    let components=manifest.selected(&receipt.selected)?;let mut files=Vec::new();
     for c in components {for f in &c.files {
         let path=target(root,&f.path)?;
-        if matches(&path,f)? {
-            fs::OpenOptions::new().write(true).open(&path).map_err(|_|format!("Please close applications using {} before uninstalling",f.path))?;
-            files.push(path);
-        }
+        if matches(&path,f)? {files.push(path);}
     }}
+    files.extend([RECEIPT,INSTALLED_MANIFEST,INSTALLED_SIGNATURE].map(|name|root.join(name)));
+    for file in &files {uninstall_access(file)?;}
+    Ok(files)
+}
+fn uninstall_access(path:&Path)->Result<(),String> {
+    let meta=fs::symlink_metadata(path).map_err(|e|e.to_string())?;
+    if linked(&meta) || !meta.is_file() || meta.permissions().readonly() {return Err(format!("Cannot safely remove {}",path.display()));}
+    let mut options=fs::OpenOptions::new();options.read(true);
+    #[cfg(windows)] {use std::os::windows::fs::OpenOptionsExt;options.access_mode(0x10000).share_mode(7);}
+    options.open(path).map_err(|_|format!("Please close applications using {} before uninstalling",path.display()))?;
+    Ok(())
+}
+pub fn check_uninstall(root:&Path)->Result<(),String> {uninstall_files(root).map(|_|())}
+pub fn uninstall(root:&Path)->Result<(),String> {
+    let files=uninstall_files(root)?;let mut directories=BTreeSet::new();
     for file in files {
         fs::remove_file(&file).map_err(|e|e.to_string())?;
         let mut parent=file.parent();while let Some(path)=parent {if path==root {break;}directories.insert(path.to_owned());parent=path.parent();}
     }
-    for name in [RECEIPT,INSTALLED_MANIFEST,INSTALLED_SIGNATURE] {fs::remove_file(root.join(name)).map_err(|e|e.to_string())?;}
     for directory in directories.into_iter().rev() {let _=fs::remove_dir(directory);}
     Ok(())
 }
@@ -364,5 +375,16 @@ mod tests {
         let root=sandbox();fs::write(root.0.join("outside"),b"core").unwrap();
         #[cfg(unix)] {std::os::unix::fs::symlink(root.0.join("outside"),root.0.join("rustmusic.exe")).unwrap();assert!(changed_files(&root.0,&manifest().selected(&[]).unwrap()).is_err());}
         #[cfg(windows)] {use std::os::windows::fs::MetadataExt;assert!(!linked(&fs::metadata(&root.0).unwrap()));assert_eq!(fs::metadata(&root.0).unwrap().file_attributes()&0x400,0);}
+    }
+    #[cfg(windows)]
+    #[test]
+    fn uninstall_precheck_respects_delete_sharing_without_changing_files() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let root=sandbox();let path=root.0.join("managed.dll");fs::write(&path,b"keep").unwrap();
+        uninstall_access(&path).unwrap();
+        let lock=fs::OpenOptions::new().read(true).share_mode(3).open(&path).unwrap();
+        assert!(uninstall_access(&path).is_err(),"Read/write sharing alone does not authorize removing a file another application has locked against deletion");
+        drop(lock);assert_eq!(fs::read(&path).unwrap(),b"keep","Preflight must leave both successful and blocked files untouched");
+        uninstall_access(&path).unwrap();
     }
 }
