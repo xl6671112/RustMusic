@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Copy, Download, Eye, EyeOff, Plus, RotateCw, Share2 } from "lucide-react";
+import { Copy, Download, Eye, EyeOff, Plus, RotateCw, Share2, Trash2 } from "lucide-react";
 
 import { defaultStyleValues, initial, loadLyricsSettings, presets, styleFields, styleKey, widgets, type Config, type StyleField } from "../obsLyricsPresets";
 import { fetchStyles, saveLyricsSettings, type StylePack } from "../obsLyricsUpdates";
@@ -201,6 +201,18 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
       catch {setStatus("分享链接已生成，可选中复制")}
     }catch(error){setStatus(`分享失败：${String(error)}`)}finally{templatePending.current=false;setTemplateBusy(false)}
   }
+  async function deleteStyle(){
+    const selected=styleTemplates?.find(template=>template.id===draft.localStyleId);
+    if(!selected||creatingStylePending.current||templatePending.current)return;
+    if(!window.confirm(`确定删除歌词风格“${selected.name}”？`))return;
+    creatingStylePending.current=true;setCreatingStyle(true);
+    try {
+      const next=await updateLyricsTemplates(latest=>latest.filter(template=>template.id!==selected.id));
+      setStyleTemplates(next);
+      setDraft(value=>value.localStyleId===selected.id?{...initial,autoUpdateStyles:value.autoUpdateStyles}:value);
+      setShareLink("");setStatus(`已删除歌词风格“${selected.name}”`);
+    }catch(error){setStatus(`删除失败：${String(error)}`)}finally{creatingStylePending.current=false;setCreatingStyle(false)}
+  }
   async function importStyle(){
     if(templatePending.current||creatingStylePending.current||styleTemplates===null)return;
     templatePending.current=true;setTemplateBusy(true);
@@ -305,6 +317,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
           {pack.styles.length>0&&<optgroup label="官网歌词样式">{pack.styles.map(x=><option key={`official:${x.id}`} value={`official:${x.id}`}>{x.name} · 官网</option>)}</optgroup>}
         </select>
         {draft.localStyleId&&styleTemplates?.some(template=>template.id===draft.localStyleId)&&<button type="button" className={ctl+" inline-flex w-9 shrink-0 items-center justify-center !px-0"} title="分享歌词风格" aria-label="分享歌词风格" disabled={templateBusy||creatingStyle||saving} onClick={()=>void shareStyle()}><Share2 size={15}/></button>}
+        {draft.localStyleId&&styleTemplates?.some(template=>template.id===draft.localStyleId)&&<button type="button" className={ctl+" inline-flex w-9 shrink-0 items-center justify-center !px-0"} title="删除歌词风格" aria-label="删除歌词风格" disabled={templateBusy||creatingStyle||saving} onClick={()=>void deleteStyle()}><Trash2 size={15}/></button>}
         {styleTemplates===null&&<button type="button" className={ctl+" inline-flex w-9 shrink-0 items-center justify-center !px-0"} title="重新读取歌词风格" aria-label="重新读取歌词风格" onClick={()=>void refreshTemplates()}><RotateCw size={15}/></button>}
         </div>
         <div className="flex min-w-0 flex-wrap gap-2">

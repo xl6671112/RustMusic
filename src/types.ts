@@ -421,6 +421,7 @@ export interface UpdateInfo {
   publishedAt: string;
   /** 当前安装方式能否应用内自动更新（false → 弹窗引导前往发布页） */
   canInstall: boolean;
+  componentUpdate?: boolean;
 }
 
 export interface UserPlaylistMeta {

@@ -70,7 +70,7 @@ static void receive_and_check(spoutDX& receiver, void* sender, ID3D11Texture2D* 
     require(false, "Receiver did not produce the expected colors and alpha within 50 frames");
 }
 
-static int check_webview(const char* name, int seconds, bool fixture, bool cached = false) {
+static int check_webview(const char* name, int seconds, bool fixture, bool cached = false, bool animated = true) {
     DisableSpoutLog();
     spoutDX receiver;
     require(receiver.OpenDirectX11(), "Open external receiver");
@@ -85,6 +85,8 @@ static int check_webview(const char* name, int seconds, bool fixture, bool cache
     UINT missing_samples = 0;
     UINT counter_resets = 0;
     UINT shared_handle_changes = 0;
+    UINT white_canvas_samples = 0;
+    UINT dark_canvas_samples = 0;
     HANDLE first_handle = nullptr;
     ComPtr<ID3D11Texture2D> cached_texture;
     spoutFrameCount cached_sync;
@@ -139,14 +141,20 @@ static int check_webview(const char* name, int seconds, bool fixture, bool cache
         require(SUCCEEDED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Read external frame");
         unsigned long long hash = 14695981039346656037ULL;
         bool visible = false;
+        UINT scanned_pixels = 0, white_pixels = 0, dark_pixels = 0;
         for (UINT y = 0; y < description.Height; y += 2) {
             const auto row = static_cast<unsigned char*>(mapped.pData) + y * mapped.RowPitch;
             for (UINT x = 0; x < description.Width * 4; x += 4) {
                 visible = visible || row[x + 3] > 0;
+                ++scanned_pixels;
+                if (row[x] >= 245 && row[x + 1] >= 245 && row[x + 2] >= 245 && row[x + 3] >= 245) ++white_pixels;
+                if (row[x] < 32 && row[x + 1] < 32 && row[x + 2] < 32 && row[x + 3] >= 32) ++dark_pixels;
                 for (UINT c = 0; c < 4; ++c) { hash ^= row[x + c]; hash *= 1099511628211ULL; }
             }
         }
         hashes.insert(hash);
+        if (white_pixels > scanned_pixels * 9 / 10) ++white_canvas_samples;
+        if (dark_pixels > scanned_pixels * 9 / 10) ++dark_canvas_samples;
         if (GetTickCount64() + 3000 >= deadline) tail_hashes.insert(hash);
         if (visible) ++visible_samples;
         if (frame_path) {
@@ -179,13 +187,13 @@ static int check_webview(const char* name, int seconds, bool fixture, bool cache
         printf("%s[%u,%u]", separator ? "," : "", size.first, size.second);
         separator = true;
     }
-    printf("],\"rgba\":[");
+    printf("],\"whiteCanvasSamples\":%u,\"darkCanvasSamples\":%u,\"rgba\":[", white_canvas_samples, dark_canvas_samples);
     for (size_t i = 0; i < colors.size(); ++i) {
         const auto c = colors[i];
         printf("%s[%u,%u,%u,%u]", i ? "," : "", c[0], c[1], c[2], c[3]);
     }
     printf("]}\n");
-    require(samples > 1 && advancing_frames > 0, "External Spout frames are not advancing");
+    require(samples > 1 && (!animated || advancing_frames > 0), "External Spout frames are not advancing");
     require(visible_samples > 0, "External Spout image remained fully transparent");
     if (!fixture) return 0;
     require(hashes.size() > 1, "External lyric animation did not change");
@@ -213,6 +221,9 @@ int main(int argc, char** argv) {
         }
         if (argc >= 3 && strcmp(argv[1], "--receive-any") == 0) {
             return check_webview(argv[2], argc >= 4 ? std::max(2, atoi(argv[3])) : 6, false);
+        }
+        if (argc >= 3 && strcmp(argv[1], "--receive-static") == 0) {
+            return check_webview(argv[2], argc >= 4 ? std::max(2, atoi(argv[3])) : 6, false, false, false);
         }
         if (argc >= 3 && strcmp(argv[1], "--receive-cached") == 0) {
             return check_webview(argv[2], argc >= 4 ? std::max(2, atoi(argv[3])) : 6, false, true);

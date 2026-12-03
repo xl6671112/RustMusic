@@ -1,10 +1,10 @@
 //! WebView2 composition frames stay on the GPU through the game-capture swap chain.
 use std::{cell::RefCell, path::PathBuf, sync::{Arc, Condvar, Mutex, mpsc, atomic::{AtomicBool, Ordering}}, time::Duration};
 use tauri::AppHandle;
-use webview2_com::{Microsoft::Web::WebView2::Win32::*, CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler, CreateCoreWebView2CompositionControllerCompletedHandler, NavigationCompletedEventHandler};
+use webview2_com::{Microsoft::Web::WebView2::Win32::*, CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler, CreateCoreWebView2CompositionControllerCompletedHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler};
 use windows::{core::{Interface, HSTRING, PCWSTR}, Graphics::{Capture::{Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession}, DirectX::{Direct3D11::IDirect3DDevice, DirectXPixelFormat}, SizeInt32}, System::{DispatcherQueue, DispatcherQueueController}, UI::Composition::{Compositor, ContainerVisual, Desktop::DesktopWindowTarget}, Win32::{Foundation::{HWND, RECT}, System::WinRT::{Composition::ICompositorDesktopInterop, CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT}}};
 
-type FrameSlot = Arc<(Mutex<Option<Result<Direct3D11CaptureFrame, String>>>, Condvar, AtomicBool)>;
+type FrameSlot = Arc<(Mutex<Option<Result<Direct3D11CaptureFrame, String>>>, Condvar, AtomicBool, AtomicBool)>;
 fn source_bounds(width: u32, height: u32) -> RECT {
     // Composition visuals stay at (0, 0); keep WebView2's invisible input HWND off the desktop.
     RECT { left: -32768, top: -32768, right: -32768 + width as i32, bottom: -32768 + height as i32 }
@@ -79,7 +79,7 @@ impl std::ops::Deref for GpuFrame {
 impl Drop for GpuFrame { fn drop(&mut self) { let _ = self.0.Close(); } }
 impl GpuSource {
     pub(super) fn start(app: &AppHandle, hwnd: isize, url: String, data: PathBuf, device: IDirect3DDevice, width: u32, height: u32) -> Result<Self, String> {
-        let frames: FrameSlot = Arc::new((Mutex::new(None), Condvar::new(), AtomicBool::new(false)));
+        let frames: FrameSlot = Arc::new((Mutex::new(None), Condvar::new(), AtomicBool::new(false), AtomicBool::new(true)));
         let source_frames = frames.clone();
         let (tx, rx) = mpsc::channel();
         let device = windows::core::AgileReference::new(&device).map_err(|e| e.to_string())?;
@@ -134,13 +134,31 @@ impl GpuSource {
                             controller.SetIsVisible(true).map_err(|e| e.to_string())?;
                             composition.SetRootVisualTarget(&web_visual).map_err(|e| e.to_string())?;
                             let core = controller.CoreWebView2().map_err(|e| e.to_string())?;
+                            let starting_frames = frames.clone();
+                            let starting = NavigationStartingEventHandler::create(Box::new(move |_, _| {
+                                // Keep the receiver's existing GPU texture while a new document loads.
+                                starting_frames.3.store(true, Ordering::SeqCst);
+                                if let Ok(mut slot) = starting_frames.0.lock() { if let Some(Ok(frame)) = slot.take() { let _ = frame.Close(); } }
+                                Ok(())
+                            }));
+                            let mut starting_token = 0;
+                            core.add_NavigationStarting(&starting, &mut starting_token).map_err(|e| e.to_string())?;
                             let navigation_frames = frames.clone();
+                            let navigation_pool: Arc<Mutex<Option<Direct3D11CaptureFramePool>>> = Arc::new(Mutex::new(None));
+                            let completed_pool = navigation_pool.clone();
                             let navigation = NavigationCompletedEventHandler::create(Box::new(move |_, args| {
                                 if let Some(args) = args {
                                     let mut success = windows::core::BOOL::default();
                                     args.IsSuccess(&mut success)?;
                                     if !success.as_bool() {
                                         if let Ok(mut slot) = navigation_frames.0.lock() { *slot = Some(Err("歌词网页加载失败".into())); navigation_frames.1.notify_one(); }
+                                    } else {
+                                        if let Ok(mut slot) = navigation_frames.0.lock() {
+                                            if let Some(Ok(frame)) = slot.take() { let _ = frame.Close(); }
+                                            // FrameArrived may be queued behind navigation completion.
+                                            if let Ok(pool) = completed_pool.lock() { if let Some(pool) = pool.as_ref() { while let Ok(frame) = pool.TryGetNextFrame() { let _ = frame.Close(); } } }
+                                            navigation_frames.3.store(false, Ordering::SeqCst);
+                                        }
                                     }
                                 }
                                 Ok(())
@@ -150,6 +168,7 @@ impl GpuSource {
                             let item = GraphicsCaptureItem::CreateFromVisual(&root).map_err(|e| format!("无法创建网页 GPU 合成画面：{e}"))?;
                             let size = SizeInt32 { Width: width as i32, Height: height as i32 };
                             let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&device, DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, size).map_err(|e| e.to_string())?;
+                            *navigation_pool.lock().map_err(|e| e.to_string())? = Some(pool.clone());
                             let frame_slot = frames.clone();
                             let frame_token = pool.FrameArrived(&windows::Foundation::TypedEventHandler::<Direct3D11CaptureFramePool, windows::core::IInspectable>::new(move |pool, _| {
                                 if let Some(pool) = pool.as_ref() {
@@ -157,6 +176,7 @@ impl GpuSource {
                                     if let Ok(mut slot) = frame_slot.0.lock() {
                                         if frame_slot.2.load(Ordering::SeqCst) { return Ok(()); }
                                         let frame = pool.TryGetNextFrame().map_err(|e| e.to_string());
+                                        if frame_slot.3.load(Ordering::SeqCst) { if let Ok(frame) = frame { let _ = frame.Close(); } return Ok(()); }
                                         if slot.as_ref().is_some_and(Result::is_err) { if let Ok(frame) = frame { let _ = frame.Close(); } return Ok(()); }
                                         if let Some(Ok(old)) = slot.replace(frame) { let _ = old.Close(); }
                                         frame_slot.1.notify_one();

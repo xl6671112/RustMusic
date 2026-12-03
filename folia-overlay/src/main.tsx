@@ -229,8 +229,13 @@ function FoliaOverlay({ state, live }: {
     monetPortraitImage: imageUrls(assets?.monet)?.[0],
     temperaLayerImageAssets: imageUrls(assets?.tempera),
     background: { transparent: !showBackground },
-  }, (tunings?.[mode] ? {
-    [mode]: { ...getFoliaTuningDefaults()[mode] as Record<string, unknown>, ...tunings[mode] as Record<string, unknown> },
+  }, (tunings?.[mode] || (mode === "lumiere" && !showBackground) ? {
+    [mode]: {
+      ...getFoliaTuningDefaults()[mode] as Record<string, unknown>,
+      ...tunings?.[mode] as Record<string, unknown>,
+      // Lumiere's dark field is a full-canvas backdrop, including in transparent output.
+      ...(mode === "lumiere" && !showBackground ? { darkField: 0 } : {}),
+    },
   } : {}) as VisualizerTuningBundle), [audioPower, currentTime, currentLineIndex, lines, mode, theme, subtitleTheme, subtitleContentMode, appearance, assets, state, tunings, showBackground]);
 
   useEffect(() => {

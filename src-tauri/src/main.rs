@@ -61,6 +61,7 @@ mod streaming;
 mod symdec;
 mod tray;
 mod updater;
+mod component_update;
 #[cfg(windows)]
 mod wasapi_out;
 #[cfg(not(windows))]

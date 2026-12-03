@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('Prepare','Finalize')][string]$Action,
     [Parameter(Mandatory)][string]$Destination,
     [string]$SourceDirectory = '',
-    [string]$Version = '1.2.13',
+    [string]$Version = '1.2.14',
     [string]$DownloadMap = '',
     [string]$SignerExecutable = '',
     [string]$SigningKey = '',
@@ -41,7 +41,7 @@ function Check-Url([string]$Value) {
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Version must be x.y.z' }
 if ($Action -eq 'Prepare') {
-    if (-not $SourceDirectory) { $SourceDirectory = Join-Path $root '_release/Release-1.2.13/full' }
+    if (-not $SourceDirectory) { $SourceDirectory = Join-Path $root '_release/Release-1.2.14/full' }
     $source = (Resolve-Path -LiteralPath $SourceDirectory).Path
     if (Test-Path -LiteralPath $output) { throw 'Refusing to overwrite component output' }
     $exe = Join-Path $source 'rustmusic.exe'

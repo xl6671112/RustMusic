@@ -7,6 +7,9 @@ pub const PUBLIC_KEY: &str = "18a4f79c46c309b68d1b4c59b1b0e7676ebbb33cccf14e947f
 const RECEIPT: &str = ".rustmusic-components.json";
 const INSTALLED_MANIFEST: &str = ".rustmusic-component-manifest.json";
 const INSTALLED_SIGNATURE: &str = ".rustmusic-component-manifest.sig";
+const UPDATE_RECEIPT: &str = ".rustmusic-update-components.json";
+const UPDATE_MANIFEST: &str = ".rustmusic-update-manifest.json";
+const UPDATE_SIGNATURE: &str = ".rustmusic-update-manifest.sig";
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -151,14 +154,17 @@ pub fn catalog(url:&str, output:&Path)->Result<Manifest,String> {
     Err(format!("Unable to load verified component catalog: {error}"))
 }
 fn download(c:&Component, path:&Path, progress:&mut impl FnMut(&str,u64,u64))->Result<(),String> {
+    download_cancellable(c,path,progress,&mut ||false)
+}
+fn download_cancellable(c:&Component, path:&Path, progress:&mut impl FnMut(&str,u64,u64), cancelled:&mut impl FnMut()->bool)->Result<(),String> {
     let mut error=String::new();
     for url in std::iter::once(&c.archive_url).chain(c.mirrors.iter()) {
         let attempt=(|| {
             let mut input=response(url)?.into_reader(); let mut file=fs::File::create(path).map_err(|e|e.to_string())?; let mut total=0; let mut h=Sha256::new(); let mut buf=[0;65536];
-            loop { let n=input.read(&mut buf).map_err(|e|e.to_string())?; if n==0 {break;} total+=n as u64; if total>c.size { return Err("Component archive exceeds expected size".into()); } file.write_all(&buf[..n]).map_err(|e|e.to_string())?;h.update(&buf[..n]);progress("download",total,c.size); }
+            loop { if cancelled() {return Err("Update download cancelled".into());} let n=input.read(&mut buf).map_err(|e|e.to_string())?; if n==0 {break;} total+=n as u64; if total>c.size { return Err("Component archive exceeds expected size".into()); } file.write_all(&buf[..n]).map_err(|e|e.to_string())?;h.update(&buf[..n]);progress("download",total,c.size); }
             if total!=c.size || !hex::encode(h.finalize()).eq_ignore_ascii_case(&c.sha256) { return Err("Component archive checksum mismatch".into()); } file.sync_all().map_err(|e|e.to_string())
         })();
-        match attempt { Ok(())=>return Ok(()),Err(e)=>{error=e;let _=fs::remove_file(path);} }
+        match attempt { Ok(())=>return Ok(()),Err(e)=>{error=e;let _=fs::remove_file(path);if cancelled() {return Err(error);}} }
     }
     Err(format!("All component download routes failed: {error}"))
 }
@@ -229,21 +235,54 @@ pub fn install(snapshot:&Path, root:&Path, requested:&[String], mut progress:imp
     progress("complete",1,1);Ok(())
 }
 fn transaction(root:&Path,payload:&Path,paths:&[String],mut progress:impl FnMut(u64,u64))->Result<(),String> {
+    transaction_checked(root,payload,paths,&mut progress,||Ok(()))
+}
+#[cfg(windows)]
+fn replace_file(replacement:&Path,destination:&Path,backup:Option<&Path>)->Result<(),String> {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name="kernel32")]
+    extern "system" {fn ReplaceFileW(replaced:*const u16,replacement:*const u16,backup:*const u16,flags:u32,exclude:*mut std::ffi::c_void,reserved:*mut std::ffi::c_void)->i32;}
+    let wide=|path:&Path|path.as_os_str().encode_wide().chain(Some(0)).collect::<Vec<_>>();
+    let destination=wide(destination);let replacement=wide(replacement);let backup=backup.map(wide);
+    if unsafe {ReplaceFileW(destination.as_ptr(),replacement.as_ptr(),backup.as_ref().map_or(std::ptr::null(),|v|v.as_ptr()),0,std::ptr::null_mut(),std::ptr::null_mut())}==0 {return Err(std::io::Error::last_os_error().to_string());}Ok(())
+}
+fn transaction_checked(root:&Path,payload:&Path,paths:&[String],mut progress:impl FnMut(u64,u64), validate:impl FnOnce()->Result<(),String>)->Result<(),String> {
     let backup=root.join(format!(".component-backup-{:016x}",rand::random::<u64>()));fs::create_dir(&backup).map_err(|e|e.to_string())?;
     let mut committed:Vec<(PathBuf,Option<PathBuf>)>=Vec::new();
     let result:Result<(),String>=(|| {
         for (i,name) in paths.iter().enumerate() {
-            let path=if [RECEIPT,INSTALLED_MANIFEST,INSTALLED_SIGNATURE].contains(&name.as_str()) {root.join(name)} else {target(root,name)?};
+            let path=if [RECEIPT,INSTALLED_MANIFEST,INSTALLED_SIGNATURE,UPDATE_RECEIPT,UPDATE_MANIFEST,UPDATE_SIGNATURE].contains(&name.as_str()) {root.join(name)} else {target(root,name)?};
+            if fs::symlink_metadata(&path).is_ok_and(|meta|linked(&meta)) {return Err("Component metadata cannot be a link".into());}
             fs::create_dir_all(path.parent().ok_or("Invalid install path")?).map_err(|e|e.to_string())?;
             let new=backup.join(format!("{i}.new"));fs::copy(payload.join(name),&new).map_err(|e|e.to_string())?;
-            let old=if path.exists() {let old=backup.join(format!("{i}.old"));fs::rename(&path,&old).map_err(|e|e.to_string())?;Some(old)} else {None};
-            committed.push((path.clone(),old));fs::rename(&new,&path).map_err(|e|e.to_string())?;progress(i as u64+1,paths.len() as u64);
+            #[cfg(windows)] {
+                let old=if path.exists() {
+                    let old=backup.join(format!("{i}.old"));
+                    if let Err(error)=replace_file(&new,&path,Some(&old)) {
+                        // ReplaceFileW may return an error after moving the original to its backup.
+                        if old.exists() {committed.push((path.clone(),Some(old)));}
+                        return Err(error);
+                    }
+                    Some(old)
+                } else {fs::rename(&new,&path).map_err(|e|e.to_string())?;None};
+                committed.push((path.clone(),old));
+            }
+            #[cfg(not(windows))] {
+                let old=if path.exists() {let old=backup.join(format!("{i}.old"));fs::rename(&path,&old).map_err(|e|e.to_string())?;Some(old)} else {None};
+                committed.push((path.clone(),old));fs::rename(&new,&path).map_err(|e|e.to_string())?;
+            }
+            progress(i as u64+1,paths.len() as u64);
         }
-        Ok(())
+        validate()
     })();
     if let Err(error)=result {
         let mut failures=Vec::new();
         for (path,old) in committed.into_iter().rev() {
+            #[cfg(windows)]
+            if let Some(old)=old.as_ref().filter(|_|path.exists()) {
+                if let Err(error)=replace_file(old,&path,None) {failures.push(error);}
+                continue;
+            }
             if path.exists() {if let Err(e)=fs::remove_file(&path) {failures.push(e.to_string());continue;}}
             if let Some(old)=old {if let Err(e)=fs::rename(old,path) {failures.push(e.to_string());}}
         }
@@ -251,6 +290,72 @@ fn transaction(root:&Path,payload:&Path,paths:&[String],mut progress:impl FnMut(
         let _=fs::remove_dir_all(&backup);return Err(format!("Install failed and previous files were restored: {error}"));
     }
     let _=fs::remove_dir_all(&backup);Ok(())
+}
+
+fn update_components(manifest:&Manifest)->Result<Vec<&Component>,String> {
+    let selected=manifest.selected(&[])?;
+    for component in &selected {for file in &component.files {
+        let path=file.path.to_ascii_lowercase();let first=path.split('/').next().unwrap_or("");
+        let model_folder=first.strip_prefix("ai").is_some_and(|v|!v.is_empty()&&v.bytes().all(|b|b.is_ascii_digit()));
+        let name=path.rsplit('/').next().unwrap_or("");
+        let runtime=name.ends_with(".dll")&&(name.starts_with("msvcp140")||name.starts_with("vcruntime140")||matches!(name,"concrt140.dll"|"vccorlib140.dll"));
+        if model_folder || [".onnx",".pth",".pt",".ckpt",".safetensors"].iter().any(|ext|name.ends_with(ext)) || (runtime&&!path.starts_with("ai/_internal/numpy.libs/")) {return Err(format!("Update catalog includes an optional model or system runtime: {}",file.path));}
+    }}
+    Ok(selected)
+}
+pub fn update_plan(snapshot:&Path,root:&Path)->Result<(String,u64),String> {
+    let manifest=verify(&fs::read(snapshot.join("manifest.json")).map_err(|e|e.to_string())?,&fs::read_to_string(snapshot.join("manifest.sig")).map_err(|e|e.to_string())?)?;
+    reject_newer_executable(root,&manifest.version)?;
+    let selected=update_components(&manifest)?;let changed=changed_files(root,&selected)?;
+    let total=selected.iter().filter(|c|c.files.iter().any(|f|changed.iter().any(|v|v.path==f.path))).map(|c|c.size).sum();
+    Ok((manifest.version,total))
+}
+pub fn prepare_update(snapshot:&Path,root:&Path,mut progress:impl FnMut(&str,u64,u64),mut cancelled:impl FnMut()->bool)->Result<(),String> {
+    let manifest=verify(&fs::read(snapshot.join("manifest.json")).map_err(|e|e.to_string())?,&fs::read_to_string(snapshot.join("manifest.sig")).map_err(|e|e.to_string())?)?;
+    reject_newer_executable(root,&manifest.version)?;
+    let selected=update_components(&manifest)?;let changed=changed_files(root,&selected)?;
+    let total:u64=selected.iter().filter(|c|c.files.iter().any(|f|changed.iter().any(|v|v.path==f.path))).map(|c|c.size).sum();let mut received=0;
+    let payload=snapshot.join("update-payload");fs::create_dir(&payload).map_err(|e|e.to_string())?;
+    for component in &selected {
+        if cancelled() {return Err("Update download cancelled".into());}
+        if component.files.iter().any(|f|changed.iter().any(|v|v.path==f.path)) {
+            let archive=snapshot.join(format!("update-{}.zip",component.id));
+            download_cancellable(component,&archive,&mut |phase,done,_|progress(phase,received+done,total),&mut cancelled)?;
+            extract(component,&archive,&payload)?;received+=component.size;let _=fs::remove_file(archive);
+        }
+    }
+    for file in &changed {if !matches(&target(&payload,&file.path)?,file)? {return Err("Prepared update file failed verification".into());}}
+    let helper=selected.iter().flat_map(|c|c.files.iter()).find(|f|f.path=="resources/component_setup.exe").ok_or("Update catalog is missing its installation helper")?;
+    let staged=target(&payload,&helper.path)?;let source=if matches(&staged,helper)? {staged} else {target(root,&helper.path)?};
+    if !matches(&source,helper)? {return Err("Update installation helper failed verification".into());}
+    fs::copy(source,snapshot.join("update-helper.exe")).map_err(|e|e.to_string())?;
+    progress("complete",total,total);Ok(())
+}
+pub fn verified_update_helper(snapshot:&Path)->Result<PathBuf,String> {
+    let manifest=verify(&fs::read(snapshot.join("manifest.json")).map_err(|e|e.to_string())?,&fs::read_to_string(snapshot.join("manifest.sig")).map_err(|e|e.to_string())?)?;
+    let selected=update_components(&manifest)?;
+    let expected=selected.iter().flat_map(|c|c.files.iter()).find(|f|f.path=="resources/component_setup.exe").ok_or("Update catalog is missing its installation helper")?;
+    let helper=snapshot.join("update-helper.exe");
+    if !matches(&helper,expected)? || fs::symlink_metadata(&helper).is_ok_and(|m|linked(&m)) {return Err("Update installation helper failed verification".into());}Ok(helper)
+}
+pub fn apply_update(snapshot:&Path,root:&Path)->Result<(),String> {
+    let manifest=verify(&fs::read(snapshot.join("manifest.json")).map_err(|e|e.to_string())?,&fs::read_to_string(snapshot.join("manifest.sig")).map_err(|e|e.to_string())?)?;
+    reject_newer_executable(root,&manifest.version)?;
+    let selected=update_components(&manifest)?;let changed=changed_files(root,&selected)?;
+    let root=root.canonicalize().map_err(|e|e.to_string())?;let payload=snapshot.join("update-payload");
+    for file in &changed {
+        if !matches(&target(&payload,&file.path)?,file)? {return Err("Installation changed after download; no files were installed".into());}
+        let path=target(&root,&file.path)?;
+        if path.exists() {uninstall_access(&path)?;fs::OpenOptions::new().write(true).open(&path).map_err(|e|e.to_string())?;}
+    }
+    for name in [UPDATE_RECEIPT,UPDATE_MANIFEST,UPDATE_SIGNATURE] {if root.join(name).exists() {uninstall_access(&root.join(name))?;}}
+    let receipt=serde_json::to_vec_pretty(&Receipt{version:manifest.version.clone(),selected:selected.iter().map(|c|c.id.clone()).collect()}).map_err(|e|e.to_string())?;
+    fs::write(payload.join(UPDATE_RECEIPT),receipt).map_err(|e|e.to_string())?;
+    for (source,destination) in [("manifest.json",UPDATE_MANIFEST),("manifest.sig",UPDATE_SIGNATURE)] {fs::copy(snapshot.join(source),payload.join(destination)).map_err(|e|e.to_string())?;}
+    let mut paths:Vec<String>=changed.iter().map(|f|f.path.clone()).collect();paths.extend([UPDATE_RECEIPT.into(),UPDATE_MANIFEST.into(),UPDATE_SIGNATURE.into()]);
+    transaction_checked(&root,&payload,&paths,|_,_|{},|| {
+        if !changed_files(&root,&selected)?.is_empty() {return Err("Installed update verification failed; restoring previous files".into());}Ok(())
+    })
 }
 
 #[cfg(windows)]
@@ -288,6 +393,14 @@ fn uninstall_files(root:&Path)->Result<Vec<PathBuf>,String> {
         if matches(&path,f)? {files.push(path);}
     }}
     files.extend([RECEIPT,INSTALLED_MANIFEST,INSTALLED_SIGNATURE].map(|name|root.join(name)));
+    if root.join(UPDATE_RECEIPT).exists() {
+        let update=verify(&fs::read(root.join(UPDATE_MANIFEST)).map_err(|e|e.to_string())?,&fs::read_to_string(root.join(UPDATE_SIGNATURE)).map_err(|e|e.to_string())?)?;
+        for component in update_components(&update)? {for file in &component.files {
+            let path=target(root,&file.path)?;
+            if !files.contains(&path) && matches(&path,file)? {files.push(path);}
+        }}
+        files.extend([UPDATE_RECEIPT,UPDATE_MANIFEST,UPDATE_SIGNATURE].map(|name|root.join(name)));
+    }
     for file in &files {uninstall_access(file)?;}
     Ok(files)
 }
@@ -369,6 +482,33 @@ mod tests {
         assert_eq!(fs::read(root.0.join("first.dll")).unwrap(),b"old","A later failure must roll back files already committed");
         assert_eq!(fs::read(root.0.join("user.txt")).unwrap(),b"keep");
         assert!(!root.0.join(RECEIPT).exists(),"Failed installation must not record completion");
+    }
+    #[test]
+    fn update_profile_excludes_models_and_generic_runtimes() {
+        let mut m=manifest();assert_eq!(update_components(&m).unwrap().len(),1,"Optional models must not enter automatic repairs");
+        for path in ["ai1/model.json","ai/model.onnx","ai/checkpoint.pt","vcruntime140.dll","ffmpeg/msvcp140.dll"] {
+            m.components[0].files.push(file(path,b"payload"));assert!(update_components(&m).is_err(),"Update must reject {path}");m.components[0].files.pop();
+        }
+        m.components[0].files.push(file("ai/_internal/numpy.libs/msvcp140-test.dll",b"private"));assert!(update_components(&m).is_ok(),"NumPy's private dependency remains part of the player payload");
+    }
+    #[test]
+    fn post_commit_verification_rolls_back_payload_and_receipt() {
+        let root=sandbox();let payload=sandbox();
+        for (path,old,new) in [("player.dll",b"old".as_slice(),b"new".as_slice()),(UPDATE_RECEIPT,b"old receipt".as_slice(),b"new receipt".as_slice())] {fs::write(root.0.join(path),old).unwrap();fs::write(payload.0.join(path),new).unwrap();}
+        let result=transaction_checked(&root.0,&payload.0,&["player.dll".into(),UPDATE_RECEIPT.into()],|_,_|{},||Err("verification failed".into()));
+        assert!(result.is_err());assert_eq!(fs::read(root.0.join("player.dll")).unwrap(),b"old","Verification failure must undo a fully committed payload");
+        assert_eq!(fs::read(root.0.join(UPDATE_RECEIPT)).unwrap(),b"old receipt","A failed update cannot record the new release as installed");
+    }
+    #[cfg(windows)]
+    #[test]
+    fn blocked_atomic_replace_restores_earlier_files() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let root=sandbox();let payload=sandbox();
+        for name in ["first.dll","locked.dll"] {fs::write(root.0.join(name),b"old").unwrap();fs::write(payload.0.join(name),b"new").unwrap();}
+        let lock=fs::OpenOptions::new().read(true).share_mode(3).open(root.0.join("locked.dll")).unwrap();
+        assert!(transaction(&root.0,&payload.0,&["first.dll".into(),"locked.dll".into()],|_,_|{}).is_err());
+        drop(lock);
+        for name in ["first.dll","locked.dll"] {assert_eq!(fs::read(root.0.join(name)).unwrap(),b"old","A blocked atomic replacement must preserve both the blocked target and earlier committed files");}
     }
     #[test]
     fn file_checks_reject_links_in_managed_paths() {

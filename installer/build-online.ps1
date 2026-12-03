@@ -28,21 +28,21 @@ if ($helperDependencies | Where-Object { $_ -match '^(VCRUNTIME|MSVCP|MSVCR|CONC
     throw 'Bootstrap helper requires a separate C/C++ runtime; rebuild it with static CRT before packaging'
 }
 $info = & $helper info | ConvertFrom-Json
-if ($LASTEXITCODE -ne 0 -or $info.version -ne '1.2.13') { throw 'Online helper version is invalid' }
+if ($LASTEXITCODE -ne 0 -or $info.version -ne '1.2.14') { throw 'Online helper version is invalid' }
 $publicKey = (& $signer pubkey $key).Trim()
 if ($LASTEXITCODE -ne 0 -or $publicKey -ne $info.publicKey) { throw 'Helper verification key differs from the release signing key' }
 $compiler = Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'
 if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'Inno Setup compiler not found' }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-$installer = Join-Path $output 'RustMusic_1.2.13_online-x64-setup.exe'
+$installer = Join-Path $output 'RustMusic_1.2.14_online-x64-setup.exe'
 if (Test-Path -LiteralPath $installer) { throw 'Refusing to overwrite an existing online installer' }
 & $compiler "/DHelperPath=$helper" "/O$output" (Join-Path $PSScriptRoot 'Online.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Online installer compilation failed' }
 & $signer sign $installer $key
 if ($LASTEXITCODE -ne 0) { throw 'Online installer signing failed' }
 @{
-    version='1.2.13'; helperSha256=$ExpectedHelperSha256.ToLowerInvariant(); publicKey=$publicKey
+    version='1.2.14'; helperSha256=$ExpectedHelperSha256.ToLowerInvariant(); publicKey=$publicKey
     helperDependencies=$helperDependencies
     installer=$installer; installerBytes=(Get-Item -LiteralPath $installer).Length
     installerSha256=(Get-FileHash -LiteralPath $installer).Hash.ToLowerInvariant()

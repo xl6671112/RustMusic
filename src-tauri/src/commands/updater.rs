@@ -65,9 +65,11 @@ pub async fn download_update(
     sig_url: Option<String>,
     mirrors: Option<Vec<String>>,
     signature_mirrors: Option<Vec<String>>,
+    component_update: Option<bool>,
 ) -> Result<String, String> {
     // 下载可能持续数分钟：放到阻塞线程池，避免占用异步运行时
     tauri::async_runtime::spawn_blocking(move || {
+        if component_update.unwrap_or(false) { return updater::download_components(&app, &name); }
         updater::download(&app, &url, &name, size, digest.as_deref(), sig_url.as_deref(),
             mirrors.as_deref().unwrap_or(&[]), signature_mirrors.as_deref().unwrap_or(&[]))
     })

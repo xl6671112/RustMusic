@@ -313,6 +313,7 @@ export const api = {
     sigUrl: string | null;
     mirrors?: string[];
     signatureMirrors?: string[];
+    componentUpdate?: boolean;
   }) => invoke<string>("download_update", req),
   cancelUpdateDownload: () => invoke<void>("cancel_update_download"),
   /** 安装并重启应用（安装位置不变，安装完成后自动重启） */

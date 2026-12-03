@@ -10,12 +10,12 @@ try {
   await mkdir(out, { recursive: true });
   await writeFile(html, '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/_named-lyrics-test.tsx"></script>');
   await writeFile(entry, 'import React from "react";import{createRoot}from"react-dom/client";import"./src/index.css";import ObsLyricsSettings from"./src/components/ObsLyricsSettings";createRoot(document.getElementById("root")).render(<main style={{maxWidth:900,margin:"auto",padding:12}}><ObsLyricsSettings/></main>);');
-  server = await createServer({ optimizeDeps: { entries: [html] }, server: { host: "127.0.0.1", port: 1460, strictPort: true, watch: { ignored: ["**/src-tauri/target/**", "**/outputs/**", "**/_release/**"] } } });
+  server = await createServer({ optimizeDeps: { entries: [html] }, server: { host: "127.0.0.1", port: 1460, strictPort: true, hmr: false, watch: { ignored: ["**/src-tauri/target/**", "**/outputs/**", "**/_release/**"] } } });
   await server.listen();
   browser = await chromium.launch({ channel: "msedge", headless: true });
   const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => { errors.push(error.message); console.error(error.message); });
   await page.addInitScript(() => {
     window.__TAURI_INTERNALS__ = {
       transformCallback: () => 1,
@@ -33,7 +33,8 @@ try {
           if (window.failWrite) throw Error("style write failed");
           localStorage.setItem("templates", args.templates); return null;
         }
-        if (command === "get_obs_lyrics_canvases") return '{"enabled":false,"activeId":"","presets":[]}';
+        if (command === "get_obs_lyrics_canvases") return '{"enabled":false,"captureEnabled":false,"previewEnabled":false,"activeId":"","presets":[]}';
+        if (command === "get_open_obs_lyrics_canvases" || command === "get_obs_lyrics_outputs") return [];
         if (command === "get_obs_lyrics_api") return { enabled: true, url: "http://127.0.0.1:17844", apiKey: "fixture" };
         if (command === "fetch_lyrics_styles") return { version: "1.1.0", styles: [] };
         throw Error(command);
@@ -138,6 +139,30 @@ try {
   await page.setViewportSize({ width: 390, height: 900 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "style creation controls must fit narrow settings panels");
   await page.screenshot({ path: `${out}/narrow.png`, fullPage: true });
+  const remove = page.getByRole("button", { name: "删除歌词风格", exact: true });
+  const beforeDelete = await db();
+  const liveSettings = await page.evaluate(() => localStorage.getItem("settings"));
+  page.once("dialog", dialog => dialog.dismiss());
+  await remove.click();
+  assert.deepEqual(await db(), beforeDelete, "cancelling deletion must preserve every saved style");
+  await page.evaluate(() => { window.failWrite = true; });
+  page.once("dialog", dialog => dialog.accept());
+  await remove.click();
+  await page.getByText("删除失败：Error: style write failed", { exact: true }).waitFor();
+  assert.deepEqual(await db(), beforeDelete, "a failed deletion must preserve the selected style and other presets");
+  assert.equal(await styles.inputValue(), `template:${first.id}`);
+  await page.evaluate(() => { window.failWrite = false; });
+  page.once("dialog", dialog => dialog.accept());
+  await remove.click();
+  await page.getByText(`已删除歌词风格“${first.name}”`, { exact: true }).waitFor();
+  assert.deepEqual(await db(), beforeDelete.filter(style => style.id !== first.id), "deletion must remove only the confirmed saved style");
+  assert.equal(await styles.inputValue(), "classic", "the editor must stop referring to a deleted style");
+  assert.equal(await remove.count(), 0, "built-in styles must not have a delete action");
+  assert.equal(await page.evaluate(() => localStorage.getItem("settings")), liveSettings, "deleting a library entry must not overwrite the active broadcast settings");
+  await page.reload();
+  await name.waitFor();
+  await page.waitForFunction(() => !document.querySelector('[aria-label="新歌词风格名称"]').disabled);
+  assert.equal(await styles.locator(`option[value="template:${first.id}"]`).count(), 0, "deleted styles must stay absent after reopening");
   assert.deepEqual(errors, []);
   console.log("PASS: automatic save-as for originals, custom edit and save-as, independent presets, persistent selection, intact originals, naming and write failures, Folia, deletion, concurrent import and narrow layout.");
 } catch (error) {

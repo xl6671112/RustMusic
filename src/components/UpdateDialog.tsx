@@ -85,6 +85,7 @@ const useUpdateStore = create<UpdateStore>()((set, get) => ({
         sigUrl: info.assetSigUrl ?? null,
         mirrors: info.assetMirrors ?? [],
         signatureMirrors: info.signatureMirrors ?? [],
+        componentUpdate: info.componentUpdate ?? false,
       });
       // 确认后才退出应用：进入安装阶段，进程即将被安装程序接管
       set({ phase: "installing" });

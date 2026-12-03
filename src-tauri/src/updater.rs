@@ -53,6 +53,8 @@ pub struct UpdateInfo {
     pub published_at: String,
     /// 当前安装方式能否应用内自动更新（false → 前端引导前往发布页）
     pub can_install: bool,
+    #[serde(default)]
+    pub component_update: bool,
 }
 
 /// "v0.1.2" / "0.1.2-beta.1" → [0, 1, 2]，无法解析的段按 0 处理
@@ -202,6 +204,8 @@ pub fn fetch_latest(current_version: &str) -> Result<Option<UpdateInfo>, String>
         Err(_) => return Err("暂时无法连接更新服务，请稍后重试".into()),
     };
     let mut info: UpdateInfo = response.into_json().map_err(|_| "更新信息暂时不可用")?;
+    #[cfg(windows)]
+    if let Some(component_info) = fetch_component_update(&info, current_version)? { return Ok(component_info); }
     if !is_newer(&info.version, current_version) { return Ok(None); }
     for url in [&info.asset_url, &info.asset_sig_url].into_iter().flatten()
         .chain(info.asset_mirrors.iter()).chain(info.signature_mirrors.iter()) {
@@ -210,6 +214,66 @@ pub fn fetch_latest(current_version: &str) -> Result<Option<UpdateInfo>, String>
     if info.asset_mirrors.len() > 8 || info.signature_mirrors.len() > 8 { return Err("更新备用地址过多".into()); }
     info.can_install = info.asset_url.is_some() && can_install_in_app();
     Ok(Some(info))
+}
+
+#[cfg(windows)]
+const COMPONENT_ENDPOINT: &str = "https://music.xn--hlr32k.com/api/component-update?platform=windows-x86_64";
+
+struct ComponentSnapshot(PathBuf);
+impl Drop for ComponentSnapshot { fn drop(&mut self) { if !self.0.as_os_str().is_empty() { let _ = std::fs::remove_dir_all(&self.0); } } }
+
+#[cfg(windows)]
+fn component_snapshot() -> ComponentSnapshot {
+    ComponentSnapshot(std::env::temp_dir().join(format!("rustmusic-components-{:016x}", rand::random::<u64>())))
+}
+
+#[cfg(windows)]
+fn fetch_component_update(release: &UpdateInfo, current: &str) -> Result<Option<Option<UpdateInfo>>, String> {
+    match website_agent().get(COMPONENT_ENDPOINT).timeout(Duration::from_secs(12)).call() {
+        Err(ureq::Error::Status(404, _)) => return Ok(None),
+        Err(_) => return Err("暂时无法连接组件更新服务，请稍后重试".into()),
+        Ok(_) => {}
+    }
+    let snapshot = component_snapshot();
+    let manifest = crate::component_update::catalog(COMPONENT_ENDPOINT, &snapshot.0)?;
+    if version_tuple(&manifest.version) != version_tuple(&release.version) { return Ok(None); }
+    if is_newer(current, &manifest.version) { return Ok(Some(None)); }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let (_, size) = crate::component_update::update_plan(&snapshot.0, exe.parent().ok_or("无法获取安装目录")?)?;
+    if size == 0 { return Ok(Some(None)); }
+    let mut info = release.clone();
+    info.version = manifest.version;
+    info.asset_name = Some(format!("RustMusic_{}_components", info.version));
+    info.asset_url = Some(COMPONENT_ENDPOINT.into());
+    info.asset_size = size;
+    info.asset_digest = None;
+    info.asset_sig_url = None;
+    info.asset_mirrors.clear();
+    info.signature_mirrors.clear();
+    info.component_update = true;
+    info.can_install = can_install_in_app();
+    Ok(Some(Some(info)))
+}
+
+pub fn download_components(app: &AppHandle, expected_name: &str) -> Result<PathBuf, String> {
+    #[cfg(not(windows))]
+    { let _ = (app, expected_name); return Err("当前平台不支持组件更新".into()); }
+    #[cfg(windows)]
+    {
+        DOWNLOAD_CANCEL.store(false, Ordering::Relaxed);
+        let mut snapshot = component_snapshot();
+        let manifest = crate::component_update::catalog(COMPONENT_ENDPOINT, &snapshot.0)?;
+        if expected_name != format!("RustMusic_{}_components", manifest.version) { return Err("发布版本已变化，请重新检查更新".into()); }
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let mut last_emit = Instant::now() - Duration::from_secs(1);
+        crate::component_update::prepare_update(&snapshot.0, exe.parent().ok_or("无法获取安装目录")?, |phase, received, total| {
+            if phase == "complete" || last_emit.elapsed() >= Duration::from_millis(120) {
+                last_emit = Instant::now();
+                let _ = app.emit("update://progress", serde_json::json!({"received": received, "total": total}));
+            }
+        }, || DOWNLOAD_CANCEL.load(Ordering::Relaxed))?;
+        Ok(std::mem::take(&mut snapshot.0))
+    }
 }
 
 #[tauri::command]
@@ -566,6 +630,40 @@ fn build_executable_update_script(source: &Path, exe: &Path, pid: u32) -> String
         Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\n")
 }
 
+#[cfg(windows)]
+fn build_component_update_script(snapshot: &Path, helper: &Path, dir: &Path, exe: &Path, pid: u32) -> String {
+    let snapshot = ps_quote(&snapshot.to_string_lossy());
+    let helper = ps_quote(&helper.to_string_lossy());
+    let dir = ps_quote(&dir.to_string_lossy());
+    let exe = ps_quote(&exe.to_string_lossy());
+    format!("$ErrorActionPreference = 'Stop'\n\
+        Wait-Process -Id {pid} -ErrorAction SilentlyContinue\n\
+        $dir = {dir}\n\
+        try {{\n\
+          $probe = Join-Path $dir 'rustmusic-update-write-test-{pid}.tmp'\n\
+          [IO.File]::Open($probe, [IO.FileMode]::CreateNew).Dispose()\n\
+          Remove-Item -LiteralPath $probe\n\
+        }} catch {{\n\
+          if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {{\n\
+            try {{ Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',('\"' + $PSCommandPath + '\"')) }}\n\
+            catch {{ Start-Process -FilePath {exe} }}\n\
+            exit\n\
+          }}\n\
+          $_ | Out-File -LiteralPath ($PSCommandPath + '.error.txt')\n\
+          Start-Process -FilePath {exe}\nexit 1\n\
+        }}\n\
+        try {{\n\
+          & {helper} 'apply-update' {snapshot} $dir 2>&1 | Out-File -LiteralPath ($PSCommandPath + '.log.txt')\n\
+          if ($LASTEXITCODE -ne 0) {{ throw 'Component installation failed; previous files were restored. See update log.' }}\n\
+        }} catch {{\n\
+          $_ | Out-File -LiteralPath ($PSCommandPath + '.error.txt')\n\
+          Start-Process -FilePath {exe}\nexit 1\n\
+        }}\n\
+        Start-Process -FilePath {exe}\n\
+        Remove-Item -LiteralPath {snapshot} -Recurse -Force\n\
+        Remove-Item -LiteralPath $PSCommandPath -Force\n")
+}
+
 /// 安装并重启：
 /// 1. 写出 PowerShell 助手脚本（UTF-8 BOM，中文路径可安全表示）并分离启动；
 /// 2. 助手静默运行安装包，`/DIR` 显式指定为当前安装目录 → 位置不变；
@@ -581,7 +679,8 @@ pub fn install_and_restart(app: &AppHandle, setup: &Path) -> Result<(), String> 
     let dir = exe.parent().ok_or_else(|| {
         crate::i18n::pick("获取安装目录失败", "Failed to get install directory").to_string()
     })?;
-    if !setup.is_file() && !setup.join("rustmusic.exe").is_file() {
+    let component = setup.is_dir() && setup.join("manifest.json").is_file() && setup.join("update-payload").is_dir();
+    if !component && !setup.is_file() && !setup.join("rustmusic.exe").is_file() {
         return Err(crate::i18n::pick(
             "安装包不存在，请重新下载",
             "Installer file not found; please download again",
@@ -589,7 +688,11 @@ pub fn install_and_restart(app: &AppHandle, setup: &Path) -> Result<(), String> 
         .into());
     }
 
-    let script = if setup.is_dir() {
+    let script = if component {
+        crate::component_update::update_plan(setup, dir)?;
+        let helper = crate::component_update::verified_update_helper(setup)?;
+        build_component_update_script(setup, &helper, dir, &exe, std::process::id())
+    } else if setup.is_dir() {
         format!("$ErrorActionPreference = 'Stop'\n\
             trap {{ Start-Process -FilePath {exe}; exit 1 }}\n\
             Wait-Process -Id {pid} -ErrorAction SilentlyContinue\n\
@@ -794,6 +897,17 @@ mod tests {
         assert!(!script.contains("/VERYSILENT"), "A plain application executable must not be treated as an installer");
         let dump = std::env::temp_dir().join("rustmusic-executable-update-script-test.ps1");
         std::fs::write(dump, format!("\u{feff}{script}")).unwrap();
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn component_updates_wait_and_do_not_retry_failed_installations() {
+        let script = build_component_update_script(Path::new(r"C:\temp\组件"), Path::new(r"C:\temp\组件\update-helper.exe"), Path::new(r"C:\Program Files\RustMusic"), Path::new(r"C:\Program Files\RustMusic\rustmusic.exe"), 123);
+        assert!(script.find("Wait-Process -Id 123").unwrap() < script.find("'apply-update'").unwrap(), "The running player must exit before managed files are replaced");
+        assert!(script.contains("$LASTEXITCODE -ne 0"), "A failed helper must never be recorded as a successful installation");
+        assert_eq!(script.matches("'apply-update'").count(), 1, "A failed installation must not automatically repeat");
+        assert!(script.contains(".error.txt") && script.contains(".log.txt"), "Installation failures must retain a useful diagnostic log");
+        std::fs::write(std::env::temp_dir().join("rustmusic-component-update-script-test.ps1"), format!("\u{feff}{script}")).unwrap();
     }
 
     #[test]

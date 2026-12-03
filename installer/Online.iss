@@ -11,7 +11,7 @@
 [Setup]
 AppId={#SetupAppId}
 AppName=RustMusic
-AppVersion=1.2.13
+AppVersion=1.2.14
 AppPublisher=RustMusic
 DefaultDirName={autopf}\RustMusic
 DisableWelcomePage=no
@@ -19,7 +19,7 @@ DisableDirPage=no
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\rustmusic.exe
 UninstallFilesDir={app}\resources
-OutputBaseFilename=RustMusic_1.2.13_online-x64-setup
+OutputBaseFilename=RustMusic_1.2.14_online-x64-setup
 SetupIconFile=..\src-tauri\icons\icon.ico
 Compression=lzma2/max
 SolidCompression=yes
@@ -50,13 +50,13 @@ Name: "{autodesktop}\RustMusic"; Filename: "{app}\rustmusic.exe"; Tasks: desktop
 Filename: "{app}\rustmusic.exe"; Description: "{cm:LaunchProgram,RustMusic}"; Flags: nowait postinstall skipifsilent unchecked
 
 [UninstallRun]
-Filename: "{app}\resources\component_setup.exe"; Parameters: "uninstall ""{app}"""; Flags: runhidden; RunOnceId: "RemoveManagedComponents"
+Filename: "{code:UninstallHelperPath}"; Parameters: "uninstall ""{app}"""; Flags: runhidden; RunOnceId: "RemoveManagedComponents"
 
 [Code]
 var
   ComponentPage: TInputOptionWizardPage;
   ProgressPage: TOutputProgressWizardPage;
-  SnapshotDir, Helper, LastError, CatalogVersion: String;
+  SnapshotDir, Helper, LastError, CatalogVersion, UninstallHelper: String;
   ComponentIDs: TArrayOfString;
   CatalogLoaded, CatalogLoading: Boolean;
 
@@ -174,13 +174,26 @@ begin
     ShellExec('open', 'https://go.microsoft.com/fwlink/?linkid=2124701', '', '', SW_SHOWNORMAL, ewNoWait, ExitCode);
 end;
 
+function UninstallHelperPath(Param: String): String;
+begin
+  Result := UninstallHelper;
+end;
+
 function InitializeUninstall: Boolean;
 var
   ExitCode: Integer;
+  InstalledHelper: String;
 begin
-  Result := Exec(ExpandConstant('{app}\resources\component_setup.exe'),
-    'check-uninstall "' + ExpandConstant('{app}') + '"', '', SW_HIDE,
-    ewWaitUntilTerminated, ExitCode);
+  ExitCode := -1;
+  InstalledHelper := ExpandConstant('{app}\resources\component_setup.exe');
+  UninstallHelper := ExpandConstant('{tmp}\component_setup_uninstall.exe');
+  Result := FileCopy(InstalledHelper, UninstallHelper, False);
+  if Result then
+    Result := GetSHA256OfFile(InstalledHelper) = GetSHA256OfFile(UninstallHelper);
+  if Result then
+    Result := Exec(UninstallHelper,
+      'check-uninstall "' + ExpandConstant('{app}') + '"', '', SW_HIDE,
+      ewWaitUntilTerminated, ExitCode);
   if Result then Result := ExitCode = 0;
   if not Result then begin
     Log('Component uninstall preflight failed: ' + IntToStr(ExitCode));

@@ -5,7 +5,7 @@ fn run()->Result<(),String> {
     let args:Vec<String>=std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("info") if args.len()==2 => {
-            println!("{}",serde_json::json!({"version":"1.2.13","publicKey":component_update::PUBLIC_KEY}));
+            println!("{}",serde_json::json!({"version":env!("CARGO_PKG_VERSION"),"publicKey":component_update::PUBLIC_KEY}));
         }
         Some("catalog") if args.len()==4 => {component_update::catalog(&args[2],std::path::Path::new(&args[3]))?;}
         Some("install") if args.len()==5 || args.len()==6 => {
@@ -23,8 +23,14 @@ fn run()->Result<(),String> {
             })?;
         }
         Some("check-uninstall") if args.len()==3 => component_update::check_uninstall(std::path::Path::new(&args[2]))?,
+        Some("plan-update") if args.len()==4 => {
+            let (version,bytes)=component_update::update_plan(std::path::Path::new(&args[2]),std::path::Path::new(&args[3]))?;
+            println!("{}",serde_json::json!({"version":version,"downloadBytes":bytes}));
+        }
+        Some("prepare-update") if args.len()==4 => component_update::prepare_update(std::path::Path::new(&args[2]),std::path::Path::new(&args[3]),|_,_,_|{},||false)?,
+        Some("apply-update") if args.len()==4 => component_update::apply_update(std::path::Path::new(&args[2]),std::path::Path::new(&args[3]))?,
         Some("uninstall") if args.len()==3 => component_update::uninstall(std::path::Path::new(&args[2]))?,
-        _=>return Err("Usage: component_setup info | catalog <release-url> <snapshot-dir> | install <snapshot-dir> <install-dir> <component-ids> [progress.ini] | check-uninstall <install-dir> | uninstall <install-dir>".into()),
+        _=>return Err("Usage: component_setup info | catalog <release-url> <snapshot-dir> | install <snapshot-dir> <install-dir> <component-ids> [progress.ini] | plan-update <snapshot-dir> <install-dir> | prepare-update <snapshot-dir> <install-dir> | apply-update <snapshot-dir> <install-dir> | check-uninstall <install-dir> | uninstall <install-dir>".into()),
     }
     Ok(())
 }

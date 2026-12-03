@@ -1,0 +1,8 @@
+{
+  "settings": {
+    "preset": "classic",
+    "customHtmlEnabled": true,
+    "motion": true,
+    "customHtml": "<!doctype html><style>html,body{margin:0;background:transparent;overflow:hidden}i{position:absolute;top:20px;width:40px;height:40px}#opaque{left:20px;background:#fff}#translucent{left:80px;background:rgba(50,220,100,.45)}#glow{left:140px;background:rgba(224,64,224,.35)}b{position:absolute;left:400px;top:160px;width:20px;height:20px;background:red;animation:move 1s linear infinite alternate}[data-rustmusic-slot]{position:absolute;left:200px;top:240px;color:white;font:32px Arial}@keyframes move{to{transform:translateX(90px)}}</style><i id=opaque></i><i id=translucent></i><i id=glow></i><b></b><div data-rustmusic-slot=current></div>"
+  }
+}
