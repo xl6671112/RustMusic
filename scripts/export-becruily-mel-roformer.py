@@ -30,6 +30,9 @@ del weights
 for module in model.modules():
     if hasattr(module, "cache_if_possible"):
         module.cache_if_possible = False
+reference_audio = torch.randn(1, 2, 44100) * 0.05
+with torch.no_grad():
+    reference_output = model(reference_audio).numpy()[0]
 
 
 class FusedAttention(torch.autograd.Function):
@@ -134,9 +137,12 @@ with torch.no_grad():
     spec.loader.exec_module(worker)
     worker.np = np
     # A real waveform verifies mel overlap averaging and stereo/STFT ordering.
-    audio = torch.randn(1, 2, 44100) * 0.05
-    expected = model(audio).numpy()[0]
-    actual = worker.resurrection_chunk(audio.numpy()[0], session, "mel-roformer-" + args.kind)
+    expected = model(reference_audio).numpy()[0]
+    source_relative = float(np.linalg.norm(reference_output - expected) / np.linalg.norm(reference_output))
+    assert source_relative < 1e-4, source_relative
+    checks.append(dict(original_attention_relative_error=source_relative))
+    expected = reference_output
+    actual = worker.resurrection_chunk(reference_audio.numpy()[0], session, "mel-roformer-" + args.kind)
     expected = expected[..., :actual.shape[-1]]
     actual = actual[..., :expected.shape[-1]]
     relative = float(np.linalg.norm(expected - actual) / np.linalg.norm(expected))
