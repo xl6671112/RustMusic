@@ -350,6 +350,7 @@ export type ViewName =
   | "sources"
   | "accompaniment"
   | "playlist-pages"
+  | "community"
   | "netease"
   | "qq"
   | "kugou"

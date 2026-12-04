@@ -4,6 +4,10 @@
   if (parent === window) return;
   document.getElementById('rustmusic-workshop-info')?.remove();
   const nativeFetch = window.fetch.bind(window), listeners = new Set(), cleanups = new Set(), urls = new Map();
+  const file = /^\/workshop-files\/([a-f0-9]{64}\.html)$/.exec(location.pathname)?.[1];
+  const resourcePrefix = file ? location.origin+'/workshop-resources/'+file+'/' : '';
+  const packaged = metadata.community?.descriptor;
+  const community = packaged && resourcePrefix ? {...packaged,moduleUrl:resourcePrefix+packaged.moduleUrl.replace(/^\/folia-community\//,'')} : undefined;
   let state = null, receivedAt = performance.now(), disposed = false, rendered = false;
   let liveFiles = {};
   function applyControls(settings) {
@@ -55,7 +59,7 @@
     urls.clear();state=null;liveFiles={};
   }
   window.RustMusicLyrics=Object.freeze({
-    version:1,asset,getState:currentState,
+    version:1,asset,community,getState:currentState,
     subscribe(listener) { listeners.add(listener); listener(currentState()); return ()=>listeners.delete(listener); },
     onDispose(cleanup) { cleanups.add(cleanup); return ()=>cleanups.delete(cleanup); },
     ready() { if (!rendered) { rendered=true;parent.postMessage({type:'rustmusic-workshop-rendered'},'*'); } }
@@ -65,6 +69,7 @@
     if (/^\/state(?:\?|$)/.test(path)) return Promise.resolve(new Response(JSON.stringify(currentState()),{headers:{'Content-Type':'application/json'}}));
     const embedded=/^\/(?:fonts|folia-images)\//.test(path)?asset(path):path;
     if (/^(data:|blob:)/.test(embedded)) return nativeFetch(embedded,options);
+    if (community && new URL(embedded,location.href).href.startsWith(resourcePrefix)) return nativeFetch(embedded,options);
     return Promise.reject(Error('单文件歌词只使用内嵌资源：'+path));
   };
   addEventListener('message',event=>{

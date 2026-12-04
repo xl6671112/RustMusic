@@ -37,4 +37,18 @@ cargo build --release --features custom-protocol
 
 ## 歌词包与社区
 
-歌词包入口在 **设置 → 网页歌词**，支持单文件 HTML 模板和 Folia 预设。**设置 → 模组市场** 支持下载社区歌词或导入原始 ZIP 包。在 Folia 的全局设置里可以打开原版背景。官网前端依赖线上账号与歌词社区 API。
+歌词包入口在 **设置 → 网页歌词**，支持单文件 HTML 模板和 Folia 预设。**社区入口** 支持下载社区歌词或导入原始 ZIP 包。在 Folia 的全局设置里可以打开原版背景。官网前端依赖线上账号与歌词社区 API。
+
+## 社区扩展与诊断
+
+社区入口集中展示社区歌词与原生扩展。动态社区歌词可导出为包含代码和资源的单文件 HTML，相关协议见 [歌词工坊说明](docs/lyrics-workshop-html.md)。设置中的问题反馈支持提交 Bug、意见建议及导出脱敏诊断，界面错误和上次异常退出提供恢复入口。
+
+需要原生能力的模组使用可选的 [Folia 扩展组件](folia-extension-host/README.md)，默认不启动。构建主播放器不会下载或安装该组件。单独构建和测试：
+
+```powershell
+npm ci --prefix folia-extension-host
+npm run build --prefix folia-extension-host
+npm test --prefix folia-extension-host
+```
+
+原版权限确认、模组信任确认和主版本兼容检查继续保留。社区目录会展示 Folium 2 包及版本信息，当前 Folium 1 扩展宿主会明确拒绝不兼容包。可移植歌词和原生扩展具有不同的运行范围，具体限制见 [兼容性审计](folia-extension-host/audits/README.md)。

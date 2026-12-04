@@ -7,7 +7,7 @@ use tauri::State;
 
 pub(crate) const MAX_HTML_BYTES: usize = 64 * 1024 * 1024;
 pub(crate) const PAGE: &str = include_str!("../../src/lyrics-workshop-host.html");
-const POLICY: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; worker-src data: blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts";
+const POLICY: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; worker-src data: blob:; object-src 'none'; frame-src data: blob:; base-uri 'none'; form-action 'none'; sandbox allow-scripts";
 
 pub(crate) fn valid_id(id: &str) -> bool {
     id.len() == 69 && id.ends_with(".html") && id[..64].bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -44,21 +44,26 @@ pub(crate) fn validate_controls(settings: &Value) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(test)]
 fn store(directory: &Path, html: &str) -> Result<String, String> {
+    store_with_package(directory, html, None)
+}
+fn store_with_package(directory: &Path, html: &str, community: Option<&Value>) -> Result<String, String> {
     if html.is_empty() || html.len() > MAX_HTML_BYTES || !html.contains("rustmusic-workshop") {
         return Err("请选择有效的歌词工坊 HTML，最大 64 MB".into());
     }
     let id = format!("{:x}.html", Sha256::digest(html.as_bytes()));
     fs::create_dir_all(directory).map_err(|e| e.to_string())?;
+    if let Some(package) = community { crate::folia_community::store_workshop_package(&directory.join("resources").join(&id), package)?; }
     let path = directory.join(&id);
     if !path.exists() { fs::write(path, html).map_err(|e| e.to_string())?; }
     Ok(id)
 }
 
 #[tauri::command]
-pub async fn import_lyrics_workshop_html(state: State<'_, AppState>, html: String) -> Result<String, String> {
+pub async fn import_lyrics_workshop_html(state: State<'_, AppState>, html: String, community: Option<Value>) -> Result<String, String> {
     let directory = state.app_data.join("lyrics-workshop");
-    tauri::async_runtime::spawn_blocking(move || store(&directory, &html)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || store_with_package(&directory, &html, community.as_ref())).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -95,18 +100,18 @@ pub async fn save_lyrics_workshop_html(path: String, html: String) -> Result<(),
 
 #[tauri::command]
 pub async fn get_lyrics_workshop_runtime(engine: String, preset: Option<String>) -> Result<Value, String> {
-    if preset.as_deref().and_then(|preset| preset.strip_prefix("folia-")).is_some_and(crate::folia_community::is_registered_mode) {
-        return Err("在线安装或 ZIP 导入的社区模组请分享原始 ZIP；HTML 导出支持内置效果和已导入的 HTML 作品".into());
-    }
     tauri::async_runtime::spawn_blocking(move || match engine.as_str() {
         "folia" => {
+            let community = match preset.as_deref().and_then(|preset| preset.strip_prefix("folia-")) {
+                Some(mode) => crate::folia_community::export_workshop_package(mode)?, None => None,
+            };
             let workers: serde_json::Map<String, Value> = obs_lyrics::FOLIA_WORKERS.iter().map(|(name, bytes)| {
                 (format!("/assets/{name}"), Value::String(String::from_utf8_lossy(bytes).into_owned()))
             }).collect();
             Ok(json!({"scripts":[include_str!("../../folia-overlay/dist/folia.js")],
                 "css":include_str!("../../folia-overlay/dist/folia.css"),"workers":workers,
                 "license":include_str!("../../docs/Folia-AGPL-3.0-LICENSE.txt"),
-                "source":"https://github.com/xl6671112/RustMusic"}))
+                "source":"https://github.com/xl6671112/RustMusic","community":community}))
         }
         "jizura" => {
             let read = |name: &str| obs_lyrics::JIZURA_ASSETS.iter().find(|(id, _)| *id == name)
@@ -125,18 +130,32 @@ pub(crate) fn serve(stream: &mut TcpStream, path: &str, fonts: &Path) -> bool {
         let _ = write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{PAGE}", PAGE.len());
         return true;
     }
+    if let Some(raw) = path.strip_prefix("/workshop-resources/") {
+        let resource = raw.split_once('/').and_then(|(id, name)| crate::folia_community::workshop_resource(&fonts.with_file_name("lyrics-workshop"), id, name));
+        if let Some((mime, bytes)) = resource {
+            let _ = write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nCache-Control: public, max-age=31536000, immutable\r\nAccess-Control-Allow-Origin: *\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",bytes.len());
+            let _ = stream.write_all(&bytes);
+        } else { let _ = write!(stream,"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); }
+        return true;
+    }
     let Some(id) = path.strip_prefix("/workshop-files/") else { return false; };
     let bytes = valid_id(id).then(|| fonts.with_file_name("lyrics-workshop").join(id)).and_then(|path| {
         let size = fs::metadata(&path).ok()?.len();
         (size <= MAX_HTML_BYTES as u64).then(|| fs::read(path).ok()).flatten()
     });
     if let Some(bytes) = bytes {
-        let _ = write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: public, max-age=31536000, immutable\r\nContent-Security-Policy: {POLICY}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", bytes.len());
+        let policy = resource_policy(id, stream.local_addr().map(|address| address.port()).unwrap_or(17842));
+        let _ = write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: public, max-age=31536000, immutable\r\nContent-Security-Policy: {policy}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", bytes.len());
         let _ = stream.write_all(&bytes);
     } else {
         let _ = write!(stream,"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     }
     true
+}
+
+fn resource_policy(id: &str, port: u16) -> String {
+    let sources = format!("http://127.0.0.1:{port}/workshop-resources/{id}/ http://localhost:{port}/workshop-resources/{id}/");
+    POLICY.replace("data: blob:;", &format!("data: blob: {sources};")).replace("base-uri 'none'", &format!("base-uri {sources}"))
 }
 
 #[cfg(test)]
@@ -194,6 +213,16 @@ mod tests {
         for id in ["../settings.html".to_string(), format!("{}.html", "/".repeat(64)), "é".repeat(32)+"x.html"] {
             assert!(!valid_id(&id));
         }
+    }
+    #[test]
+    fn portable_resources_only_extend_policy_inside_the_current_work() {
+        let id = format!("{}.html", "a".repeat(64));
+        let policy = resource_policy(&id,17842);
+        assert!(policy.contains(&format!("http://127.0.0.1:17842/workshop-resources/{id}/")));
+        assert!(policy.contains("sandbox allow-scripts"));
+        assert!(!policy.contains("allow-same-origin"));
+        assert!(!policy.contains("connect-src http:"),"private API endpoints must remain outside the portable work's network policy");
+        assert!(!policy.contains("http://127.0.0.1:17842/;"),"relative module support cannot grant the entire local server");
     }
     #[test]
     fn imports_preserve_edited_code_and_deduplicate_identical_files() {

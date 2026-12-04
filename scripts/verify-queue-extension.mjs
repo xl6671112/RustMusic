@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+import { transformWithEsbuild } from "vite";
+
+const file = "src/store/playerSlice.ts";
+const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+let statement;
+function visit(node) {
+  if (ts.isIfStatement(node) && node.expression.getText(source).includes("!queueExtendBusy")) statement = node.getText(source);
+  ts.forEachChild(node, visit);
+}
+visit(source);
+assert.ok(statement, "verify the real automatic continuation path without starting playback");
+const { code } = await transformWithEsbuild(`let queueExtendBusy = false; module.exports = (i) => { const { queue } = get(); ${statement} };`, file, { loader: "ts", format: "cjs" });
+let state, complete;
+const toasts = [];
+const original = [{ kind: "track", id: 1 }], added = { kind: "track", id: 2 };
+const extender = () => new Promise(resolve => { complete = resolve; });
+const module = { exports: {} };
+vm.runInNewContext(code, { module, get: () => state, set: patch => { state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) }; }, tr: text => text });
+const begin = () => { state = { queue: original, queueExtender: extender, failStreak: 0, toast: (...args) => toasts.push(args) }; module.exports(0); };
+const settle = async value => { complete(value); await new Promise(resolve => setImmediate(resolve)); };
+begin();
+await settle([added]);
+assert.deepEqual(Array.from(state.queue, item => item.id), [1, 2]);
+assert.equal(toasts.length, 1, "a current list may extend normally");
+begin();
+const replacement = [{ kind: "track", id: 3 }];
+state = { ...state, queue: replacement, queueExtender: null };
+await settle([added]);
+assert.equal(state.queue, replacement, "a response from the old list must not append after a mod replaces the queue");
+assert.equal(toasts.length, 1);
+begin();
+const newExtender = async () => [added];
+state = { ...state, queueExtender: newExtender };
+await settle(null);
+assert.equal(state.queueExtender, newExtender, "an expired empty response must not disable the new list's loader");
+begin();
+state = { ...state, queue: replacement };
+await settle([added]);
+assert.equal(state.queue, replacement, "even if a caller retains the loader, a different queue invalidates its request");
+begin();
+await settle(null);
+assert.equal(state.queueExtender, null, "an exhausted current list still clears its own loader");
+console.log("PASS queue continuation preserves live-list ownership across replacement and expired responses.");

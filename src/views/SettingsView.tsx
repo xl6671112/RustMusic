@@ -38,7 +38,7 @@ import UserAccountSettings from "../components/UserAccountSettings";
 import LyricsFontPicker from "../components/LyricsFontPicker";
 import PlayerShortcutsSettings from "../components/PlayerShortcutsSettings";
 import StorageLocations from "../components/StorageLocations";
-import FoliaModMarket from "../components/FoliaModMarket";
+import FeedbackSettings from "../components/FeedbackSettings";
 import type { DesktopLyricsStyle } from "../theme";
 
 const EQ_FREQS = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
@@ -270,7 +270,7 @@ export default function SettingsView() {
     ["account", tr("账号", "Account")],
     ["ai", tr("AI 提取", "AI extraction")],
     ["models", tr("模型下载", "Models")],
-    ["mod-market", tr("模组市场", "Mod market")],
+    ["feedback", tr("反馈问题", "Feedback")],
     ["web-lyrics", tr("网页歌词", "Web lyrics")],
   ];
 
@@ -1376,7 +1376,7 @@ export default function SettingsView() {
         <div id="settings-account"><UserAccountSettings className={sectionClass} /></div>
         <div id="settings-ai"><AiRuntimeSettings className={sectionClass} /></div>
         <div id="settings-models"><AiModelDownloads /></div>
-        <div id="settings-mod-market"><FoliaModMarket className={sectionClass} /></div>
+        <div id="settings-feedback"><FeedbackSettings className={sectionClass} /></div>
         <OpenSourceAbout className={sectionClass} />
         <div id="settings-web-lyrics"><ObsLyricsSettings onReady={setObsLyricsReady} /></div>
       </div>

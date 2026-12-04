@@ -8,7 +8,7 @@ const MAX_LOG_BYTES: u64 = 1024 * 1024;
 static LOG_PATH: OnceLock<Option<PathBuf>> = OnceLock::new();
 static LOG_LOCK: Mutex<()> = Mutex::new(());
 
-fn log_path() -> Option<&'static Path> {
+pub(crate) fn log_path() -> Option<&'static Path> {
     LOG_PATH.get_or_init(|| {
         let mut roots = Vec::new();
         #[cfg(windows)]
@@ -62,10 +62,17 @@ pub(crate) fn fatal(error: &str) {
     #[cfg(windows)]
     {
         use windows::core::PCWSTR;
-        use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
-        let text: Vec<u16> = message.encode_utf16().chain(Some(0)).collect();
+        use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK, MB_YESNO, IDYES};
+        let text: Vec<u16> = format!("{message}\n\n是否导出脱敏诊断？").encode_utf16().chain(Some(0)).collect();
         let title: Vec<u16> = "RustMusic 启动失败".encode_utf16().chain(Some(0)).collect();
-        unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), MB_OK | MB_ICONERROR); }
+        if unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), MB_YESNO | MB_ICONERROR) } == IDYES {
+            let result = match crate::diagnostics::export_startup_failure() {
+                Ok(path) => format!("诊断已导出：{}", path.display()),
+                Err(error) => error,
+            };
+            let result: Vec<u16> = result.encode_utf16().chain(Some(0)).collect();
+            unsafe { MessageBoxW(None, PCWSTR(result.as_ptr()), PCWSTR(title.as_ptr()), MB_OK); }
+        }
     }
     #[cfg(not(windows))]
     eprintln!("{message}");

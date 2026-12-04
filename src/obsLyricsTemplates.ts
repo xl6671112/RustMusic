@@ -64,7 +64,7 @@ export function updateLyricsTemplates(update: (templates: LyricsTemplate[]) => L
   return result;
 }
 
-export async function exportLyricsTemplate(template: LyricsTemplate): Promise<Blob> {
+export async function exportLyricsTemplate(template: LyricsTemplate, context?: { workshopFile: string }): Promise<Blob> {
   if (template.settings.workshopFile) throw new Error("此风格包含独立效果代码，请使用导出 HTML 分享");
   const settings = templateSnapshot(template.settings);
   // Audio analysis and track identity belong to the local song, not a shared visual style.
@@ -76,7 +76,7 @@ export async function exportLyricsTemplate(template: LyricsTemplate): Promise<Bl
       settings.jizura.project.overrides = {};
     }
   }
-  await invoke("validate_obs_lyrics_template", { settings });
+  await invoke("validate_obs_lyrics_template", { settings: context ? {...settings,workshopFile:context.workshopFile} : settings });
   const files: Record<string, string> = {};
   let size = new TextEncoder().encode(JSON.stringify(settings)).length;
   for (const [id, kind] of references(settings)) {
@@ -94,7 +94,7 @@ export async function exportLyricsTemplate(template: LyricsTemplate): Promise<Bl
   return blob;
 }
 
-export async function importLyricsTemplate(blob: Blob): Promise<LyricsTemplate> {
+export async function importLyricsTemplate(blob: Blob, context?: { workshopFile: string }): Promise<LyricsTemplate> {
   if (blob.size > maxTemplateBytes) throw new Error("分享模板最大 32 MB");
   const p: unknown = JSON.parse(await blob.text());
   if (!object(p) || p.format !== "rustmusic-lyrics-template" || p.version !== 1 ||
@@ -105,7 +105,7 @@ export async function importLyricsTemplate(blob: Blob): Promise<LyricsTemplate> 
   const keys = [...Object.keys(initial), "styleSettings", "officialCss", "officialStyleId", "officialStyleVersion", "htmlTuningEnabled",
     "jizura", "pv", "foliaTunings", "foliaTuningEnabled", "foliaAppearance", "foliaAssets", "workshopControls"];
   const rawSettings = p.settings;
-  const settings = loadLyricsSettings(Object.fromEntries(keys.filter(key => key in rawSettings).map(key => [key, rawSettings[key]])));
+  const settings = loadLyricsSettings({...Object.fromEntries(keys.filter(key => key in rawSettings).map(key => [key, rawSettings[key]])),...(context ? {workshopFile:context.workshopFile} : {})});
   await invoke("validate_obs_lyrics_template", { settings });
   const refs = references(settings);
   for (const [id, kind] of refs) {

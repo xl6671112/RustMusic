@@ -1,0 +1,4359 @@
+{
+  "catalog": "https://folium-compound.cielaniska.top/catalog.json",
+  "commit": "059e18f45ddc45e2a7768c1eaffbf07d71484d98",
+  "auditedAt": "2026-12-04T20:01:16.981Z",
+  "note": "Static AST audit, including literal embedded preload scripts and const string/object expressions. Dynamic forwarding helpers and target window identity need manual inspection; package-owned channels are separated from apparent external host requests/events. No community module was executed.",
+  "mainPackages": 33,
+  "withApparentExternalRequests": 0,
+  "withApparentExternalEvents": 0,
+  "withDynamicCalls": 2,
+  "modules": [
+    {
+      "id": "ai-music-recommend",
+      "name": "AI 推荐音乐",
+      "version": "3.0.0",
+      "category": "playback",
+      "download": {
+        "url": "/downloads/ai-music-recommend-3.0.0.zip",
+        "fileName": "ai-music-recommend-3.0.0.zip",
+        "size": 135143,
+        "sha256": "c178ba47939c1358e3cf0bf85a7191194c2ff90c5d6a9419ec699da75fd25bd8"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "fs",
+        "path",
+        "./archive.cjs",
+        "./stats.cjs",
+        "electron"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "amll-desktop-lyric",
+      "name": "桌面歌词 (AMLL)",
+      "version": "0.1.1",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/amll-desktop-lyric-0.1.1.zip",
+        "fileName": "amll-desktop-lyric-0.1.1.zip",
+        "size": 627803,
+        "sha256": "ba8c3d371d5db2e9af0876193726d407580dea9a0e01ee089f064c292eb7ced7"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "fs",
+        "os",
+        "path",
+        "electron",
+        "./fonts.cjs"
+      ],
+      "ownRequests": [
+        "folia-amll-desktop-lyric:from-window"
+      ],
+      "ownEvents": [
+        "folia-amll-desktop-lyric:settings",
+        "folia-amll-desktop-lyric:state"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "amll-desktop-lyric/main.cjs",
+          "line": 123,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "folia-amll-desktop-lyric:settings",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "amll-desktop-lyric/main.cjs",
+          "line": 123,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "folia-amll-desktop-lyric:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "amll-desktop-lyric/main.cjs",
+          "line": 361,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "amll-desktop-lyric/main.cjs",
+          "line": 363,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "folia-amll-desktop-lyric:settings",
+          "expression": "CH_SETTINGS"
+        },
+        {
+          "file": "amll-desktop-lyric/main.cjs",
+          "line": 364,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "folia-amll-desktop-lyric:state",
+          "expression": "CH_STATE"
+        },
+        {
+          "file": "amll-desktop-lyric/main.cjs",
+          "line": 452,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "folia-amll-desktop-lyric:from-window",
+          "expression": "CH_FROM_WINDOW"
+        },
+        {
+          "file": "amll-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "folia-amll-desktop-lyric:from-window",
+          "expression": "CH_FROM_WINDOW"
+        },
+        {
+          "file": "amll-desktop-lyric/preload.cjs",
+          "line": 15,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "folia-amll-desktop-lyric:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "amll-desktop-lyric/preload.cjs",
+          "line": 15,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "folia-amll-desktop-lyric:settings",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "amll-desktop-lyric/preload.cjs",
+          "line": 16,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "folia-amll-desktop-lyric:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "amll-desktop-lyric/preload.cjs",
+          "line": 16,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "folia-amll-desktop-lyric:settings",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "amll-desktop-lyric/preload.cjs",
+          "line": 22,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "folia-amll-desktop-lyric:from-window",
+          "expression": "CH_FROM_WINDOW"
+        }
+      ]
+    },
+    {
+      "id": "bili-mv-cinema",
+      "name": "MV 影院",
+      "version": "1.9.0",
+      "category": "playback",
+      "download": {
+        "url": "/downloads/bili-mv-cinema-1.9.0.zip",
+        "fileName": "bili-mv-cinema-1.9.0.zip",
+        "size": 191323,
+        "sha256": "6419273012674c1bb6d70241e721e676c804e4e197ff30a7ccf16343162f15de"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "node:http",
+        "node:https",
+        "node:crypto"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "bili-mv-window",
+      "name": "B站 MV 小窗",
+      "version": "2.1.8",
+      "category": "background",
+      "download": {
+        "url": "/downloads/bili-mv-window-2.1.8.zip",
+        "fileName": "bili-mv-window-2.1.8.zip",
+        "size": 179813,
+        "sha256": "536e507588b15db091d5472659528eef398f0c88a5858809be465ee5af7c6a57"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "node:http",
+        "node:https",
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "bilingual-ruby-lyrics",
+      "name": "双语 · 注音歌词",
+      "version": "1.6.2",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/bilingual-ruby-lyrics-1.6.2.zip",
+        "fileName": "bilingual-ruby-lyrics-1.6.2.zip",
+        "size": 96967,
+        "sha256": "fd5d3627f10adbb3deaf8de7bed66eac6343261efdb3d1d813976d53d658f692"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "node:fs/promises",
+        "node:path"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "clock-perf-widget",
+      "name": "时钟 · FPS · 性能",
+      "version": "2.3.0",
+      "category": "interface",
+      "download": {
+        "url": "/downloads/clock-perf-widget-2.3.0.zip",
+        "fileName": "clock-perf-widget-2.3.0.zip",
+        "size": 172229,
+        "sha256": "1463a2997a8259422fe72d54087f6ca1df7ef7c7244e3aa448a12f6ab0539e69"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "child_process",
+        "electron"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "cloud-lyric-float",
+      "name": "云风桌面歌词",
+      "version": "1.8.3",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/cloud-lyric-float-1.8.3.zip",
+        "fileName": "cloud-lyric-float-1.8.3.zip",
+        "size": 220981,
+        "sha256": "3eb1116019a7d70e4c869ac439c247abdbefc9b399f60b9e5b1ce1699f3fa41e"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "node:fs",
+        "node:path",
+        "electron"
+      ],
+      "ownRequests": [
+        "cloud-lyric:command",
+        "cloud-lyric:ready",
+        "cloud-lyric-settings:command",
+        "cloud-lyric-settings:ready"
+      ],
+      "ownEvents": [
+        "cloud-lyric:lock-hover",
+        "cloud-lyric:locked",
+        "cloud-lyric:config",
+        "cloud-lyric:state",
+        "cloud-lyric:open-settings",
+        "cloud-lyric-float:reset-position",
+        "cloud-lyric-settings:config"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 285,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric:lock-hover",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 285,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric:locked",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 285,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric:config",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 285,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 285,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric:open-settings",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 285,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric-float:reset-position",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 649,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric-settings:config",
+          "expression": "IPC_SETTINGS_CONFIG"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1063,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric-settings:config",
+          "expression": "IPC_SETTINGS_CONFIG"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1075,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric-settings:config",
+          "expression": "IPC_SETTINGS_CONFIG"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1128,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric-settings:config",
+          "expression": "IPC_SETTINGS_CONFIG"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1139,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1140,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric-settings:config",
+          "expression": "IPC_SETTINGS_CONFIG"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1151,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "cloud-lyric-settings:config",
+          "expression": "IPC_SETTINGS_CONFIG"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1228,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1352,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "cloud-lyric:command",
+          "expression": "IPC_COMMAND"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1353,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "cloud-lyric:ready",
+          "expression": "IPC_READY"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1354,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "cloud-lyric-settings:command",
+          "expression": "IPC_SETTINGS_COMMAND"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1355,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "cloud-lyric-settings:ready",
+          "expression": "IPC_SETTINGS_READY"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1404,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "cloud-lyric:command",
+          "expression": "IPC_COMMAND"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1405,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "cloud-lyric:ready",
+          "expression": "IPC_READY"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1406,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "cloud-lyric-settings:command",
+          "expression": "IPC_SETTINGS_COMMAND"
+        },
+        {
+          "file": "cloud-lyric-float/main.cjs",
+          "line": 1407,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "cloud-lyric-settings:ready",
+          "expression": "IPC_SETTINGS_READY"
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 7,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "cloud-lyric:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 7,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "cloud-lyric:config",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 7,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "cloud-lyric:locked",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 7,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "cloud-lyric:lock-hover",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 7,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "cloud-lyric-float:reset-position",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 7,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "cloud-lyric:open-settings",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "cloud-lyric:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "cloud-lyric:config",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "cloud-lyric:locked",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "cloud-lyric:lock-hover",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "cloud-lyric-float:reset-position",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "cloud-lyric:open-settings",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 18,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "cloud-lyric:command",
+          "expression": "'cloud-lyric:command'"
+        },
+        {
+          "file": "cloud-lyric-float/preload.cjs",
+          "line": 19,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "cloud-lyric:ready",
+          "expression": "'cloud-lyric:ready'"
+        },
+        {
+          "file": "cloud-lyric-float/settings-preload.cjs",
+          "line": 5,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "cloud-lyric-settings:config",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/settings-preload.cjs",
+          "line": 6,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "cloud-lyric-settings:config",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "cloud-lyric-float/settings-preload.cjs",
+          "line": 10,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "cloud-lyric-settings:command",
+          "expression": "'cloud-lyric-settings:command'"
+        },
+        {
+          "file": "cloud-lyric-float/settings-preload.cjs",
+          "line": 11,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "cloud-lyric-settings:ready",
+          "expression": "'cloud-lyric-settings:ready'"
+        }
+      ]
+    },
+    {
+      "id": "daily-30",
+      "name": "每日推荐",
+      "version": "1.0.1",
+      "category": "playback",
+      "download": {
+        "url": "/downloads/daily-30-1.0.1.zip",
+        "fileName": "daily-30-1.0.1.zip",
+        "size": 75317,
+        "sha256": "f4a447cce8f8881eb2f133a75fc0fec5673447c7acdaaa2a818a146a26f756e7"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "node:fs",
+        "node:path",
+        "./archive.cjs"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "desktop-lyric",
+      "name": "桌面歌词",
+      "version": "1.0.5",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/desktop-lyric-1.0.5.zip",
+        "fileName": "desktop-lyric-1.0.5.zip",
+        "size": 170819,
+        "sha256": "6a40d2a4ffc886a82d74fb94629fd3ad3c293d2af4925f19ef5243e650ae6035"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "node:fs",
+        "node:path",
+        "electron"
+      ],
+      "ownRequests": [
+        "desktop-lyric:command"
+      ],
+      "ownEvents": [
+        "desktop-lyric:lock",
+        "desktop-lyric:font",
+        "desktop-lyric:colors",
+        "desktop-lyric:update"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "desktop-lyric/main.cjs",
+          "line": 243,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:lock",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "desktop-lyric/main.cjs",
+          "line": 243,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:font",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "desktop-lyric/main.cjs",
+          "line": 243,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:colors",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "desktop-lyric/main.cjs",
+          "line": 243,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:update",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "desktop-lyric/main.cjs",
+          "line": 551,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "desktop-lyric:command",
+          "expression": "'desktop-lyric:command'"
+        },
+        {
+          "file": "desktop-lyric/main.cjs",
+          "line": 659,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:command",
+          "expression": "'desktop-lyric:command'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:update",
+          "expression": "'desktop-lyric:update'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 9,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:update",
+          "expression": "'desktop-lyric:update'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 13,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:lock",
+          "expression": "'desktop-lyric:lock'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 14,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:lock",
+          "expression": "'desktop-lyric:lock'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 18,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:font",
+          "expression": "'desktop-lyric:font'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 19,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:font",
+          "expression": "'desktop-lyric:font'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 23,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:colors",
+          "expression": "'desktop-lyric:colors'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 24,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:colors",
+          "expression": "'desktop-lyric:colors'"
+        },
+        {
+          "file": "desktop-lyric/preload.cjs",
+          "line": 26,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "desktop-lyric:command",
+          "expression": "'desktop-lyric:command'"
+        }
+      ]
+    },
+    {
+      "id": "enhanced-remote-widget",
+      "name": "增强版悬浮小组件",
+      "version": "1.15.5",
+      "category": "system",
+      "download": {
+        "url": "/downloads/enhanced-remote-widget-1.15.5.zip",
+        "fileName": "enhanced-remote-widget-1.15.5.zip",
+        "size": 1980393,
+        "sha256": "239992423c66ccaba3905fd23329633b6334da1e928249d7d2606bc33e512323"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "path",
+        "url",
+        "electron",
+        "./window-layouts.cjs",
+        "./widget-visibility.cjs"
+      ],
+      "ownRequests": [
+        "widget-action",
+        "widget-window-cmd",
+        "widget-request-snapshot",
+        "widget-request-window-state",
+        "widget-settings-ready",
+        "widget-settings-state",
+        "widget-settings-action",
+        "widget-settings-close"
+      ],
+      "ownEvents": [
+        "widget-announcement",
+        "widget-visibility",
+        "widget-update",
+        "widget-window-state",
+        "widget-settings-request-state",
+        "widget-resized",
+        "show-context-menu",
+        "widget-settings-state",
+        "widget-settings-action"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [
+        {
+          "file": "enhanced-remote-widget/widget-preload.cjs",
+          "line": 16,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-preload.cjs",
+          "line": 24,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-preload.cjs",
+          "line": 25,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-preload.cjs",
+          "line": 30,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": null,
+          "expression": "channel"
+        }
+      ],
+      "calls": [
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 25,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "will-navigate",
+          "expression": "'will-navigate'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 28,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "will-redirect",
+          "expression": "'will-redirect'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 55,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-announcement",
+          "expression": "'widget-announcement'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 58,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-visibility",
+          "expression": "'widget-visibility'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 62,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-announcement",
+          "expression": "'widget-announcement'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 63,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-update",
+          "expression": "'widget-update'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 84,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-window-state",
+          "expression": "'widget-window-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 102,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-settings-request-state",
+          "expression": "'widget-settings-request-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 241,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-resized",
+          "expression": "'widget-resized'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 322,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-start-navigation",
+          "expression": "'did-start-navigation'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 327,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 341,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "show-context-menu",
+          "expression": "'show-context-menu'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 348,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "context-menu",
+          "expression": "'context-menu'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 350,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "show-context-menu",
+          "expression": "'show-context-menu'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 360,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-announcement",
+          "expression": "'widget-announcement'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 361,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-update",
+          "expression": "'widget-update'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 395,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-resized",
+          "expression": "'widget-resized'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 422,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-update",
+          "expression": "'widget-update'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 573,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-resized",
+          "expression": "'widget-resized'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 625,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-settings-request-state",
+          "expression": "'widget-settings-request-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 630,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-settings-state",
+          "expression": "'widget-settings-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 635,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "widget-settings-action",
+          "expression": "'widget-settings-action'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 642,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "widget-action",
+          "expression": "'widget-action'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 643,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "widget-window-cmd",
+          "expression": "'widget-window-cmd'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 644,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "widget-request-snapshot",
+          "expression": "'widget-request-snapshot'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 645,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "widget-request-window-state",
+          "expression": "'widget-request-window-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 646,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "widget-settings-ready",
+          "expression": "'widget-settings-ready'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 647,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "widget-settings-state",
+          "expression": "'widget-settings-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 648,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "widget-settings-action",
+          "expression": "'widget-settings-action'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 649,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "widget-settings-close",
+          "expression": "'widget-settings-close'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 668,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "widget-action",
+          "expression": "'widget-action'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 669,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "widget-window-cmd",
+          "expression": "'widget-window-cmd'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 670,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "widget-request-snapshot",
+          "expression": "'widget-request-snapshot'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 671,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "widget-request-window-state",
+          "expression": "'widget-request-window-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 672,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "widget-settings-ready",
+          "expression": "'widget-settings-ready'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 673,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "widget-settings-state",
+          "expression": "'widget-settings-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 674,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "widget-settings-action",
+          "expression": "'widget-settings-action'"
+        },
+        {
+          "file": "enhanced-remote-widget/index.cjs",
+          "line": 675,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "widget-settings-close",
+          "expression": "'widget-settings-close'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 230,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-window-cmd",
+          "expression": "'widget-window-cmd'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 232,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-settings-state",
+          "expression": "'widget-settings-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 246,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "widget-settings-request-state",
+          "expression": "'widget-settings-request-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 247,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "widget-settings-action",
+          "expression": "'widget-settings-action'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 359,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-action",
+          "expression": "'widget-action'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 655,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "show-context-menu",
+          "expression": "'show-context-menu'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 679,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-window-cmd",
+          "expression": "'widget-window-cmd'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 827,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-window-cmd",
+          "expression": "'widget-window-cmd'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 879,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "widget-window-state",
+          "expression": "'widget-window-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 898,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "widget-resized",
+          "expression": "'widget-resized'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 906,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "widget-update",
+          "expression": "'widget-update'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 907,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "widget-announcement",
+          "expression": "'widget-announcement'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 908,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "widget-visibility",
+          "expression": "'widget-visibility'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 948,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-request-window-state",
+          "expression": "'widget-request-window-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-player.mjs",
+          "line": 949,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-request-snapshot",
+          "expression": "'widget-request-snapshot'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-preload.cjs",
+          "line": 16,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-preload.cjs",
+          "line": 24,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-preload.cjs",
+          "line": 25,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-preload.cjs",
+          "line": 30,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-settings-window.mjs",
+          "line": 23,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-settings-action",
+          "expression": "'widget-settings-action'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-settings-window.mjs",
+          "line": 399,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-settings-close",
+          "expression": "'widget-settings-close'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-settings-window.mjs",
+          "line": 401,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-settings-close",
+          "expression": "'widget-settings-close'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-settings-window.mjs",
+          "line": 409,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "widget-settings-state",
+          "expression": "'widget-settings-state'"
+        },
+        {
+          "file": "enhanced-remote-widget/widget-settings-window.mjs",
+          "line": 410,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "widget-settings-ready",
+          "expression": "'widget-settings-ready'"
+        }
+      ]
+    },
+    {
+      "id": "folia-desktop-lyric",
+      "name": "桌面歌词",
+      "version": "1.0.0",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/folia-desktop-lyric-1.0.0.zip",
+        "fileName": "folia-desktop-lyric-1.0.0.zip",
+        "size": 455951,
+        "sha256": "8d7b11b7e097cbf9bb3ddfc9dfc6702d3550e82dc02da848de34f28d527f1f36"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "fs",
+        "os",
+        "path",
+        "node:path",
+        "node:fs",
+        "node:child_process",
+        "./hotkeys.cjs",
+        "./lyrics.cjs",
+        "./fonts.cjs",
+        "electron"
+      ],
+      "ownRequests": [
+        "desktop-lyric:command"
+      ],
+      "ownEvents": [
+        "desktop-lyric:offset",
+        "desktop-lyric:interactive",
+        "desktop-lyric:lock",
+        "desktop-lyric:font",
+        "desktop-lyric:font-family",
+        "desktop-lyric:lines",
+        "desktop-lyric:colors",
+        "desktop-lyric:update",
+        "desktop-lyric:themes",
+        "desktop-lyric:resized",
+        "desktop-lyric:fonts",
+        "desktop-lyric:taskbar",
+        "desktop-lyric:state",
+        "desktop-lyric:settings-tab"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:offset",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:interactive",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:lock",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:font",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:font-family",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:lines",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:colors",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:update",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:themes",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:resized",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:fonts",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:taskbar",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 503,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:offset",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 503,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 503,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:themes",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 503,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:fonts",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 503,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "desktop-lyric:settings-tab",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 563,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 981,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 1708,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "desktop-lyric:command",
+          "expression": "'desktop-lyric:command'"
+        },
+        {
+          "file": "folia-desktop-lyric/main.cjs",
+          "line": 1863,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:command",
+          "expression": "'desktop-lyric:command'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 9,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:update",
+          "expression": "'desktop-lyric:update'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 10,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:update",
+          "expression": "'desktop-lyric:update'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 14,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:lock",
+          "expression": "'desktop-lyric:lock'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 15,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:lock",
+          "expression": "'desktop-lyric:lock'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 19,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:font",
+          "expression": "'desktop-lyric:font'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 20,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:font",
+          "expression": "'desktop-lyric:font'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 24,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:font-family",
+          "expression": "'desktop-lyric:font-family'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 25,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:font-family",
+          "expression": "'desktop-lyric:font-family'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 29,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:lines",
+          "expression": "'desktop-lyric:lines'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 30,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:lines",
+          "expression": "'desktop-lyric:lines'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 34,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:fonts",
+          "expression": "'desktop-lyric:fonts'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 35,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:fonts",
+          "expression": "'desktop-lyric:fonts'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 39,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:themes",
+          "expression": "'desktop-lyric:themes'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 40,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:themes",
+          "expression": "'desktop-lyric:themes'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 44,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:taskbar",
+          "expression": "'desktop-lyric:taskbar'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 45,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:taskbar",
+          "expression": "'desktop-lyric:taskbar'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 49,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:colors",
+          "expression": "'desktop-lyric:colors'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 50,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:colors",
+          "expression": "'desktop-lyric:colors'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 54,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:offset",
+          "expression": "'desktop-lyric:offset'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 55,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:offset",
+          "expression": "'desktop-lyric:offset'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 59,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:resized",
+          "expression": "'desktop-lyric:resized'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 60,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:resized",
+          "expression": "'desktop-lyric:resized'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 65,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:interactive",
+          "expression": "'desktop-lyric:interactive'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 66,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:interactive",
+          "expression": "'desktop-lyric:interactive'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 71,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:state",
+          "expression": "'desktop-lyric:state'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 72,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:state",
+          "expression": "'desktop-lyric:state'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 76,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "desktop-lyric:settings-tab",
+          "expression": "'desktop-lyric:settings-tab'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 77,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "desktop-lyric:settings-tab",
+          "expression": "'desktop-lyric:settings-tab'"
+        },
+        {
+          "file": "folia-desktop-lyric/preload.cjs",
+          "line": 79,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "desktop-lyric:command",
+          "expression": "'desktop-lyric:command'"
+        }
+      ]
+    },
+    {
+      "id": "global-hotkeys",
+      "name": "全局快捷键",
+      "version": "1.3.0",
+      "category": "system",
+      "download": {
+        "url": "/downloads/global-hotkeys-1.3.0.zip",
+        "fileName": "global-hotkeys-1.3.0.zip",
+        "size": 109026,
+        "sha256": "04d804c0256ebf80b97a2a44ad849cece932d2e79e074e973e177dc711b8e498"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "electron"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "jiafee-together-listen",
+      "name": "Jiafee 一起听",
+      "version": "1.5.1",
+      "category": "playback",
+      "download": {
+        "url": "/downloads/jiafee-together-listen-1.5.1.zip",
+        "fileName": "jiafee-together-listen-1.5.1.zip",
+        "size": 838015,
+        "sha256": "677fcd8be8a9904b4a95b900d2773356324f3f8b0eb0f28e6f578041eea937da"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "./lib/manager.cjs",
+        "./protocol.cjs",
+        "crypto",
+        "dgram",
+        "os",
+        "http",
+        "https",
+        "net",
+        "dns",
+        "events",
+        "../vendor/ws/index.js",
+        "./tcp-transport.cjs",
+        "./room-service.cjs",
+        "./discovery.cjs",
+        "./config-store.cjs",
+        "./payload-budget.cjs",
+        "./authoritative-room.cjs",
+        "./lib/stream",
+        "./lib/extension",
+        "./lib/permessage-deflate",
+        "./lib/receiver",
+        "./lib/sender",
+        "./lib/subprotocol",
+        "./lib/websocket",
+        "./lib/websocket-server",
+        "./constants",
+        "bufferutil",
+        "./validation",
+        "zlib",
+        "./buffer-util",
+        "./limiter",
+        "stream",
+        "./permessage-deflate",
+        "util",
+        "./websocket",
+        "buffer",
+        "utf-8-validate",
+        "./extension",
+        "./subprotocol",
+        "tls",
+        "url",
+        "./receiver",
+        "./sender",
+        "./event-target"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "just-enough-setting",
+      "name": "Just Enough Setting（SMTC / Steam）",
+      "version": "1.3.1",
+      "category": "system",
+      "download": {
+        "url": "/downloads/just-enough-setting-1.3.1.zip",
+        "fileName": "just-enough-setting-1.3.1.zip",
+        "size": 1784641,
+        "sha256": "774c3e23dc41c2e12235bc52f8d22b3f9bb2a1549e1c029b6c5f6816c077eecd"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "node:path",
+        "path",
+        "fs",
+        "crypto",
+        "http",
+        "https",
+        "tls",
+        "url",
+        "events",
+        "util",
+        "timers",
+        "querystring",
+        "zlib",
+        "os",
+        "buffer",
+        "memcpy",
+        "stream",
+        "net",
+        "tty",
+        "supports-color",
+        "dns",
+        "readline"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "listening-archive",
+      "name": "听歌档案",
+      "version": "1.3.3",
+      "category": "data",
+      "download": {
+        "url": "/downloads/listening-archive-1.3.3.zip",
+        "fileName": "listening-archive-1.3.3.zip",
+        "size": 311304,
+        "sha256": "e72df0a381314e8a259eb04bec7060e694820e4426986060258b96acce0b0a01"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "node:worker_threads",
+        "node:fs",
+        "node:path",
+        "node:crypto"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "listening-stats",
+      "name": "本地听歌统计",
+      "version": "1.9.3",
+      "category": "data",
+      "download": {
+        "url": "/downloads/listening-stats-1.9.3.zip",
+        "fileName": "listening-stats-1.9.3.zip",
+        "size": 882766,
+        "sha256": "24e6be830b464263a4451fd8d7c3bd07a6996d047b2372c5baca95eb71d91cf1"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "fs",
+        "path",
+        "os",
+        "electron"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "lx-favorites-sync",
+      "name": "LX Music 收藏同步",
+      "version": "1.7.3",
+      "category": "data",
+      "download": {
+        "url": "/downloads/lx-favorites-sync-1.7.3.zip",
+        "fileName": "lx-favorites-sync-1.7.3.zip",
+        "size": 147949,
+        "sha256": "5b6cc8bb14afea9561983b5dbcd31f3bcc19360777b8bee928f9a68d4b536ffc"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "fs",
+        "os",
+        "path",
+        "node:sqlite",
+        "electron"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "lxmc2folia",
+      "name": "洛雪歌单转换",
+      "version": "1.0.6",
+      "category": "other",
+      "download": {
+        "url": "/downloads/lxmc2folia-1.0.6.zip",
+        "fileName": "lxmc2folia-1.0.6.zip",
+        "size": 102957,
+        "sha256": "e91375457746e992a9c0f18c2c4ded96d30ca3bf7a2d50c63f38b88bcaa27975"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "fs",
+        "path"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "lyric-ai-director",
+      "name": "AI 歌词动画导演",
+      "version": "1.4.1",
+      "category": "ai",
+      "download": {
+        "url": "/downloads/lyric-ai-director-1.4.1.zip",
+        "fileName": "lyric-ai-director-1.4.1.zip",
+        "size": 181155,
+        "sha256": "8e9a06b6102aab46d6c4b9a96573dff17d2afe264a1ed8312ff3af12a7f20ce0"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "electron"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "lyric-float",
+      "name": "歌词浮岛",
+      "version": "2.1.0",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/lyric-float-2.1.0.zip",
+        "fileName": "lyric-float-2.1.0.zip",
+        "size": 231936,
+        "sha256": "4e94568a8d737850c63ef6d0546bef9ba0a1adecae1565f6fde2f2dab001d91c"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "electron",
+        "fs",
+        "path",
+        "os"
+      ],
+      "ownRequests": [
+        "lyric-float:action-to-client",
+        "lyric-float:shown-frame",
+        "lyric-float:debug",
+        "lyric-float:pinned",
+        "lyric-float:pin-rect",
+        "lyric-float:layout",
+        "lyric-float:popup-layout",
+        "lyric-float:close",
+        "lyric-float:shown",
+        "lyric-float:ignore-hint",
+        "lyric-float:need-frame",
+        "lyric-float:popup-command",
+        "lyric-float:popup-pointer-rect",
+        "lyric-float:popup-frame",
+        "lyric-float:toggle-surface"
+      ],
+      "ownEvents": [
+        "lyric-float:config",
+        "lyric-float:show",
+        "lyric-float:hover",
+        "lyric-float:pinned",
+        "lyric-float:layout",
+        "lyric-float:surface",
+        "lyric-float:data-from-client",
+        "lyric-float:popup-pinned",
+        "lyric-float:popup-desktop",
+        "lyric-float:popup-pointer",
+        "lyric-float:popup-hover",
+        "lyric-float:popup-layout",
+        "lyric-float:popup-playlist",
+        "lyric-float:popup-toast"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [
+        {
+          "file": "lyric-float/preload.cjs",
+          "line": 23,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "lyric-float/preload.cjs",
+          "line": 29,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": null,
+          "expression": "channel"
+        }
+      ],
+      "calls": [
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4163,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:config",
+          "expression": "IPC_CONFIG"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4275,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:show",
+          "expression": "IPC_SHOW"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4652,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:hover",
+          "expression": "IPC_HOVER"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4666,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:hover",
+          "expression": "IPC_HOVER"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4793,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "will-navigate",
+          "expression": "'will-navigate'"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4823,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4829,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:config",
+          "expression": "IPC_CONFIG"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4841,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:pinned",
+          "expression": "IPC_PINNED"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4848,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:layout",
+          "expression": "IPC_LAYOUT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4851,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:surface",
+          "expression": "IPC_SURFACE"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4854,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4911,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:config",
+          "expression": "IPC_CONFIG"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4922,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:data-from-client",
+          "expression": "IPC_DATA"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4932,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:popup-pinned",
+          "expression": "IPC_POPUP_PINNED"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4942,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:popup-desktop",
+          "expression": "IPC_POPUP_DESKTOP"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 4998,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:popup-pointer",
+          "expression": "IPC_POPUP_POINTER"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5016,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:popup-hover",
+          "expression": "IPC_POPUP_HOVER"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5226,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "will-navigate",
+          "expression": "'will-navigate'"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5317,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5320,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:config",
+          "expression": "IPC_CONFIG"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5321,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:data-from-client",
+          "expression": "IPC_DATA"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5325,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:popup-layout",
+          "expression": "IPC_POPUP_LAYOUT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5350,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5533,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:show",
+          "expression": "IPC_SHOW"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5930,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:popup-playlist",
+          "expression": "IPC_POPUP_PLAYLIST"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 5943,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:popup-toast",
+          "expression": "IPC_POPUP_TOAST"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6111,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "lyric-float:pinned",
+          "expression": "IPC_PINNED"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6134,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:action-to-client",
+          "expression": "IPC_ACTION"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6135,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:shown-frame",
+          "expression": "IPC_SHOWN_FRAME"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6136,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:debug",
+          "expression": "IPC_DEBUG"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6137,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:pinned",
+          "expression": "IPC_PINNED"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6138,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:pin-rect",
+          "expression": "IPC_PIN_RECT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6139,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:layout",
+          "expression": "IPC_LAYOUT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6140,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:popup-layout",
+          "expression": "IPC_POPUP_LAYOUT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6141,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:close",
+          "expression": "IPC_CLOSE"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6142,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:shown",
+          "expression": "IPC_SHOWN"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6143,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:ignore-hint",
+          "expression": "IPC_IGNORE_HINT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6145,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:need-frame",
+          "expression": "IPC_NEED_FRAME"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6147,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:popup-command",
+          "expression": "IPC_POPUP_COMMAND"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6148,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:popup-pointer-rect",
+          "expression": "IPC_POPUP_POINTER_RECT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6150,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:popup-frame",
+          "expression": "IPC_POPUP_FRAME"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6161,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "lyric-float:toggle-surface",
+          "expression": "IPC_TOGGLE_SURFACE"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6196,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:action-to-client",
+          "expression": "IPC_ACTION"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6197,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:shown-frame",
+          "expression": "IPC_SHOWN_FRAME"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6198,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:debug",
+          "expression": "IPC_DEBUG"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6199,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:pinned",
+          "expression": "IPC_PINNED"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6200,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:pin-rect",
+          "expression": "IPC_PIN_RECT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6201,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:layout",
+          "expression": "IPC_LAYOUT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6202,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:popup-layout",
+          "expression": "IPC_POPUP_LAYOUT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6203,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:close",
+          "expression": "IPC_CLOSE"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6204,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:shown",
+          "expression": "IPC_SHOWN"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6205,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:ignore-hint",
+          "expression": "IPC_IGNORE_HINT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6206,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:need-frame",
+          "expression": "IPC_NEED_FRAME"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6207,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:popup-command",
+          "expression": "IPC_POPUP_COMMAND"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6208,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:popup-pointer-rect",
+          "expression": "IPC_POPUP_POINTER_RECT"
+        },
+        {
+          "file": "lyric-float/main.cjs",
+          "line": 6209,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "lyric-float:toggle-surface",
+          "expression": "IPC_TOGGLE_SURFACE"
+        },
+        {
+          "file": "lyric-float/preload.cjs",
+          "line": 23,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": null,
+          "expression": "channel"
+        },
+        {
+          "file": "lyric-float/preload.cjs",
+          "line": 29,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": null,
+          "expression": "channel"
+        }
+      ]
+    },
+    {
+      "id": "menubar-lyrics",
+      "name": "菜单栏歌词",
+      "version": "1.1.0",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/menubar-lyrics-1.1.0.zip",
+        "fileName": "menubar-lyrics-1.1.0.zip",
+        "size": 69352,
+        "sha256": "9add0f3a2bd174b9841059d0572f0e8a58853a578344fa28a8428bb7f7511573"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "path",
+        "electron"
+      ],
+      "ownRequests": [
+        "menubar-lyrics:update",
+        "menubar-lyrics:close"
+      ],
+      "ownEvents": [
+        "menubar-lyrics:state"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "menubar-lyrics/index.cjs",
+          "line": 654,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "menubar-lyrics:state",
+          "expression": "'menubar-lyrics:state'"
+        },
+        {
+          "file": "menubar-lyrics/index.cjs",
+          "line": 698,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "menubar-lyrics/index.cjs",
+          "line": 751,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "menubar-lyrics:update",
+          "expression": "'menubar-lyrics:update'"
+        },
+        {
+          "file": "menubar-lyrics/index.cjs",
+          "line": 752,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "menubar-lyrics:close",
+          "expression": "'menubar-lyrics:close'"
+        },
+        {
+          "file": "menubar-lyrics/index.cjs",
+          "line": 776,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "menubar-lyrics:update",
+          "expression": "'menubar-lyrics:update'"
+        },
+        {
+          "file": "menubar-lyrics/index.cjs",
+          "line": 777,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "menubar-lyrics:close",
+          "expression": "'menubar-lyrics:close'"
+        },
+        {
+          "file": "menubar-lyrics/settings-preload.cjs",
+          "line": 14,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "menubar-lyrics:state",
+          "expression": "'menubar-lyrics:state'"
+        },
+        {
+          "file": "menubar-lyrics/settings-preload.cjs",
+          "line": 15,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "menubar-lyrics:state",
+          "expression": "'menubar-lyrics:state'"
+        },
+        {
+          "file": "menubar-lyrics/settings-preload.cjs",
+          "line": 17,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "menubar-lyrics:update",
+          "expression": "'menubar-lyrics:update'"
+        },
+        {
+          "file": "menubar-lyrics/settings-preload.cjs",
+          "line": 18,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "menubar-lyrics:close",
+          "expression": "'menubar-lyrics:close'"
+        }
+      ]
+    },
+    {
+      "id": "mic-lyric-sync",
+      "name": "麥克風即時聽歌同步歌詞",
+      "version": "1.0.2",
+      "category": "other",
+      "download": {
+        "url": "/downloads/mic-lyric-sync-1.0.2.zip",
+        "fileName": "mic-lyric-sync-1.0.2.zip",
+        "size": 171148,
+        "sha256": "5d736bf310efcb874449acf1db2c01bcda967a915f02a332e1dd5b630eb584a1"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "child_process",
+        "path",
+        "./pythonEnv.cjs",
+        "crypto",
+        "fs",
+        "https",
+        "stream/promises"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "mod-market",
+      "name": "模组市场",
+      "version": "1.0.2",
+      "category": "other",
+      "download": {
+        "url": "/downloads/mod-market-1.0.2.zip",
+        "fileName": "mod-market-1.0.2.zip",
+        "size": 641095,
+        "sha256": "6a77379251de2a72d36064003fa7241a1ac851fb766de75f5c116a148d52596b"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "fs",
+        "path",
+        "crypto"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "remote-window-edge",
+      "name": "小窗拖边修复",
+      "version": "1.1.0",
+      "category": "interface",
+      "download": {
+        "url": "/downloads/remote-window-edge-1.1.0.zip",
+        "fileName": "remote-window-edge-1.1.0.zip",
+        "size": 60165,
+        "sha256": "7403fe62c8b8fadad02b5392a6771542ee86fc9c70496ec933d86892652e3f28"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "electron"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "smtc-bridge",
+      "name": "系统媒体桥 SMTC Bridge",
+      "version": "0.5.0",
+      "category": "system",
+      "download": {
+        "url": "/downloads/smtc-bridge-0.5.0.zip",
+        "fileName": "smtc-bridge-0.5.0.zip",
+        "size": 536506,
+        "sha256": "99cef1e83c6d66c2de55ddbdd5bde64d45efece561190c39f902ba88958f6122"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "http",
+        "fs",
+        "path",
+        "../index.cjs",
+        "./lib/bridge.cjs",
+        "./mediaSource.cjs",
+        "./stage.cjs",
+        "./spectrum.cjs",
+        "./qishui.cjs",
+        "net",
+        "./dbusWire.cjs",
+        "child_process",
+        "events",
+        "./smtc.cjs",
+        "./mpris.cjs",
+        "./macos.cjs",
+        "./dbus/dbusConnection.cjs",
+        "./dbus/dbusWire.cjs",
+        "./vendor/qishui/index.cjs",
+        "os",
+        "readline",
+        "./src/api.cjs",
+        "./src/protocol.cjs",
+        "./protocol.cjs",
+        "./client.cjs",
+        "./auth.cjs",
+        "./catalog.cjs",
+        "./feed.cjs",
+        "./library.cjs",
+        "./playback.cjs",
+        "node:crypto"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "taskbar-controls",
+      "name": "任务栏控制条",
+      "version": "1.5.0",
+      "category": "system",
+      "download": {
+        "url": "/downloads/taskbar-controls-1.5.0.zip",
+        "fileName": "taskbar-controls-1.5.0.zip",
+        "size": 856772,
+        "sha256": "8b14cd00ff4933ce1ab071d74f46ada1f13616810a53f97f9a711f4d85387579"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "path",
+        "electron"
+      ],
+      "ownRequests": [
+        "taskbar-controls:resize",
+        "taskbar-controls:cmd"
+      ],
+      "ownEvents": [
+        "taskbar-controls:state",
+        "taskbar-controls:error"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 163,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "preload-error",
+          "expression": "'preload-error'"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 168,
+          "target": "webContents",
+          "operation": "once",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 173,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-controls:state",
+          "expression": "CH.state"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 260,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-controls:state",
+          "expression": "CH.state"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 269,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-controls:error",
+          "expression": "CH.error"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 277,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-controls:resize",
+          "expression": "CH.resize"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 278,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-controls:cmd",
+          "expression": "CH.cmd"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 289,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-controls:state",
+          "expression": "CH.state"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 294,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-controls:error",
+          "expression": "CH.error"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 355,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-controls:resize",
+          "expression": "CH.resize"
+        },
+        {
+          "file": "taskbar-controls/main.cjs",
+          "line": 356,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-controls:cmd",
+          "expression": "CH.cmd"
+        },
+        {
+          "file": "taskbar-controls/preload.js",
+          "line": 45,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-controls:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "taskbar-controls/preload.js",
+          "line": 45,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-controls:error",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "taskbar-controls/preload.js",
+          "line": 48,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-controls:state",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "taskbar-controls/preload.js",
+          "line": 48,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-controls:error",
+          "expression": "channel",
+          "forwarded": true
+        },
+        {
+          "file": "taskbar-controls/preload.js",
+          "line": 63,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-controls:cmd",
+          "expression": "CH.cmd"
+        },
+        {
+          "file": "taskbar-controls/preload.js",
+          "line": 68,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-controls:resize",
+          "expression": "CH.resize"
+        }
+      ]
+    },
+    {
+      "id": "taskbar-lyrics",
+      "name": "任务栏抽屉歌词",
+      "version": "1.0.9",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/taskbar-lyrics-1.0.9.zip",
+        "fileName": "taskbar-lyrics-1.0.9.zip",
+        "size": 1058422,
+        "sha256": "969d1b7f4cbaff49213f21347c83c57698bea74e8458ca637c0d15e289307b42"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "path",
+        "electron"
+      ],
+      "ownRequests": [
+        "taskbar-lyrics:toggle",
+        "taskbar-lyrics:expand",
+        "taskbar-lyrics:collapse",
+        "taskbar-lyrics:animation-done",
+        "taskbar-lyrics:playback-action",
+        "taskbar-lyrics:toggle-menu",
+        "taskbar-lyrics:close-menu",
+        "taskbar-lyrics:assert-top",
+        "taskbar-lyrics:hover-enter",
+        "taskbar-lyrics:switch-display"
+      ],
+      "ownEvents": [
+        "taskbar-lyrics:hover-hidden",
+        "taskbar-lyrics:snapshot",
+        "taskbar-lyrics:menu-closed",
+        "taskbar-lyrics:state"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 443,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:hover-hidden",
+          "expression": "'taskbar-lyrics:hover-hidden'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 678,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 687,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 831,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 835,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 873,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 896,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:menu-closed",
+          "expression": "'taskbar-lyrics:menu-closed'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 921,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 934,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1009,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1010,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1015,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1051,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1143,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:toggle",
+          "expression": "'taskbar-lyrics:toggle'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1144,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:expand",
+          "expression": "'taskbar-lyrics:expand'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1145,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:collapse",
+          "expression": "'taskbar-lyrics:collapse'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1146,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:animation-done",
+          "expression": "'taskbar-lyrics:animation-done'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1147,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:playback-action",
+          "expression": "'taskbar-lyrics:playback-action'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1148,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:toggle-menu",
+          "expression": "'taskbar-lyrics:toggle-menu'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1149,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:close-menu",
+          "expression": "'taskbar-lyrics:close-menu'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1150,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:assert-top",
+          "expression": "'taskbar-lyrics:assert-top'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1151,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:hover-enter",
+          "expression": "'taskbar-lyrics:hover-enter'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1152,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:switch-display",
+          "expression": "'taskbar-lyrics:switch-display'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1188,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1206,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1425,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:toggle",
+          "expression": "'taskbar-lyrics:toggle'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1426,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:expand",
+          "expression": "'taskbar-lyrics:expand'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1427,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:collapse",
+          "expression": "'taskbar-lyrics:collapse'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1428,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:animation-done",
+          "expression": "'taskbar-lyrics:animation-done'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1429,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:playback-action",
+          "expression": "'taskbar-lyrics:playback-action'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1430,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:toggle-menu",
+          "expression": "'taskbar-lyrics:toggle-menu'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1431,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:close-menu",
+          "expression": "'taskbar-lyrics:close-menu'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1432,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:assert-top",
+          "expression": "'taskbar-lyrics:assert-top'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1433,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:hover-enter",
+          "expression": "'taskbar-lyrics:hover-enter'"
+        },
+        {
+          "file": "taskbar-lyrics/index.cjs",
+          "line": 1434,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:switch-display",
+          "expression": "'taskbar-lyrics:switch-display'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:assert-top",
+          "expression": "'taskbar-lyrics:assert-top'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 9,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:toggle",
+          "expression": "'taskbar-lyrics:toggle'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 10,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:expand",
+          "expression": "'taskbar-lyrics:expand'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 11,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:collapse",
+          "expression": "'taskbar-lyrics:collapse'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 14,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 15,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 18,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:animation-done",
+          "expression": "'taskbar-lyrics:animation-done'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 22,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 23,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 25,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:toggle-menu",
+          "expression": "'taskbar-lyrics:toggle-menu'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 26,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:close-menu",
+          "expression": "'taskbar-lyrics:close-menu'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 27,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:hover-enter",
+          "expression": "'taskbar-lyrics:hover-enter'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 30,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-lyrics:hover-hidden",
+          "expression": "'taskbar-lyrics:hover-hidden'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 31,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:hover-hidden",
+          "expression": "'taskbar-lyrics:hover-hidden'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 35,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-lyrics:menu-closed",
+          "expression": "'taskbar-lyrics:menu-closed'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 36,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:menu-closed",
+          "expression": "'taskbar-lyrics:menu-closed'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 38,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:switch-display",
+          "expression": "'taskbar-lyrics:switch-display'"
+        },
+        {
+          "file": "taskbar-lyrics/view/preload.cjs",
+          "line": 40,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:playback-action",
+          "expression": "'taskbar-lyrics:playback-action'"
+        }
+      ]
+    },
+    {
+      "id": "taskbar-lyrics-compact",
+      "name": "任务栏嵌入歌词（紧凑版）",
+      "version": "1.2.1",
+      "category": "lyrics",
+      "download": {
+        "url": "/downloads/taskbar-lyrics-compact-1.2.1.zip",
+        "fileName": "taskbar-lyrics-compact-1.2.1.zip",
+        "size": 844174,
+        "sha256": "784b06b156f145873234e6741650a815e7eddb9bb09b2df9374177969380d9ab"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "path",
+        "electron"
+      ],
+      "ownRequests": [
+        "taskbar-lyrics:toggle",
+        "taskbar-lyrics:expand",
+        "taskbar-lyrics:collapse",
+        "taskbar-lyrics:animation-done",
+        "taskbar-lyrics:playback-action",
+        "taskbar-lyrics:toggle-menu",
+        "taskbar-lyrics:close-menu",
+        "taskbar-lyrics:assert-top",
+        "taskbar-lyrics:hover-progress"
+      ],
+      "ownEvents": [
+        "taskbar-lyrics:compact-layout",
+        "taskbar-lyrics:snapshot",
+        "taskbar-lyrics:state"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 272,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:compact-layout",
+          "expression": "'taskbar-lyrics:compact-layout'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 386,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 411,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 451,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 464,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 527,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 529,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 547,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 646,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:toggle",
+          "expression": "'taskbar-lyrics:toggle'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 647,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:expand",
+          "expression": "'taskbar-lyrics:expand'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 648,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:collapse",
+          "expression": "'taskbar-lyrics:collapse'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 649,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:animation-done",
+          "expression": "'taskbar-lyrics:animation-done'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 650,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:playback-action",
+          "expression": "'taskbar-lyrics:playback-action'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 651,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:toggle-menu",
+          "expression": "'taskbar-lyrics:toggle-menu'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 652,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:close-menu",
+          "expression": "'taskbar-lyrics:close-menu'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 653,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:assert-top",
+          "expression": "'taskbar-lyrics:assert-top'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 654,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-lyrics:hover-progress",
+          "expression": "'taskbar-lyrics:hover-progress'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 673,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 676,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 726,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:toggle",
+          "expression": "'taskbar-lyrics:toggle'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 727,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:expand",
+          "expression": "'taskbar-lyrics:expand'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 728,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:collapse",
+          "expression": "'taskbar-lyrics:collapse'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 729,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:animation-done",
+          "expression": "'taskbar-lyrics:animation-done'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 730,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:playback-action",
+          "expression": "'taskbar-lyrics:playback-action'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 731,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:toggle-menu",
+          "expression": "'taskbar-lyrics:toggle-menu'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 732,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:close-menu",
+          "expression": "'taskbar-lyrics:close-menu'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 733,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:assert-top",
+          "expression": "'taskbar-lyrics:assert-top'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/index.cjs",
+          "line": 734,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:hover-progress",
+          "expression": "'taskbar-lyrics:hover-progress'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 7,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:assert-top",
+          "expression": "'taskbar-lyrics:assert-top'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:toggle",
+          "expression": "'taskbar-lyrics:toggle'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 9,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:expand",
+          "expression": "'taskbar-lyrics:expand'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 10,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:collapse",
+          "expression": "'taskbar-lyrics:collapse'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 11,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:hover-progress",
+          "expression": "'taskbar-lyrics:hover-progress'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 14,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 15,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:state",
+          "expression": "'taskbar-lyrics:state'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 19,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-lyrics:compact-layout",
+          "expression": "'taskbar-lyrics:compact-layout'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 20,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:compact-layout",
+          "expression": "'taskbar-lyrics:compact-layout'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 23,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:animation-done",
+          "expression": "'taskbar-lyrics:animation-done'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 27,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 28,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-lyrics:snapshot",
+          "expression": "'taskbar-lyrics:snapshot'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 30,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:toggle-menu",
+          "expression": "'taskbar-lyrics:toggle-menu'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 31,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:close-menu",
+          "expression": "'taskbar-lyrics:close-menu'"
+        },
+        {
+          "file": "taskbar-lyrics-compact/view/preload.cjs",
+          "line": 33,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-lyrics:playback-action",
+          "expression": "'taskbar-lyrics:playback-action'"
+        }
+      ]
+    },
+    {
+      "id": "taskbar-player",
+      "name": "任务栏播放器",
+      "version": "0.1.1",
+      "category": "system",
+      "download": {
+        "url": "/downloads/taskbar-player-0.1.1.zip",
+        "fileName": "taskbar-player-0.1.1.zip",
+        "size": 102786,
+        "sha256": "6869d95ab4f2cba849c5793ddb4fd69d943fe67e81612164851f27ab38baa4cc"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "path",
+        "electron"
+      ],
+      "ownRequests": [
+        "taskbar-player:page",
+        "taskbar-player:cmd"
+      ],
+      "ownEvents": [
+        "taskbar-player:state"
+      ],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 195,
+          "target": "webContents",
+          "operation": "send",
+          "channel": "taskbar-player:state",
+          "expression": "STATE_CHANNEL"
+        },
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 275,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "enter-html-full-screen",
+          "expression": "'enter-html-full-screen'"
+        },
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 276,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "leave-html-full-screen",
+          "expression": "'leave-html-full-screen'"
+        },
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 474,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 494,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-finish-load",
+          "expression": "'did-finish-load'"
+        },
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 593,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-player:page",
+          "expression": "PAGE_CHANNEL"
+        },
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 595,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "taskbar-player:cmd",
+          "expression": "CMD_CHANNEL"
+        },
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 626,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-player:cmd",
+          "expression": "CMD_CHANNEL"
+        },
+        {
+          "file": "taskbar-player/index.cjs",
+          "line": 627,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "taskbar-player:page",
+          "expression": "PAGE_CHANNEL"
+        },
+        {
+          "file": "taskbar-player/preload.cjs",
+          "line": 16,
+          "target": "ipcRenderer",
+          "operation": "on",
+          "channel": "taskbar-player:state",
+          "expression": "STATE_CHANNEL"
+        },
+        {
+          "file": "taskbar-player/preload.cjs",
+          "line": 17,
+          "target": "ipcRenderer",
+          "operation": "removeListener",
+          "channel": "taskbar-player:state",
+          "expression": "STATE_CHANNEL"
+        },
+        {
+          "file": "taskbar-player/preload.cjs",
+          "line": 20,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-player:cmd",
+          "expression": "CMD_CHANNEL"
+        },
+        {
+          "file": "taskbar-player/preload.cjs",
+          "line": 23,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "taskbar-player:page",
+          "expression": "PAGE_CHANNEL"
+        }
+      ]
+    },
+    {
+      "id": "transparent-mov-export",
+      "name": "透明 MOV 歌词动画导出",
+      "version": "1.0.1",
+      "category": "sample",
+      "download": {
+        "url": "/downloads/transparent-mov-export-1.0.1.zip",
+        "fileName": "transparent-mov-export-1.0.1.zip",
+        "size": 59253,
+        "sha256": "77f4ee1ba3c9948d6399a30c67942dc84054f0cb688a36febc6be419359bd272"
+      },
+      "main": "index.cjs",
+      "imports": [],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "video-background",
+      "name": "视频背景",
+      "version": "0.6.6",
+      "category": "background",
+      "download": {
+        "url": "/downloads/video-background-0.6.6.zip",
+        "fileName": "video-background-0.6.6.zip",
+        "size": 2202785,
+        "sha256": "4d2353abd9509acf8d4356616befcd3408e14c99fff5bfbf0c133f885718536e"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "node:fs",
+        "node:path"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "wallpaper-engine-bg",
+      "name": "壁纸引擎背景",
+      "version": "1.2.3",
+      "category": "background",
+      "download": {
+        "url": "/downloads/wallpaper-engine-bg-1.2.3.zip",
+        "fileName": "wallpaper-engine-bg-1.2.3.zip",
+        "size": 597145,
+        "sha256": "c05549c90fc6cd870e5e0fbf11caec748cfabbd05630a258118acb41e85fa360"
+      },
+      "main": "main.cjs",
+      "imports": [
+        "crypto",
+        "fs",
+        "child_process",
+        "path",
+        "http",
+        "./scene.cjs",
+        "url"
+      ],
+      "ownRequests": [],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": []
+    },
+    {
+      "id": "we-wallpaper",
+      "name": "Wallpaper Engine 原生联动",
+      "version": "0.4.8",
+      "category": "background",
+      "download": {
+        "url": "/downloads/we-wallpaper-0.4.8.zip",
+        "fileName": "we-wallpaper-0.4.8.zip",
+        "size": 610442,
+        "sha256": "3a3d2d7ff23c5a2172dc55d3a7c02bcb8a8c3532a79626e7e47d64a824a3959c"
+      },
+      "main": "index.cjs",
+      "imports": [
+        "node:path",
+        "node:worker_threads",
+        "./catalogIndex.cjs",
+        "node:fs",
+        "node:os",
+        "node:crypto",
+        "node:child_process",
+        "node:util",
+        "child_process",
+        "path",
+        "electron",
+        "../bin/we-capture-v2.win32-x64.node",
+        "util",
+        "url",
+        "./desktop/controller.cjs",
+        "./desktop/tray.cjs",
+        "./desktop/input.cjs",
+        "./desktop/presentation.cjs",
+        "fs",
+        "http",
+        "./catalog.cjs",
+        "./textureBridge.cjs",
+        "./weRuntime.cjs",
+        "./weDesktop.cjs",
+        "./desktopHost.cjs",
+        "crypto",
+        "./opaqueBackground.cjs"
+      ],
+      "ownRequests": [
+        "folia-we-desktop-input:pointer",
+        "folia-we-native:bootstrap",
+        "folia-we-native:attach",
+        "folia-we-native:detach",
+        "folia-we-native:pointer",
+        "folia-we-native:draw-failed"
+      ],
+      "ownEvents": [],
+      "externalRequests": [],
+      "externalEvents": [],
+      "dynamicCalls": [],
+      "calls": [
+        {
+          "file": "we-wallpaper/desktop/input.cjs",
+          "line": 20,
+          "target": "webContents",
+          "operation": "removeListener",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "we-wallpaper/desktop/input.cjs",
+          "line": 21,
+          "target": "webContents",
+          "operation": "removeListener",
+          "channel": "did-start-navigation",
+          "expression": "'did-start-navigation'"
+        },
+        {
+          "file": "we-wallpaper/desktop/input.cjs",
+          "line": 72,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "will-navigate",
+          "expression": "'will-navigate'"
+        },
+        {
+          "file": "we-wallpaper/desktop/input.cjs",
+          "line": 117,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "folia-we-desktop-input:pointer",
+          "expression": "channel"
+        },
+        {
+          "file": "we-wallpaper/desktop/input.cjs",
+          "line": 126,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "render-process-gone",
+          "expression": "'render-process-gone'"
+        },
+        {
+          "file": "we-wallpaper/desktop/input.cjs",
+          "line": 127,
+          "target": "webContents",
+          "operation": "on",
+          "channel": "did-start-navigation",
+          "expression": "'did-start-navigation'"
+        },
+        {
+          "file": "we-wallpaper/desktop/input.cjs",
+          "line": 137,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "folia-we-desktop-input:pointer",
+          "expression": "channel"
+        },
+        {
+          "file": "we-wallpaper/desktop/inputPreload.cjs",
+          "line": 10,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "folia-we-desktop-input:pointer",
+          "expression": "'folia-we-desktop-input:pointer'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 17,
+          "target": "ipcMain",
+          "operation": "handle",
+          "channel": "folia-we-native:bootstrap",
+          "expression": "PREFIX + 'bootstrap'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 45,
+          "target": "ipcMain",
+          "operation": "handle",
+          "channel": "folia-we-native:attach",
+          "expression": "PREFIX + 'attach'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 71,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "folia-we-native:detach",
+          "expression": "PREFIX + 'detach'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 72,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "folia-we-native:pointer",
+          "expression": "PREFIX + 'pointer'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 73,
+          "target": "ipcMain",
+          "operation": "on",
+          "channel": "folia-we-native:draw-failed",
+          "expression": "PREFIX + 'draw-failed'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 130,
+          "target": "ipcMain",
+          "operation": "removeHandler",
+          "channel": "folia-we-native:attach",
+          "expression": "PREFIX + 'attach'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 131,
+          "target": "ipcMain",
+          "operation": "removeHandler",
+          "channel": "folia-we-native:bootstrap",
+          "expression": "PREFIX + 'bootstrap'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 132,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "folia-we-native:detach",
+          "expression": "PREFIX + 'detach'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 133,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "folia-we-native:pointer",
+          "expression": "PREFIX + 'pointer'"
+        },
+        {
+          "file": "we-wallpaper/textureBridge.cjs",
+          "line": 134,
+          "target": "ipcMain",
+          "operation": "removeListener",
+          "channel": "folia-we-native:draw-failed",
+          "expression": "PREFIX + 'draw-failed'"
+        },
+        {
+          "file": "we-wallpaper/texturePreload.cjs",
+          "line": 8,
+          "target": "ipcRenderer",
+          "operation": "invoke",
+          "channel": "folia-we-native:bootstrap",
+          "expression": "prefix + 'bootstrap'"
+        },
+        {
+          "file": "we-wallpaper/texturePreload.cjs",
+          "line": 31,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "folia-we-native:draw-failed",
+          "expression": "prefix + 'draw-failed'"
+        },
+        {
+          "file": "we-wallpaper/texturePreload.cjs",
+          "line": 55,
+          "target": "ipcRenderer",
+          "operation": "invoke",
+          "channel": "folia-we-native:attach",
+          "expression": "prefix + 'attach'"
+        },
+        {
+          "file": "we-wallpaper/texturePreload.cjs",
+          "line": 63,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "folia-we-native:detach",
+          "expression": "prefix + 'detach'"
+        },
+        {
+          "file": "we-wallpaper/texturePreload.cjs",
+          "line": 65,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "folia-we-native:pointer",
+          "expression": "prefix + 'pointer'"
+        },
+        {
+          "file": "we-wallpaper/texturePreload.cjs",
+          "line": 70,
+          "target": "ipcRenderer",
+          "operation": "send",
+          "channel": "folia-we-native:detach",
+          "expression": "prefix + 'detach'"
+        }
+      ]
+    }
+  ]
+}

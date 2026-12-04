@@ -8,6 +8,9 @@ import { applySkin, loadSkin } from "./skins";
 import { initI18n } from "./i18n";
 import { initBranding } from "./branding";
 import { startLyricsWorkshopApi } from "./lyricsWorkshopApi";
+import { invoke } from "@tauri-apps/api/core";
+import AppErrorBoundary from "./components/AppErrorBoundary";
+import { DiagnosticsRecovery } from "./components/FeedbackSettings";
 
 import { PLATFORM } from "./platform";
 
@@ -19,8 +22,17 @@ applySkin(loadSkin());
 // 平台标记（CSS 按平台差异化），首屏即可用，无异步闪烁
 document.documentElement.dataset.platform = PLATFORM;
 
+window.addEventListener("error", event => {
+  void invoke("record_ui_error", { message: String(event.message).slice(0, 4096), source: String(event.filename).slice(0, 512) }).catch(() => {});
+});
+window.addEventListener("unhandledrejection", event => {
+  const reason = event.reason instanceof Error ? event.reason.message : String(event.reason);
+  void invoke("record_ui_error", { message: reason.slice(0, 4096), source: "unhandledrejection" }).catch(() => {});
+});
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <AppErrorBoundary><App /></AppErrorBoundary>
+    <DiagnosticsRecovery />
   </React.StrictMode>
 );

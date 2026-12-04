@@ -189,6 +189,57 @@ fn extract(c:&Component, archive:&Path, output:&Path)->Result<(),String> {
 struct Cleanup(PathBuf);
 impl Drop for Cleanup { fn drop(&mut self) { let _=fs::remove_dir_all(&self.0); } }
 
+fn optional_component<'a>(manifest:&'a Manifest, component_id:&str, prefix:&str)->Result<&'a Component,String> {
+    if !prefix.ends_with('/') || !relative(prefix.trim_end_matches('/')) { return Err("Invalid optional component directory".into()); }
+    let component=manifest.components.iter().find(|c|c.id==component_id).ok_or("Optional component is not in the signed catalog")?;
+    if component.required || !component.dependencies.is_empty() || component.files.iter().any(|f|!f.path.starts_with(prefix)) {
+        return Err("Optional component includes unrelated files or dependencies".into());
+    }
+    Ok(component)
+}
+
+/// Installs only this optional component; player receipts and update markers are untouched.
+pub fn install_optional_component(snapshot:&Path, root:&Path, component_id:&str, prefix:&str,
+    mut progress:impl FnMut(&str,u64,u64), mut cancelled:impl FnMut()->bool)->Result<(),String> {
+    let raw=fs::read(snapshot.join("manifest.json")).map_err(|e|e.to_string())?;
+    let signature=fs::read_to_string(snapshot.join("manifest.sig")).map_err(|e|e.to_string())?;
+    let manifest=verify(&raw,&signature)?;
+    let component=optional_component(&manifest,component_id,prefix)?;
+    let selected=[component];
+    if cancelled() { return Err("Optional component installation cancelled".into()); }
+    progress("check",0,component.files.len() as u64);
+    let changed=changed_files(root,&selected)?;
+    if changed.is_empty() { progress("complete",1,1); return Ok(()); }
+    let stage=snapshot.join(format!(".component-stage-{:016x}",rand::random::<u64>()));
+    fs::create_dir(&stage).map_err(|e|e.to_string())?;
+    let _clean=Cleanup(stage.clone());
+    let payload=stage.join("payload");fs::create_dir(&payload).map_err(|e|e.to_string())?;
+    let archive=stage.join(format!("{}.zip",component.id));
+    download_cancellable(component,&archive,&mut progress,&mut cancelled)?;
+    if cancelled() { return Err("Optional component installation cancelled".into()); }
+    progress("extract",0,component.files.len() as u64);
+    extract(component,&archive,&payload)?;
+    progress("verify",0,component.files.len() as u64);
+    for (index,file) in component.files.iter().enumerate() {
+        if cancelled() { return Err("Optional component installation cancelled".into()); }
+        if !matches(&target(&payload,&file.path)?,file)? { return Err("Verified optional component file is missing".into()); }
+        progress("verify",index as u64+1,component.files.len() as u64);
+    }
+    for file in changed_files(root,&selected)? {
+        if !changed.iter().any(|original|original.path==file.path) { return Err("Optional component files changed during download; retry installation".into()); }
+    }
+    if cancelled() { return Err("Optional component installation cancelled".into()); }
+    fs::create_dir_all(root).map_err(|e|e.to_string())?;
+    let root=root.canonicalize().map_err(|e|e.to_string())?;
+    let paths:Vec<String>=changed.iter().map(|file|file.path.clone()).collect();
+    transaction_checked(&root,&payload,&paths,|done,total|progress("install",done,total),|| {
+        if cancelled() { return Err("Optional component installation cancelled".into()); }
+        if !changed_files(&root,&selected)?.is_empty() { return Err("Installed optional component checksum mismatch".into()); }
+        Ok(())
+    })?;
+    progress("complete",1,1);Ok(())
+}
+
 pub fn install(snapshot:&Path, root:&Path, requested:&[String], mut progress:impl FnMut(&str,u64,u64))->Result<(),String> {
     let raw=fs::read(snapshot.join("manifest.json")).map_err(|e|e.to_string())?;
     let signature=fs::read_to_string(snapshot.join("manifest.sig")).map_err(|e|e.to_string())?;
@@ -452,6 +503,19 @@ mod tests {
         let mut m=manifest();m.components.push(component("inference",false,vec![file("ai/runtime.json",b"runtime")]));m.components[1].dependencies.push("inference".into());
         let selected=m.selected(&["model".into()]).unwrap();assert_eq!(selected.len(),3,"Choosing a model automatically supplies its required runtime");
         assert!(m.selected(&["missing".into()]).is_err());m.components[1].dependencies.push("unknown".into());assert!(m.validate().is_err());
+    }
+    #[test]
+    fn optional_host_installs_do_not_select_core_models_or_foreign_paths() {
+        let mut m=manifest();
+        m.components.push(component("folia-extension-host",false,vec![file("folia-extension-host/runtime/electron.exe",b"host")]));
+        m.validate().unwrap();
+        let selected=optional_component(&m,"folia-extension-host","folia-extension-host/").unwrap();
+        assert_eq!(selected.files.len(),1,"Installing an extension must not select required core or optional AI models");
+        assert!(optional_component(&m,"core","folia-extension-host/").is_err());
+        m.components[2].dependencies.push("core".into());
+        assert!(optional_component(&m,"folia-extension-host","folia-extension-host/").is_err(),"Optional installation cannot pull player dependencies");
+        m.components[2].dependencies.clear();m.components[2].files.push(file("ai/model.onnx",b"weights"));
+        assert!(optional_component(&m,"folia-extension-host","folia-extension-host/").is_err(),"A signed optional component still cannot escape its dedicated directory");
     }
     #[test]
     fn windows_path_aliases_and_ini_injection_are_rejected_before_disk_access() {

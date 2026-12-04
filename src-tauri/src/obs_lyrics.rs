@@ -314,11 +314,12 @@ fn validate_settings(v: &Value) -> Result<(), String> {
     if o.get("workshopFile").is_some_and(|id| !id.as_str().is_some_and(crate::lyrics_workshop::valid_id)) {
         return Err("歌词 HTML 作品编号无效".into());
     }
+    let community_mode = |mode: &str| is_community_mode(mode) || o.get("workshopFile").and_then(Value::as_str).is_some_and(|id| crate::folia_community::is_workshop_mode(id, mode));
     if o.get("officialCss").is_some_and(|v| v.as_str().map_or(true, |s| s.len()>6000 || ["url","@import","expression","image-set","\\","<",">"].iter().any(|x| s.to_lowercase().contains(x)))) { return Err("官网歌词风格无效".into()); }
     if !matches!(
         o.get("preset").and_then(Value::as_str),
 Some("pv-tool" | "jizura" | "classic" | "karaoke" | "neon" | "minimal" | "stage" | "nowplaying" | "nowplaying-liquid" | "nowplaying-skeuo" | "nowplaying-fly" | "aurora" | "hologram" | "ripple" | "danmaku" | "particle-dissolve" | "folia-cadenza" | "folia-cappella" | "folia-claddagh" | "folia-classic" | "folia-diorama" | "folia-fume" | "folia-hanabi" | "folia-lumiere" | "folia-machi" | "folia-metaphor" | "folia-monet" | "folia-nebbia" | "folia-partita" | "folia-pendolo" | "folia-prompt" | "folia-sonnet" | "folia-still" | "folia-tempera" | "folia-tilt")
-    ) && !o.get("preset").and_then(Value::as_str).and_then(|preset| preset.strip_prefix("folia-")).is_some_and(is_community_mode) {
+    ) && !o.get("preset").and_then(Value::as_str).and_then(|preset| preset.strip_prefix("folia-")).is_some_and(community_mode) {
         return Err("Invalid lyrics preset".into());
     }
     if let Some(pv) = o.get("pv") {
@@ -381,7 +382,7 @@ Some("pv-tool" | "jizura" | "classic" | "karaoke" | "neon" | "minimal" | "stage"
                     "cadenza" | "cappella" | "claddagh" | "classic" | "diorama" | "fume"
                         | "hanabi" | "lumiere" | "machi" | "metaphor" | "monet" | "nebbia"
                         | "partita" | "pendolo" | "prompt" | "sonnet" | "still" | "tempera" | "tilt"
-                ) && !is_community_mode(mode)) || !tuning.is_object()
+                ) && !community_mode(mode)) || !tuning.is_object()
             })
         {
             return Err("Invalid Folia tuning data".into());
@@ -413,7 +414,7 @@ Some("pv-tool" | "jizura" | "classic" | "karaoke" | "neon" | "minimal" | "stage"
     if let Some(assets) = o.get("foliaAssets") {
         let assets = assets.as_object().ok_or("Folia 图片列表格式有误")?;
         for (slot, files) in assets {
-            if !matches!(slot.as_str(), "monet" | "emoji" | "avatar" | "tempera") {
+            if !matches!(slot.as_str(), "monet" | "emoji" | "avatar" | "tempera") && !community_mode(slot) {
                 return Err("Folia 图片分组有误".into());
             }
             let files = files.as_array().ok_or("Folia 图片列表格式有误")?;
@@ -594,6 +595,8 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
         );
         return;
     }
+    let range = req.lines().find_map(|line| line.split_once(':').filter(|(key,_)|key.eq_ignore_ascii_case("range")).map(|(_,value)|value.trim()));
+    if crate::folia_extensions::serve(&mut stream, request_path, range) { return; }
     if crate::lyrics_video_export::serve(&mut stream, path) { return; }
     if crate::lyrics_workshop::serve(&mut stream, path, font_directory) { return; }
     if crate::folia_community::serve(&mut stream, path) { return; }

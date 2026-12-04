@@ -39,6 +39,7 @@ import { api } from "../api";
 import AccompanimentTasks from "./AccompanimentTasks";
 import AiTrackButton from "./AiTrackButton";
 import AccompanimentBadge from "./AccompanimentBadge";
+import { FoliaProgressSlot } from "./FoliaExtensionSlots";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const WEB_LYRICS_URL = "http://127.0.0.1:17842/lyrics";
@@ -135,6 +136,7 @@ function Playhead({ fallbackTotal }: { fallbackTotal: number }) {
   };
   return (
     <div className="w-full max-w-[540px] flex items-center gap-3">
+      <FoliaProgressSlot slot="progress.leading" />
       <span className="text-[11px] text-[var(--ink-3)] tabular-nums w-9 text-right">
         {fmtTime(shown)}
       </span>
@@ -167,6 +169,7 @@ function Playhead({ fallbackTotal }: { fallbackTotal: number }) {
           }}
           className="w-full"
         />
+        <FoliaProgressSlot slot="progress.track" />
         {hoverRatio != null && total > 0 && (
           <span
             className="pointer-events-none absolute -top-7 -translate-x-1/2 text-[10.5px] px-1.5 py-0.5 rounded-md text-[var(--ink)] glass-strong tabular-nums"
@@ -179,6 +182,7 @@ function Playhead({ fallbackTotal }: { fallbackTotal: number }) {
       <span className="text-[11px] text-[var(--ink-3)] tabular-nums w-9">
         {fmtTime(total)}
       </span>
+      <FoliaProgressSlot slot="progress.trailing" />
     </div>
   );
 }

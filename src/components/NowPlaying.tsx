@@ -5,6 +5,7 @@ import { formatLyricSource, useI18n } from "../i18n";
 import CoverImg from "./CoverImg";
 import NowPlayingSkeuo from "./NowPlaying.skeuo";
 import LocalLyricsMatchButton from "./LocalLyricsMatchButton";
+import { FoliaProgressSlot } from "./FoliaExtensionSlots";
 import { api, coverSrc } from "../api";
 import {
   applyLyricFill,
@@ -359,6 +360,7 @@ function NowPlayingStandardOrLiquid({ isLiquid }: { isLiquid: boolean }) {
         />
       </div>
 
+      <FoliaProgressSlot slot="player.stage.back" />
       {/* 顶栏 */}
       <div className="relative flex items-center justify-between px-8 pt-12 h-24">
         <span className="text-[11px] text-[var(--ink-3)] tracking-[0.26em] flex items-center gap-2.5">
@@ -765,6 +767,7 @@ function NowPlayingStandardOrLiquid({ isLiquid }: { isLiquid: boolean }) {
           </div>
         </div>
       </div>
+      <FoliaProgressSlot slot="player.stage.front" className="absolute inset-0 z-30 pointer-events-none" />
     </div>
   );
 }

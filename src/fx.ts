@@ -25,12 +25,14 @@ export const saveFxPref = (on: boolean) =>
 let latest: SpectrumFrame = { bands: [], level: 0, beat: false };
 let lastAt = 0;
 let wanted = false; // 业务期望（律动层挂载中）
+const consumers = new Set<symbol>();
+const frameListeners = new Set<(frame: SpectrumFrame) => void>();
 let backendOn = false; // 后端实际状态（wanted && 可见）
 let visible = !document.hidden;
 let inited = false;
 
 function syncBackend() {
-  const on = wanted && visible;
+  const on = (wanted || consumers.size > 0) && visible;
   if (on === backendOn) return;
   backendOn = on;
   api.fxSetEnabled(on).catch(() => {
@@ -45,6 +47,7 @@ export function initFx() {
   listenEvent<SpectrumFrame>("fx://spectrum", (f) => {
     latest = f;
     lastAt = performance.now();
+    frameListeners.forEach(listener => listener(f));
   });
   document.addEventListener("visibilitychange", () => {
     visible = !document.hidden;
@@ -56,6 +59,21 @@ export function initFx() {
 export function setFxWanted(on: boolean) {
   wanted = on;
   syncBackend();
+}
+
+/** 每个使用方独立持有分析开关，释放时不影响其他律动或扩展。 */
+export function acquireFxWanted(): () => void {
+  const consumer = Symbol();
+  consumers.add(consumer);
+  syncBackend();
+  return () => {
+    if (consumers.delete(consumer)) syncBackend();
+  };
+}
+
+export function subscribeFxFrames(listener: (frame: SpectrumFrame) => void): () => void {
+  frameListeners.add(listener);
+  return () => { frameListeners.delete(listener); };
 }
 
 /** 最近一帧 + 距今毫秒数（陈旧 = 暂停/无声，消费方按零值回落） */

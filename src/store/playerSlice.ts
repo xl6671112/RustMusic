@@ -540,6 +540,7 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
         queueExtendBusy = true;
         extender()
           .then((items) => {
+            if (get().queueExtender !== extender || get().queue !== queue) return;
             if (items && items.length) {
               set((s) => ({ queue: [...s.queue, ...items] }));
               // 续页对用户可见化：这是“最后一首播完继续播下一页”的来源，

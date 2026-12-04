@@ -1,0 +1,19 @@
+{
+  "name": "rustmusic-folia-extension-host",
+  "version": "0.7.29",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "main": "main.cjs",
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "build": "node ../scripts/build-folia-extension-host.mjs",
+    "smoke": "node test/smoke.cjs"
+  },
+  "dependencies": {
+    "electron-store": "11.0.2",
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "electron": "43.7.5"
+  }
+}

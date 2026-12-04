@@ -6,6 +6,7 @@ import CoverImg from "./CoverImg";
 import VUMeter from "./VUMeter";
 import Tonearm from "./Tonearm";
 import LocalLyricsMatchButton from "./LocalLyricsMatchButton";
+import { FoliaProgressSlot } from "./FoliaExtensionSlots";
 import { api, coverSrc } from "../api";
 import {
   applyLyricFill,
@@ -16,7 +17,7 @@ import {
   lyricLineProgress,
   remoteCoverCache,
 } from "../utils";
-import { setFxWanted } from "../fx";
+import { acquireFxWanted } from "../fx";
 
 export default function NowPlaying() {
   const { tr } = useI18n();
@@ -46,12 +47,7 @@ export default function NowPlaying() {
   const theme = useStore((s) => s.theme);
 
   // 挂载时开启后端音频频谱分析（驱动 VU 表和电平指示），卸载时关闭
-  useEffect(() => {
-    setFxWanted(true);
-    return () => {
-      setFxWanted(false);
-    };
-  }, []);
+  useEffect(() => acquireFxWanted(), []);
 
   // 歌词逐字染色脱离 React 重渲染
   const anchorRef = useRef({ pos: 0, at: performance.now() });
@@ -418,6 +414,7 @@ export default function NowPlaying() {
         />
       )}
 
+      <FoliaProgressSlot slot="player.stage.back" />
       {/* 物理机箱四角紧固车削螺丝 */}
       <div className="skeuo-screw absolute top-3.5 left-4 z-20 pointer-events-none" />
       <div className="skeuo-screw absolute top-3.5 right-4 z-20 pointer-events-none" />
@@ -777,6 +774,7 @@ export default function NowPlaying() {
           </div>
         </div>
       </div>
+      <FoliaProgressSlot slot="player.stage.front" className="absolute inset-0 z-30 pointer-events-none" />
     </div>
   );
 }

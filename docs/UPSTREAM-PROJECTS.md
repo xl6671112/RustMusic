@@ -20,3 +20,7 @@
 完整的依赖名称、版本、作者、来源链接和许可声明见 [开源署名清单](../src/openSourceNotices.json)。构建依赖分别固定在 [Cargo.lock](../src-tauri/Cargo.lock)、[package-lock.json](../package-lock.json)、[Folia 锁文件](../folia-overlay/package-lock.json)和 [PV Tool 锁文件](../pv-overlay/package-lock.json)。
 
 Folia 源码使用 Git 子模块保存，克隆后运行 `git -c core.autocrlf=false submodule update --init` 获取固定提交。JIZURA 与 PV Tool 的上游源码、许可证和集成修改均保存在本仓库对应目录中。
+
+## Folia optional extension host
+
+The source in [folia-extension-host](../folia-extension-host/README.md) reuses the pinned Folia Electron mod system. Its Electron, electron-store and fflate dependencies are pinned in its package-lock.json. The component is optional and preserves upstream permission prompts and major-version checks. Static compatibility audits are available in [audits](../folia-extension-host/audits/README.md); catalog availability does not guarantee that every module workflow is supported.

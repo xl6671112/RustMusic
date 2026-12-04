@@ -42,6 +42,7 @@ type Fields = Pick<
   | "view"
   | "viewParam"
   | "pendingSettingsSection"
+  | "pendingFoliaCommunityMode"
   | "detailName"
   | "detailSource"
   | "viewHistory"
@@ -243,6 +244,7 @@ export const createUiSlice: StateCreator<Store, [], [], Fields> = (set, get) => 
   view: "library",
   viewParam: 0,
   pendingSettingsSection: null,
+  pendingFoliaCommunityMode: null,
   detailName: "",
   // 歌手/专辑详情页的音源上下文：从哪个音源的曲目点进来，就把该源结果排在最前
   detailSource: null as "netease" | "qq" | "kugou" | null,
@@ -322,6 +324,7 @@ export const createUiSlice: StateCreator<Store, [], [], Fields> = (set, get) => 
       // 自然播完由引擎直接续播（monitor 驱动），挂起期间也无缝连续；
       // 在线曲目取链需要前端，传 null 走原有唤醒编排路径
       let lastPreloadKey = "";
+      let lastPreloadQueue: Store["queue"] | undefined;
       const planPreload = () => {
         const st = get();
         const key = [
@@ -333,8 +336,9 @@ export const createUiSlice: StateCreator<Store, [], [], Fields> = (set, get) => 
           st.queue.length,
           st.current ? `${st.current.kind}:${st.current.id}` : "",
         ].join("|");
-        if (key === lastPreloadKey) return;
+        if (key === lastPreloadKey && st.queue === lastPreloadQueue) return;
         lastPreloadKey = key;
+        lastPreloadQueue = st.queue;
         const item =
           !st.sleepStopAfterTrack && !st.sleepStopAfterQueue
             ? peekNextIdx(st, true, false)

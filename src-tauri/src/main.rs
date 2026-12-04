@@ -60,6 +60,8 @@ mod net;
 mod netease;
 mod folia_platforms;
 mod folia_community;
+mod folia_extensions;
+mod folia_extension_runtime;
 mod qq;
 mod qrc;
 #[cfg(test)]
@@ -83,6 +85,7 @@ mod taskbar_lyric;
 mod webview_suspend;
 mod storage;
 mod startup_log;
+mod diagnostics;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -234,6 +237,7 @@ fn main() {
             }
         })
         .setup(|app| {
+            diagnostics::begin_session();
             startup_log::record("Preparing application data");
             let handle = app.handle().clone();
             user_account::start_monitor(handle.clone());
@@ -413,6 +417,17 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            folia_extensions::folia_extension_call,
+            folia_extensions::folia_extension_status,
+            folia_extensions::folia_extension_stop,
+            folia_extensions::install_folia_extension_market_package,
+            folia_extension_runtime::install_folia_extension_runtime,
+            folia_extension_runtime::cancel_folia_extension_runtime_install,
+            diagnostics::get_diagnostics_status,
+            diagnostics::dismiss_diagnostics_recovery,
+            diagnostics::record_ui_error,
+            diagnostics::export_diagnostics,
+            diagnostics::submit_feedback,
             player_shortcuts::player_shortcuts_get,
             player_shortcuts::player_shortcut_set,
             lyrics_video_export::start_lyrics_video_export,
@@ -672,6 +687,8 @@ fn main() {
     };
     application.run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                diagnostics::end_session();
+                folia_extensions::shutdown();
                 folia_platforms::shutdown();
                 let _ = studio_one::restore_host_window();
             }

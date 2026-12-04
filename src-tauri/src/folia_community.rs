@@ -1,5 +1,6 @@
 //! Original Folium visualizer archives stay on disk; only their client resources are served.
 use crate::AppState;
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::{BTreeMap, HashSet}, fs, io::{Cursor, Read, Write}, net::TcpStream, path::{Path, PathBuf}, sync::{OnceLock, RwLock}, time::Duration};
@@ -16,6 +17,7 @@ struct Registry { root: PathBuf, packages: BTreeMap<String, Value>, modes: Vec<V
 fn registry() -> &'static RwLock<Registry> { static VALUE: OnceLock<RwLock<Registry>> = OnceLock::new(); VALUE.get_or_init(|| RwLock::new(Registry::default())) }
 fn hash_valid(value: &str) -> bool { value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) }
 fn identifier(value: &str) -> bool { !value.is_empty() && value.len() <= 80 && value.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') }
+fn market_identifier(value: &str) -> bool { !value.is_empty() && value.len() <= 96 && value.as_bytes()[0].is_ascii_alphanumeric() && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'.'|b'_'|b'-')) }
 fn text(value: &Value, key: &str, max: usize) -> bool { value[key].as_str().is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= max && !s.chars().any(char::is_control)) }
 fn safe_path(value: &str) -> bool {
     !value.is_empty() && value.len() <= 1024 && !value.contains(['\\', ':', '%', '<', '>', '"', '|', '?', '*']) && !value.chars().any(char::is_control)
@@ -196,6 +198,78 @@ pub(crate) fn initialize(app_data: &Path) -> Result<(), String> {
 pub(crate) fn is_registered_mode(mode: &str) -> bool { registry().read().is_ok_and(|state| state.modes.iter().any(|entry| entry["mode"].as_str() == Some(mode))) }
 pub(crate) fn registered_modes() -> Vec<Value> { registry().read().map(|state| state.modes.clone()).unwrap_or_default() }
 
+// A portable work carries the original module tree, not rewritten JavaScript.
+// Its private registry keeps imported versions out of the global market catalog.
+pub(crate) fn export_workshop_package(mode: &str) -> Result<Option<Value>, String> {
+    let state = registry().read().map_err(|_| "Folia 模组目录暂不可用")?;
+    workshop_package(&state, mode)
+}
+fn workshop_package(state: &Registry, mode: &str) -> Result<Option<Value>, String> {
+    let Some(descriptor) = state.modes.iter().find(|entry| entry["mode"].as_str() == Some(mode)) else { return Ok(None); };
+    let hash = descriptor["hash"].as_str().ok_or("Folia 模组校验值无效")?;
+    let record = state.packages.get(hash).ok_or("Folia 模组文件缺失")?;
+    let directory = state.root.join(hash);
+    let mut files = BTreeMap::new(); let mut total = 0usize;
+    for entry in walkdir::WalkDir::new(&directory).follow_links(false) {
+        let entry = entry.map_err(|e| format!("读取 Folia 原始资源失败：{e}"))?;
+        if entry.file_type().is_symlink() { return Err("Folia 模组资源包含不安全链接".into()); }
+        if !entry.file_type().is_file() { continue; }
+        let name = entry.path().strip_prefix(&directory).map_err(|_| "Folia 资源路径无效")?.to_string_lossy().replace('\\', "/");
+        if !safe_path(&name) || files.len() >= 4096 { return Err("Folia 模组资源路径或数量无效".into()); }
+        let bytes = read_limited(fs::File::open(entry.path()).map_err(|e| e.to_string())?, MAX_FILE)?;
+        total = total.checked_add(bytes.len()).ok_or("Folia 资源大小无效")?;
+        if total > MAX_EXPANDED { return Err("Folia 模组展开后超过 128 MB".into()); }
+        files.insert(name, bytes);
+    }
+    if files.get("mod.json").and_then(|bytes| serde_json::from_slice::<Value>(bytes).ok()).as_ref() != Some(&record["manifest"]) { return Err("Folia 模组清单与已安装记录不符".into()); }
+    let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, bytes) in files {
+        archive.start_file(name, zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated)).map_err(|e| e.to_string())?;
+        archive.write_all(&bytes).map_err(|e| e.to_string())?;
+    }
+    let bytes = archive.finish().map_err(|e| e.to_string())?.into_inner();
+    if bytes.len() > MAX_ARCHIVE || bytes.len().div_ceil(3) * 4 > crate::lyrics_workshop::MAX_HTML_BYTES { return Err("Folia 原始资源过大，歌词工坊 HTML 最大 64 MB".into()); }
+    let inspected = inspect_archive(&bytes)?;
+    let mut descriptor = descriptor.clone();
+    descriptor["hash"] = json!(inspected.hash);
+    descriptor["moduleUrl"] = json!(format!("/folia-community/{}/{}", inspected.hash, inspected.manifest["client"].as_str().unwrap()));
+    Ok(Some(json!({"archive":STANDARD.encode(bytes),"descriptor":descriptor,"manifest":inspected.manifest})))
+}
+
+pub(crate) fn store_workshop_package(root: &Path, package: &Value) -> Result<(), String> {
+    let encoded = package["archive"].as_str().filter(|v| v.len() <= crate::lyrics_workshop::MAX_HTML_BYTES).ok_or("歌词作品缺少原始 Folia 资源包")?;
+    let archive = inspect_archive(&STANDARD.decode(encoded).map_err(|_| "歌词作品的 Folia 资源编码无效")?)?;
+    let record = json!({"packageId":archive.manifest["id"],"version":archive.manifest["version"],"hash":archive.hash,
+        "moduleUrl":format!("/folia-community/{}/{}",archive.hash,archive.manifest["client"].as_str().unwrap())});
+    let modes = validate_modes(&record, vec![package["descriptor"].clone()])?;
+    if package["manifest"] != archive.manifest { return Err("歌词作品的 Folia 清单与资源不匹配".into()); }
+    if root.exists() && workshop_registry(root).is_some_and(|state| state.modes != modes) { return Err("歌词作品的资源绑定与已保存版本不符".into()); }
+    let mut state = Registry { root: root.into(), ..Default::default() };
+    state.install(archive)?;
+    state.register(record["hash"].as_str().unwrap(), modes)?;
+    Ok(())
+}
+
+fn workshop_registry(root: &Path) -> Option<Registry> {
+    let value: Value = serde_json::from_slice(&read_limited(fs::File::open(root.join("catalog.json")).ok()?, MAX_CATALOG).ok()?).ok()?;
+    let records = value["packages"].as_array().filter(|v| v.len() == 1)?;
+    let record = &records[0]; let hash = record["hash"].as_str().filter(|v| hash_valid(v))?;
+    validate_manifest(&record["manifest"]).ok()?;
+    if record["moduleUrl"] != format!("/folia-community/{hash}/{}",record["manifest"]["client"].as_str()?) || record["packageId"] != record["manifest"]["id"] { return None; }
+    let modes = validate_modes(record, value["modes"].as_array()?.clone()).ok()?;
+    Some(Registry { root: root.into(), packages: [(hash.into(), record.clone())].into(), modes })
+}
+pub(crate) fn is_workshop_mode(id: &str, mode: &str) -> bool {
+    if !crate::lyrics_workshop::valid_id(id) { return false; }
+    let Some(directory) = registry().read().ok().map(|state| state.root.with_file_name("lyrics-workshop").join("resources").join(id)) else { return false; };
+    workshop_registry(&directory).is_some_and(|state| state.modes.iter().any(|entry| entry["mode"].as_str() == Some(mode)))
+}
+pub(crate) fn workshop_resource(directory: &Path, id: &str, path: &str) -> Option<(&'static str, Vec<u8>)> {
+    if !crate::lyrics_workshop::valid_id(id) { return None; }
+    let state = workshop_registry(&directory.join("resources").join(id))?;
+    route(&state, &format!("/folia-community/{path}"))
+}
+
 #[tauri::command]
 pub async fn import_folia_community_package(state: State<'_, AppState>, path: String) -> Result<Value, String> {
     let root = state.app_data.join("folia-community");
@@ -237,7 +311,7 @@ fn market() -> Result<Value, String> {
     let mods = value["mods"].as_array().filter(|mods| mods.len() <= 512).ok_or("Folia 模组市场目录无效")?;
     let mut seen = HashSet::new();
     for item in mods {
-        let id = item["id"].as_str().filter(|id| identifier(id)).ok_or("Folia 市场模组编号无效")?;
+        let id = item["id"].as_str().filter(|id| market_identifier(id)).ok_or("Folia 市场模组编号无效")?;
         item["sha256"].as_str().filter(|hash| hash_valid(hash)).ok_or("Folia 市场模组校验值无效")?;
         if !seen.insert(id) || !text(item, "name", 160) || !text(item, "version", 80) || !item["size"].as_u64().is_some_and(|size| size > 0 && size <= MAX_ARCHIVE as u64) { return Err("Folia 市场模组信息无效".into()); }
         https_url(item["archiveUrl"].as_str().ok_or("Folia 市场模组缺少下载地址")?)?;
@@ -246,16 +320,20 @@ fn market() -> Result<Value, String> {
 }
 #[tauri::command]
 pub async fn fetch_folia_community_market() -> Result<Value, String> { tauri::async_runtime::spawn_blocking(market).await.map_err(|e| e.to_string())? }
+pub(crate) fn download_market_archive(id: &str) -> Result<(Value, Vec<u8>), String> {
+    if !market_identifier(id) { return Err("Folia 市场模组编号无效".into()); }
+    let catalog = market()?;
+    let item = catalog["mods"].as_array().unwrap().iter().find(|item| item["id"].as_str() == Some(id)).ok_or("此 Folia 模组暂未上架")?;
+    let response = get_https(item["archiveUrl"].as_str().unwrap())?;
+    let bytes = read_limited(response.into_reader(), item["size"].as_u64().unwrap() as usize)?;
+    if bytes.len() as u64 != item["size"].as_u64().unwrap() || hex::encode(Sha256::digest(&bytes)) != item["sha256"].as_str().unwrap() { return Err("Folia 模组下载大小或校验值不符，未安装".into()); }
+    Ok((item.clone(),bytes))
+}
 #[tauri::command]
 pub async fn install_folia_community_market_package(state: State<'_, AppState>, id: String) -> Result<Value, String> {
     let root = state.app_data.join("folia-community");
     tauri::async_runtime::spawn_blocking(move || {
-        if !identifier(&id) { return Err("Folia 市场模组编号无效".into()); }
-        let catalog = market()?;
-        let item = catalog["mods"].as_array().unwrap().iter().find(|item| item["id"].as_str() == Some(&id)).ok_or("此 Folia 模组暂未上架")?;
-        let response = get_https(item["archiveUrl"].as_str().unwrap())?;
-        let bytes = read_limited(response.into_reader(), item["size"].as_u64().unwrap() as usize)?;
-        if bytes.len() as u64 != item["size"].as_u64().unwrap() || hex::encode(Sha256::digest(&bytes)) != item["sha256"].as_str().unwrap() { return Err("Folia 模组下载大小或校验值不符，未安装".into()); }
+        let (item,bytes) = download_market_archive(&id)?;
         let archive = inspect_archive(&bytes)?;
         if archive.manifest["id"] != item["id"] || archive.manifest["version"] != item["version"] { return Err("Folia 模组与后台市场版本不一致，未安装".into()); }
         let mut state = registry().write().map_err(|_| "Folia 模组目录暂不可用")?;
@@ -322,6 +400,52 @@ mod tests {
         assert!(state.registered_packages().is_empty(),"packages whose renderer failed registration must not appear installed");
         assert_eq!(state.packages.len(),1,"the same original ZIP must share the existing installed copy");
         assert_eq!(fs::read_dir(&directory.0).unwrap().count(),2,"only one package directory and one catalog should exist");
+    }
+
+    #[test]
+    fn portable_workshop_keeps_original_relative_modules_fonts_and_html_in_a_private_registry() {
+        let installed = Directory::new(); let recipient = Directory::new();
+        let client = "import { label } from './modules/label.mjs'; export default api => api.registries.visualizers.register({id:'stage',label});";
+        let files = vec![("mod.json".into(),serde_json::to_vec(&manifest("1")).unwrap()),("client.mjs".into(),client.as_bytes().to_vec()),
+            ("modules/label.mjs".into(),b"export const label='original renderer';".to_vec()),("stage/index.html".into(),b"<style>@font-face{font-family:fixture;src:url('../fonts/custom.woff2')}</style><script src='../modules/label.mjs' type='module'></script>".to_vec()),("fonts/custom.woff2".into(),vec![1,2,3,4])];
+        let mut source = Registry { root: installed.0.clone(), ..Default::default() };
+        let record = source.install(inspect_archive(&zip_files(files.clone())).unwrap()).unwrap();
+        source.register(record["hash"].as_str().unwrap(),vec![descriptor(&record)]).unwrap();
+        let catalog_before = fs::read(installed.0.join("catalog.json")).unwrap();
+        let package = workshop_package(&source,"mod:fixture-lyrics:stage").unwrap().unwrap();
+        let id = format!("{}.html","a".repeat(64));
+        let root = recipient.0.join("resources").join(&id);
+        store_workshop_package(&root,&package).unwrap();
+        let imported = workshop_registry(&root).unwrap();
+        assert_eq!(imported.modes[0]["mode"],"mod:fixture-lyrics:stage");
+        assert_eq!(imported.modes[0]["defaults"]["opacity"],0.8,"author settings must travel with the exact renderer");
+        assert_eq!(fs::read(installed.0.join("catalog.json")).unwrap(),catalog_before,"HTML export and isolated import cannot change globally installed modes");
+        let hash = package["descriptor"]["hash"].as_str().unwrap();
+        for (name, bytes) in files {
+            let (_,actual) = workshop_resource(&recipient.0,&id,&format!("{hash}/{name}")).unwrap();
+            assert_eq!(actual,bytes,"relative dependencies must retain their original paths and content: {name}");
+        }
+        assert!(workshop_resource(&recipient.0,&id,&format!("{hash}/../catalog.json")).is_none());
+        assert!(workshop_resource(&recipient.0,&id,&format!("{}/client.mjs","b".repeat(64))).is_none(),"a work cannot load another package through its private URL");
+        assert!(workshop_resource(&recipient.0,&format!("{}.html","b".repeat(64)),&format!("{hash}/client.mjs")).is_none(),"another work cannot borrow this work's resource binding");
+        assert!(workshop_package(&source,"mod:missing:stage").unwrap().is_none());
+    }
+
+    #[test]
+    fn portable_workshop_rejects_forged_mode_or_manifest_before_extracting_files() {
+        let installed = Directory::new(); let recipient = Directory::new();
+        let mut source = Registry { root: installed.0.clone(), ..Default::default() };
+        let record = source.install(inspect_archive(&package("1")).unwrap()).unwrap();
+        source.register(record["hash"].as_str().unwrap(),vec![descriptor(&record)]).unwrap();
+        let package = workshop_package(&source,"mod:fixture-lyrics:stage").unwrap().unwrap();
+        for key in ["mode","hash","moduleUrl"] {
+            let mut forged = package.clone();forged["descriptor"][key]=json!("unrelated-effect");
+            assert!(store_workshop_package(&recipient.0.join(key),&forged).is_err(),"invalid {key} must never extend the trusted mode list");
+            assert!(!recipient.0.join(key).exists(),"validation must finish before extracting untrusted code");
+        }
+        let mut forged = package.clone();forged["manifest"]["id"]=json!("another-package");
+        assert!(store_workshop_package(&recipient.0.join("manifest"),&forged).is_err());
+        assert!(!recipient.0.join("manifest").exists());
     }
 
     #[test]
@@ -408,6 +532,9 @@ mod tests {
         let directory = Directory::new(); let root = directory.0.join("folia-community");
         let mut state = Registry { root, ..Default::default() };
         let record = state.install(inspect_archive(&package("1")).unwrap()).unwrap(); state.register(record["hash"].as_str().unwrap(),vec![descriptor(&record)]).unwrap();
+        let portable = workshop_package(&state,"mod:fixture-lyrics:stage").unwrap().unwrap();
+        let workshop_id = format!("{}.html","c".repeat(64));
+        store_workshop_package(&directory.0.join("lyrics-workshop/resources").join(&workshop_id),&portable).unwrap();
         initialize(&directory.0).unwrap();
         assert!(is_registered_mode("mod:fixture-lyrics:stage"),"the cached allowlist must be restored before persisted canvases are loaded");
         assert_eq!(list_folia_community_packages().unwrap().len(),1);
@@ -417,5 +544,16 @@ mod tests {
         fs::write(directory.0.join("folia-community/catalog.json"),b"{").unwrap();
         assert!(initialize(&directory.0).is_err(),"a corrupt catalog must be surfaced instead of silently reported as loaded");
         assert!(!is_registered_mode("mod:fixture-lyrics:stage"));
+        assert!(is_workshop_mode(&workshop_id,"mod:fixture-lyrics:stage"),"an imported HTML remains usable on a computer without the original package installed globally");
+        assert!(!is_workshop_mode(&format!("{}.html","d".repeat(64)),"mod:fixture-lyrics:stage"),"an unrelated file identifier must not gain this work's mode");
+        let mut settings = json!({"preset":"folia-mod:fixture-lyrics:stage","mode":"current-next","motion":true,"css":"",
+            "font":"Arial, sans-serif","shadow":"0 2px 3px #000","size":42,"width":900,"weight":700,"align":"center","color":"#ffffff",
+            "strokeWidth":0,"lineHeight":1.25,"letterSpacing":0,"translationSize":23,"rows":3,"offsetY":0,
+            "workshopFile":workshop_id,"foliaTunings":{"mod:fixture-lyrics:stage":{"opacity":0.4}},
+            "foliaAssets":{"mod:fixture-lyrics:stage":[{"id":"image","name":"Author image","file":format!("{}.png","a".repeat(64))}]}});
+        let validated = crate::obs_lyrics::validate_obs_lyrics_template(settings.clone());
+        assert!(validated.is_ok(),"private-work binding must validate the selected preset, saved author tuning and assets together: {validated:?}");
+        settings.as_object_mut().unwrap().remove("workshopFile");
+        assert!(crate::obs_lyrics::validate_obs_lyrics_template(settings).is_err(),"portable import cannot globally allow an uninstalled package mode");
     }
 }

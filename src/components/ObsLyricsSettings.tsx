@@ -29,6 +29,7 @@ import { readFoliaCommunityPackages } from "../foliaCommunity";
 const JizuraSettings=lazy(()=>import("./JizuraSettings"));
 export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>void}){
   const lyricsAltMode=useStore(s=>s.lyricsAltMode),setLyricsAltMode=useStore(s=>s.setLyricsAltMode);
+  const pendingCommunityMode=useStore(s=>s.pendingFoliaCommunityMode);
   const [pack,setPack]=useState<StylePack>({version:"",styles:[]});
   async function checkStyles(){try{const next=await fetchStyles();setPack(next);setStatus(`官网风格 ${next.version} 已获取，可在歌词风格中选择`)}catch{setStatus("暂时无法获取官网风格，已保存的风格仍可使用")}}
   const [draft,setDraft]=useState(initial),[loaded,setLoaded]=useState(false),[status,setStatus]=useState(""),[saving,setSaving]=useState(false),[foliaDefaults,setFoliaDefaults]=useState<Record<string,Record<string,unknown>>>({});const frame=useRef<HTMLIFrameElement>(null),customPreview=useRef<HTMLIFrameElement>(null),foliaImport=useRef<HTMLInputElement>(null);
@@ -288,13 +289,11 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     return()=>{disposed=true;window.removeEventListener("folia-community-changed",refresh)};
   },[]);
   useEffect(()=>{
-    const select=(event:Event)=>{
-      const mode=(event as CustomEvent<unknown>).detail;
-      if(typeof mode==="string"&&presets.some(([key])=>key===`folia-${mode}`))selectStyle(`folia-${mode}`);
-    };
-    window.addEventListener("folia-community-select",select);
-    return()=>window.removeEventListener("folia-community-select",select);
-  },[styleTemplates,pack]);
+    if(!loaded||!pendingCommunityMode)return;
+    if(presets.some(([key])=>key===`folia-${pendingCommunityMode}`))selectStyle(`folia-${pendingCommunityMode}`);
+    else setStatus("该社区歌词尚未安装，请回到模组市场安装后重试");
+    useStore.setState({pendingFoliaCommunityMode:null});
+  },[loaded,pendingCommunityMode]);
   if(!loaded)return <section className="glass rounded-2xl p-5 text-[12px] text-[var(--ink-3)]" role="status">正在加载歌词设置…</section>;
   const ctl="min-w-0 h-9 rounded-lg border border-[var(--line)] bg-[var(--shade)] px-2.5 text-[12px] text-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50";
   async function importFoliaPreset(file?:File){

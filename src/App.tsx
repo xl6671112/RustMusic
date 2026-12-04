@@ -9,6 +9,7 @@ import PlayerBar from "./components/PlayerBar";
 import MiniPlayer from "./components/MiniPlayer";
 import QueuePanel from "./components/QueuePanel";
 import NowPlaying from "./components/NowPlaying";
+import { FoliaProgressSlot } from "./components/FoliaExtensionSlots";
 import Logo from "./components/Logo";
 import ToastContainer from "./components/Toast";
 import UpdateDialog from "./components/UpdateDialog";
@@ -21,13 +22,15 @@ import OnlineLibraryView from "./views/NeteaseView";
 import FoliaMusicView from "./views/FoliaMusicView";
 import AccompanimentView from "./views/AccompanimentView";
 import PlaylistPagesView from "./views/PlaylistPagesView";
+import CommunityView from "./views/CommunityView";
+import { startFoliaExtensions } from "./foliaExtensions/controller";
 import PlaylistPageDialog from "./components/PlaylistPageDialog";
 import ArtistAlbumView from "./views/ArtistAlbumView";
 import { Music2 } from "lucide-react";
 import { coverSrc } from "./api";
 import { extractColor } from "./utils";
 import { applySkin, skinSupportsFx, skinUri } from "./skins";
-import { initFx, setFxWanted } from "./fx";
+import { acquireFxWanted, initFx } from "./fx";
 import { tr, useI18n } from "./i18n";
 import AudioFxLayer from "./components/AudioFxLayer";
 
@@ -43,8 +46,7 @@ function DynamicBackdrop() {
   // 律动开关/皮肤切换时：背景换用基座版并同步后端分析开关
   useEffect(() => {
     if (skinUrl) applySkin(skin, reactive);
-    setFxWanted(reactive);
-    return () => setFxWanted(false);
+    if (reactive) return acquireFxWanted();
   }, [skin, reactive, skinUrl]);
   // http 封面直接用原始 URL，本地路径才走 asset 协议
   const url = cover
@@ -207,6 +209,7 @@ function DynamicBackdrop() {
 }
 
 export default function App() {
+  useEffect(startFoliaExtensions, []);
   useEffect(() => {
     void syncWebsiteLyrics();
     const timer = window.setInterval(() => void syncWebsiteLyrics(), 30 * 60 * 1000);
@@ -418,7 +421,7 @@ export default function App() {
           {/* 内容区最小宽度兜底：三个列表页头部（标题块 + 420px 搜索框 +
               播放按钮组）固有宽度 ~880px，被压更窄时标题会挤成竖排换行；
               列表页头部另有 flex-wrap 优雅降级。窗口更窄时这里横向滚动兜底 */}
-          <main style={{ paddingBottom: fullscreen ? 0 : "var(--player-dock-height, 120px)" }} className={`flex-1 ${view === "settings" ? "min-w-0" : "min-w-[880px]"} min-h-0 flex flex-col relative overflow-x-auto`}>
+          <main style={{ paddingBottom: fullscreen ? 0 : "var(--player-dock-height, 120px)" }} className={`flex-1 ${view === "settings" || view === "community" ? "min-w-0" : "min-w-[880px]"} min-h-0 flex flex-col relative overflow-x-auto`}>
             <div key={view + viewParam} className="flex-1 min-h-0 flex flex-col anim-view">
               {view === "library" && <LibraryView mode="library" />}
               {view === "liked" && <LibraryView mode="liked" />}
@@ -430,6 +433,7 @@ export default function App() {
               {view === "sources" && <SourcesView />}
               {view === "accompaniment" && <AccompanimentView />}
               {view === "playlist-pages" && <PlaylistPagesView />}
+              {view === "community" && <CommunityView />}
               {view === "netease" && <OnlineLibraryView source="netease" />}
               {view === "qq" && <OnlineLibraryView source="qq" />}
               {view === "kugou" && <OnlineLibraryView source="kugou" />}
@@ -449,6 +453,7 @@ export default function App() {
 
       {/* 播放页：窗口级覆盖（背景与标题栏连为一体） */}
       {nowPlayingOpen && <NowPlaying />}
+      <FoliaProgressSlot slot="app.overlay" className="fixed inset-0 z-[65] pointer-events-none" />
 
       {/* 全屏播放：无边框，播放条隐藏、鼠标移至底部唤起 */}
       {fullscreen && <FullscreenPlayerBar />}

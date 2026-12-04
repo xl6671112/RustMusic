@@ -51,6 +51,7 @@ export interface Store {
   view: ViewName;
   viewParam: number;
   pendingSettingsSection: string | null;
+  pendingFoliaCommunityMode: string | null;
   /** 歌手/专辑详情页的名称（view = artist/album 时有效） */
   detailName: string;
   /** 详情页回退栈：openDetailPage 压入来源视图，popDetailPage 弹出恢复 */

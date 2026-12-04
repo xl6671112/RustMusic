@@ -4,7 +4,8 @@ import bridge from "./lyrics-workshop-runtime.js?raw";
 import type { LyricHtmlSetting } from "./lyricHtml";
 
 export const maxWorkshopBytes = 64 * 1024 * 1024;
-type Runtime = { scripts: string[]; css: string; workers: Record<string,string>; license: string; source: string };
+type CommunityPackage = { archive: string; descriptor: {mode: string;hash: string;moduleUrl: string}; manifest: Record<string,unknown> };
+type Runtime = { scripts: string[]; css: string; workers: Record<string,string>; license: string; source: string; community?: CommunityPackage };
 const json = (value: unknown) => JSON.stringify(value).replace(/</g,"\\u003c");
 const script = (value: string) => value.replace(/<\/script/gi,"<\\/script");
 const base64 = (text: string) => {
@@ -33,6 +34,7 @@ function parse(html: string) {
   const metadata=JSON.parse(nodes[0].textContent||"null");
   if(!metadata||metadata.format!=="rustmusic-workshop"||metadata.version!==1||!["folia","jizura"].includes(metadata.engine)||typeof metadata.name!=="string"||!metadata.name.trim()||[...metadata.name].length>80||!metadata.settings||!metadata.files)throw Error("歌词工坊信息或版本无效");
   if(metadata.engine!== (metadata.settings.preset==="jizura"?"jizura":String(metadata.settings.preset).startsWith("folia-")?"folia":""))throw Error("歌词工坊引擎与设置不匹配");
+  if(metadata.community && (metadata.engine!=="folia" || typeof metadata.community.archive!=="string" || metadata.settings.preset!==`folia-${metadata.community.descriptor?.mode}`))throw Error("歌词作品与内嵌的 Folia 模组不匹配");
   workshopControls(metadata.controls??metadata.settings.workshopControls);
   return {document,metadata};
 }
@@ -67,16 +69,23 @@ export async function exportLyricsHtml(template: LyricsTemplate): Promise<Blob> 
     html=await invoke<string>("read_lyrics_workshop_html",{id:template.settings.workshopFile});
     const {document,metadata}=parse(html);
     const settings={...template.settings};delete settings.workshopFile;
-    const packaged=JSON.parse(await (await exportLyricsTemplate({...template,settings})).text());
+    const packaged=JSON.parse(await (await exportLyricsTemplate({...template,settings}, {workshopFile:template.settings.workshopFile})).text());
     document.getElementById("rustmusic-workshop")!.textContent=json({...metadata,name:template.name,controls:workshopControls(template.settings.workshopControls??metadata.controls),settings:packaged.settings,files:{...metadata.files,...packaged.files}});
     document.title=template.name;
     html="<!doctype html>\n"+document.documentElement.outerHTML;
   }else{
     const engine=template.settings.preset==="jizura"?"jizura":template.settings.preset.startsWith("folia-")?"folia":null;
     if(!engine)throw Error("请选择 Folia、JIZURA 或已导入的歌词 HTML 风格");
-    const packaged=JSON.parse(await (await exportLyricsTemplate(template)).text());
+    const settings={...template.settings};
+    if(settings.preset.startsWith("folia-mod:")){
+      const mode=settings.preset.slice(6);
+      if(settings.foliaTunings)settings.foliaTunings=Object.fromEntries(Object.entries(settings.foliaTunings).filter(([id])=>id===mode));
+      if(settings.foliaTuningEnabled)settings.foliaTuningEnabled=Object.fromEntries(Object.entries(settings.foliaTuningEnabled).filter(([id])=>id===mode));
+      if(settings.foliaAssets)settings.foliaAssets=Object.fromEntries(Object.entries(settings.foliaAssets).filter(([id])=>id===mode));
+    }
+    const packaged=JSON.parse(await (await exportLyricsTemplate({...template,settings})).text());
     const runtime=await invoke<Runtime>("get_lyrics_workshop_runtime",{engine,preset:template.settings.preset});
-    const metadata={format:"rustmusic-workshop",version:1,engine,name:template.name,controls:workshopControls(template.settings.workshopControls),settings:packaged.settings,files:packaged.files,source:runtime.source,license:runtime.license};
+    const metadata={format:"rustmusic-workshop",version:1,engine,name:template.name,controls:workshopControls(template.settings.workshopControls),settings:packaged.settings,files:packaged.files,source:runtime.source,license:runtime.license,...(runtime.community?{community:runtime.community,author:runtime.community.manifest.author}: {})};
     const scripts=runtime.scripts.map((source,index)=>{
       for(const [path,worker]of Object.entries(runtime.workers))source=source.replaceAll(JSON.stringify(path),JSON.stringify("data:text/javascript;base64,"+base64(worker)));
       return `<script id="rustmusic-effect-${index}" type="${engine==="folia"?"module":"text/javascript"}">${script(source)}</script>`;
@@ -93,7 +102,7 @@ export async function importLyricsHtml(file: Blob): Promise<LyricsTemplate> {
   if(file.size>maxWorkshopBytes)throw Error("歌词工坊 HTML 最大 64 MB");
   const html=await file.text(),{metadata}=parse(html);
   const settings={...metadata.settings,workshopControls:workshopControls(metadata.controls??metadata.settings.workshopControls)};delete settings.workshopFile;delete settings.localStyleId;
-  const template=await importLyricsTemplate(new Blob([JSON.stringify({format:"rustmusic-lyrics-template",version:1,name:metadata.name,settings,files:metadata.files})]));
-  const id=await invoke<string>("import_lyrics_workshop_html",{html});
+  const id=await invoke<string>("import_lyrics_workshop_html",{html,community:metadata.community??null});
+  const template=await importLyricsTemplate(new Blob([JSON.stringify({format:"rustmusic-lyrics-template",version:1,name:metadata.name,settings,files:metadata.files})]),{workshopFile:id});
   return {...template,settings:{...template.settings,workshopFile:id}};
 }

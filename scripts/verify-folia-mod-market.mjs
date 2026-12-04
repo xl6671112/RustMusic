@@ -25,7 +25,7 @@ function archive(bytes) {
   const hash = createHash("sha256").update(bytes).digest("hex");
   const packageInfo = { packageId: manifest.id, name: manifest.name, version: manifest.version, hash,
     moduleUrl: `/folia-community/${hash}/${manifest.client}`, manifest, modes: [] };
-  const fixture = { package: packageInfo, files: Object.fromEntries(Object.entries(files).map(([name, data]) => [name.slice(prefix.length), data])),
+  const fixture = { package: packageInfo, archive:Buffer.from(bytes).toString("base64"), files: Object.fromEntries(Object.entries(files).map(([name, data]) => [name.slice(prefix.length), data])),
     market: { id: manifest.id, name: manifest.name, version: manifest.version, description: manifest.description || "原始 ZIP 回归", author: manifest.author, size: bytes.length, sha256: hash } };
   fixtures.set(manifest.id, fixture);
   return fixture;
@@ -51,9 +51,12 @@ function synthetic(id, activation) {
 const counter = synthetic("market-regression-style", `folium.registries.visualizers.register({id:"stage",label:{"zh-CN":"回归样式"},settings:[{key:"speed",type:"number",defaultValue:1,min:0,max:5}],mount(element,ctx){const p=document.createElement("p");p.textContent=ctx.lines[0]?.fullText||"test";element.append(p);return()=>p.remove();}});`);
 const broken = synthetic("market-regression-error", 'throw new Error("fixture activation failure");');
 const stalled = synthetic("market-regression-timeout", "return new Promise(()=>{});");
-let selected = counter.package.packageId, failRegistration = false, calls = [], hostedState = {};
+const tool = synthetic("market-regression-tool", ""); tool.market.category="tool";tool.market.runtime="extension";
+const future = synthetic("market-regression-folium2", "");future.market.category="ai";future.market.runtime="extension";future.market.folium=2;
+let selected = counter.package.packageId, failRegistration = false, calls = [], hostedState = {}, runtimeAvailable=false, runtimeRunning=false, failExtension=false;
+const extensionMods=new Map();
 const pageHtml = '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/folia.css"><div id="root"></div><script type="module" src="/folia.js"></script>';
-const harness = '<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module">import React from "react";import{createRoot}from"react-dom/client";import Market from"/src/components/FoliaModMarket.tsx";window.selectedCommunityModes=[];window.addEventListener("folia-community-select",event=>selectedCommunityModes.push(event.detail));createRoot(document.getElementById("root")).render(React.createElement(Market));</script>';
+const harness = '<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module">import React from "react";import{createRoot}from"react-dom/client";import Market from"/src/components/FoliaModMarket.tsx";const root=createRoot(document.getElementById("root"));window.mountLyricSettings=async()=>{const{default:Settings}=await import("/src/components/ObsLyricsSettings.tsx");root.render(React.createElement(Settings))};window.mountMarket=()=>root.render(React.createElement(Market));mountMarket();</script>';
 const canvasHarness = '<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module">import React from"react";import{createRoot}from"react-dom/client";import Canvas from"/src/components/CanvasLyricsEditor.tsx";import{initial}from"/src/obsLyricsPresets.ts";window.fixtureActions=[];window.playerFixture={current:{kind:"local",path:"scene.wav",title:"Scene bridge song",artist:"Regression"},lyrics:{synced:true,lines:Array.from({length:10},(_,i)=>({timeMs:i*3000,text:`Scene lyric ${i} bridge`}))},dur:30000,pos:1200,volume:.5,playing:false,togglePlay(){fixtureActions.push(["toggle"])},seek(value){fixtureActions.push(["seek",value])},setVolume(value){fixtureActions.push(["volume",value])}};const root=createRoot(document.getElementById("root"));window.canvasTest={mount(mode){root.render(React.createElement(Canvas,{value:{...initial,preset:`folia-${mode}`},disabled:false,onSave:async()=>{}}))},unmount(){root.unmount()}};</script>';
 const testPort = await new Promise((resolve, reject) => {
   const probe = createNetServer();
@@ -62,11 +65,21 @@ const testPort = await new Promise((resolve, reject) => {
 });
 const server = await createServer({ root, cacheDir: path.join(output, ".vite"), appType: "custom", plugins: [{ name: "market-test-host", enforce: "pre",
   resolveId(source, importer) {
-    if ((importer?.endsWith("/src/components/FoliaModMarket.tsx") || importer?.endsWith("/src/hooks/useFoliaCommunityPlayback.ts")) && source === "../store") return "\0market-test-store";
+    if ((importer?.endsWith("/src/components/FoliaModMarket.tsx") || importer?.endsWith("/src/components/ObsLyricsSettings.tsx") || importer?.endsWith("/src/hooks/useFoliaCommunityPlayback.ts")) && source === "../store") return "\0market-test-store";
+    if(importer?.endsWith("/src/components/ObsLyricsSettings.tsx")){
+      if(source==="../obsLyricsUpdates")return "\0market-test-updates";
+      if(source==="../useDetachedLyricsPreview")return "\0market-test-detached";
+      if(source==="../useLyricsOutputs")return "\0market-test-outputs";
+      if(["./LyricsFontPicker","./LyricsVideoExport","./ObsLyricsApiSettings","./ObsLyricsCanvases"].includes(source))return "\0market-test-child";
+    }
     if (importer?.endsWith("/src/components/FoliaModMarket.tsx") && source.endsWith("community-catalog.json")) return "\0market-test-builtins";
   },
   load(id) {
-    if (id === "\0market-test-store") return "export const useStore={setState(value){window.marketStorePatch=value},getState(){return window.playerFixture}}";
+    if (id === "\0market-test-store") return 'import{useSyncExternalStore}from"react";const listeners=new Set();window.fixtureStore={view:"community",pendingFoliaCommunityMode:null,lyricsAltMode:"translation",setLyricsAltMode(){}};export function useStore(selector){return useSyncExternalStore(listener=>{listeners.add(listener);return()=>listeners.delete(listener)},()=>selector(window.fixtureStore))};useStore.setState=value=>{window.marketStorePatch=value;window.fixtureStore={...window.fixtureStore,...value};for(const listener of listeners)listener()};useStore.getState=()=>({...window.fixtureStore,...window.playerFixture});';
+    if(id==="\0market-test-updates")return 'export async function fetchStyles(){return{version:"fixture",styles:[]}};export async function saveLyricsSettings(value){return value}';
+    if(id==="\0market-test-detached")return 'export const useDetachedLyricsPreview=()=>({detached:false,busy:false,toggle(){}})';
+    if(id==="\0market-test-outputs")return 'export const useLyricsOutputs=()=>({outputs:[],loaded:true});export const spoutName=()=>"fixture"';
+    if(id==="\0market-test-child")return 'import{useEffect}from"react";export default function Fixture(props){useEffect(()=>{props.onEnabledChange?.(false)},[]);return null}';
     // Simulate a player installed before these marketplace styles existed.
     if (id === "\0market-test-builtins") return "export default {modes:[],packages:[]}";
   },
@@ -83,12 +96,32 @@ server.middlewares.use(async (req, res, next) => {
     let result;
     if (command === "list_folia_community_packages") result = [...staged.values()];
     else if (command === "fetch_folia_community_market") result = { mods: [...fixtures.values()].map(item => item.market) };
+    else if(command==="plugin:event|listen")result=1;
+    else if(command==="plugin:event|unlisten")result=null;
+    else if(command==="get_obs_lyrics_settings"){await new Promise(resolve=>setTimeout(resolve,200));result=JSON.stringify({preset:"classic"});}
+    else if(command==="get_obs_lyrics_templates")result="[]";
+    else if(command==="get_open_obs_lyrics_canvases")result=[];
+    else if(command==="folia_extension_status")result={available:runtimeAvailable,enabled:[...extensionMods.values()].some(mod=>mod.enabled),running:runtimeRunning,installedMods:[...extensionMods.values()]};
+    else if(command==="install_folia_extension_runtime"){runtimeAvailable=true;result={installed:true};}
+    else if(command==="install_folia_extension_market_package"){
+      assert.equal(runtimeAvailable,true);runtimeRunning=true;
+      if(failExtension)result={ok:false,error:"fixture extension install refused"};
+      else{const fixture=fixtures.get(args.id);extensionMods.set(args.id,{id:args.id,name:fixture.market.name,version:fixture.market.version,enabled:false,status:"disabled"});result={ok:true,mods:[...extensionMods.values()]};}
+    }
+    else if(command==="folia_extension_call"){
+      assert.equal(runtimeAvailable,true);runtimeRunning=true;
+      if(args.method==="listMods")result={mods:[...extensionMods.values()]};
+      else if(args.method==="setModEnabled"){
+        if(failExtension)result={ok:false,error:"fixture enable declined"};
+        else{const mod=extensionMods.get(args.params[0]);mod.enabled=args.params[1];mod.status=mod.enabled?"loaded":"disabled";result={ok:true,mods:[...extensionMods.values()]};}
+      }else throw Error(`Unexpected extension method ${args.method}`);
+    }
     else if (command === "plugin:dialog|open") result = selected;
     else if (command === "validate_obs_lyrics_template") result = null;
     else if (command === "get_lyrics_workshop_runtime") {
       assert.equal(args.engine, "folia");
       assert.equal(args.preset, "folia-mod:market-regression-style:stage");
-      throw Error("在线安装或 ZIP 导入的社区模组请分享原始 ZIP；HTML 导出支持内置效果和已导入的 HTML 作品");
+      result={scripts:["window.originalEngine=true"],css:"",workers:{},license:"fixture",source:"https://example.invalid/source",community:{archive:counter.archive,manifest:counter.package.manifest,descriptor:staged.get(counter.package.hash).modes[0]}};
     }
     else if (command === "install_folia_community_market_package" || command === "import_folia_community_package") {
       const fixture = fixtures.get(args.id || args.path);
@@ -125,6 +158,7 @@ async function interceptPlayer(route) {
 const article = (page, id) => page.getByRole("article").filter({ has: page.getByRole("heading", { name: fixtures.get(id).market.name, exact: true }) });
 async function waitStatus(page, text) { await page.getByRole("status").filter({ hasText: text }).waitFor({ timeout: 45000 }); }
 async function check(name, run) {
+  if(process.env.MARKET_WORKFLOW&&!name.includes(process.env.MARKET_WORKFLOW))return;
   try { const detail = await run(); report.results.push({ name, passed: true, ...detail }); console.log(`PASS ${name}`); }
   catch (error) { report.results.push({ name, passed: false, error: error.stack }); report.failures.push(name); console.log(`FAIL ${name}: ${error.message}`); }
 }
@@ -147,8 +181,9 @@ try {
   await context.addInitScript(() => {
     if (location.hostname !== "127.0.0.1" || location.port === "17842") return;
     const setTimer = window.setTimeout;
+    window.__TAURI_EVENT_PLUGIN_INTERNALS__={unregisterListener(){}};
     window.setTimeout = (callback, delay, ...args) => setTimer(callback, delay === 30000 && window.accelerateInspectionTimeout ? 250 : delay, ...args);
-    window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+    window.__TAURI_INTERNALS__ = { transformCallback:()=>1,invoke: async (command, args) => {
       const value = await (await fetch("/__mock-command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ command, args }) })).json();
       if (value.error) throw Error(value.error); return value.result;
     } };
@@ -159,9 +194,47 @@ try {
   await page.goto(`${origin}/__market-test`);
   await page.getByRole("heading", { name: "模组市场", exact: true }).waitFor();
 
+  await check("all categories keep extension installation explicit and preserve original loader failures", async()=>{
+    await article(page,future.market.id).getByText("需要 Folium 2，当前社区扩展组件暂不支持",{exact:true}).waitFor();
+    assert.equal(await article(page,future.market.id).getByRole("button",{name:"安装",exact:true}).count(),0,"mirrored newer-major packages must stay visible without offering a falsely compatible installer");
+    await article(page,tool.market.id).getByText("需要社区扩展组件",{exact:true}).waitFor();
+    assert.equal(calls.some(call=>call.command==="folia_extension_call"),false,"opening the market must not launch the optional native runtime");
+    await page.getByRole("combobox",{name:"模组分类"}).selectOption("tool");
+    assert.equal(await page.getByRole("article").count(),1,"tool categories must remain searchable independently from visualizers");
+    await page.getByRole("button",{name:"安装社区扩展组件",exact:true}).click();
+    await waitStatus(page,"社区扩展组件已安装");
+    assert.equal(runtimeRunning,false,"downloading the optional component must not launch it");
+    failExtension=true;
+    await article(page,tool.market.id).getByRole("button",{name:"安装",exact:true}).click();
+    await waitStatus(page,"fixture extension install refused");
+    assert.equal(extensionMods.size,0,"an original loader result with ok:false is a real installation failure");
+    failExtension=false;
+    await article(page,tool.market.id).getByRole("button",{name:"安装",exact:true}).click();
+    await waitStatus(page,"已安装，请确认权限后启用");
+    assert.equal(extensionMods.get(tool.market.id).enabled,false,"extensions must retain upstream's disabled-after-install behavior");
+    const visualCalls=calls.filter(call=>["register_folia_community_modes","import_folia_community_package"].includes(call.command)).length;
+    failExtension=true;
+    await article(page,tool.market.id).getByRole("button",{name:"启用",exact:true}).click();
+    await waitStatus(page,"fixture enable declined");
+    assert.equal(extensionMods.get(tool.market.id).enabled,false,"a declined permission dialog cannot be reported as enabled");
+    failExtension=false;
+    await article(page,tool.market.id).getByRole("button",{name:"启用",exact:true}).click();
+    await article(page,tool.market.id).getByRole("button",{name:"停用",exact:true}).waitFor();
+    await article(page,tool.market.id).getByRole("button",{name:"停用",exact:true}).click();
+    await article(page,tool.market.id).getByRole("button",{name:"启用",exact:true}).waitFor();
+    assert.equal(calls.filter(call=>["register_folia_community_modes","import_folia_community_package"].includes(call.command)).length,visualCalls,"native extensions must not be run by the browser-only lyric installer");
+    runtimeRunning=false;
+    const nativeCalls=calls.filter(call=>call.command==="folia_extension_call").length;
+    await page.getByRole("button",{name:"刷新模组市场",exact:true}).click();
+    await article(page,tool.market.id).getByText("已安装 · 未启用",{exact:true}).waitFor();
+    assert.equal(await article(page,tool.market.id).getByRole("button",{name:"安装",exact:true}).count(),0,"stopping the optional runtime must preserve its installed package inventory");
+    assert.equal(calls.filter(call=>call.command==="folia_extension_call").length,nativeCalls,"reading installed metadata after shutdown must not start the host again");
+    await page.getByRole("combobox",{name:"模组分类"}).selectOption("");
+  });
+
   await check("local ZIP import, registration and selection", async () => {
     selected = counter.package.packageId;
-    await page.getByRole("button", { name: "导入模组包", exact: true }).click();
+    await page.getByRole("button", { name: "导入歌词包", exact: true }).click();
     await waitStatus(page, "已安装");
     const saved = staged.get(counter.package.hash);
     assert.equal(saved.modes[0].mode, `mod:${counter.package.packageId}:stage`);
@@ -169,9 +242,17 @@ try {
     assert.equal(calls.filter(call => call.command === "register_folia_community_modes").length, 1,
       "onLoad and importer-ready duplicates must result in a single successful native registration");
     await article(page, selected).getByRole("button", { name: "使用", exact: true }).click();
-    assert.equal(await page.evaluate(() => selectedCommunityModes.at(-1)), saved.modes[0].mode);
+    assert.equal(await page.evaluate(() => marketStorePatch.pendingFoliaCommunityMode), saved.modes[0].mode,"selection must survive while the lyric settings page is not mounted");
+    assert.equal(await page.evaluate(() => marketStorePatch.view), "settings","using a style from the independent community page must navigate to settings");
     assert.equal(await page.evaluate(() => marketStorePatch.pendingSettingsSection), "settings-web-lyrics");
     assert.equal(page.frames().length, 1, "a successful inspection must destroy its temporary iframe");
+    await page.evaluate(()=>mountLyricSettings());
+    await page.waitForFunction(()=>document.querySelector('#lyrics-style-select')?.value==="folia-mod:market-regression-style:stage");
+    assert.equal(await page.evaluate(()=>fixtureStore.pendingFoliaCommunityMode),null,"the mounted editor must consume its pending mode after saved settings finish loading");
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByRole("combobox",{name:"歌词风格",exact:true}).inputValue(),"folia-mod:market-regression-style:stage","a late settings response must not restore the previous style over the market selection");
+    await page.evaluate(()=>mountMarket());
+    await page.getByRole("heading",{name:"模组市场",exact:true}).waitFor();
     return { mode: saved.modes[0].mode };
   });
 
@@ -198,7 +279,7 @@ try {
 
   await check("failed module activation never becomes installed", async () => {
     selected = broken.package.packageId;
-    await page.getByRole("button", { name: "导入模组包", exact: true }).click();
+    await page.getByRole("button", { name: "导入歌词包", exact: true }).click();
     await waitStatus(page, "fixture activation failure");
     assert.equal(page.frames().length, 1);
     assert.equal(staged.get(broken.package.hash).modes.length, 0);
@@ -211,17 +292,17 @@ try {
   await check("inspection timeout destroys the child and permits another install", async () => {
     selected = stalled.package.packageId;
     await page.evaluate(() => { accelerateInspectionTimeout = true; });
-    await page.getByRole("button", { name: "导入模组包", exact: true }).click();
+    await page.getByRole("button", { name: "导入歌词包", exact: true }).click();
     await waitStatus(page, "读取模组超时");
     assert.equal(page.frames().length, 1);
     assert.equal(staged.get(stalled.package.hash).modes.length, 0);
     await page.evaluate(() => { accelerateInspectionTimeout = false; });
-    assert.equal(await page.getByRole("button", { name: "导入模组包", exact: true }).isEnabled(), true);
+    assert.equal(await page.getByRole("button", { name: "导入歌词包", exact: true }).isEnabled(), true);
   });
 
   await check("native registration failure preserves an uninstalled UI", async () => {
     selected = "visualizer-prompt"; failRegistration = true;
-    await page.getByRole("button", { name: "导入模组包", exact: true }).click();
+    await page.getByRole("button", { name: "导入歌词包", exact: true }).click();
     await waitStatus(page, "fixture registry failure");
     failRegistration = false;
     assert.equal(staged.get(fixtures.get(selected).package.hash).modes.length, 0);
@@ -254,7 +335,7 @@ try {
     const details = [];
     for (const id of ["visualizer-prompt", "visualizer-kinetic"]) {
       selected = id;
-      await page.getByRole("button", { name: "导入模组包", exact: true }).click();
+      await page.getByRole("button", { name: "导入歌词包", exact: true }).click();
       await waitStatus(page, `“${fixtures.get(id).package.name}”已安装`);
       const saved = staged.get(fixtures.get(id).package.hash);
       hostedState = { ...lyricState(saved.modes[0].mode), playing: true };
@@ -351,16 +432,14 @@ try {
     assert.ok(result.after.includes("folia-mod:visualizer52hz:rings"), "builtin styles must remain available even without a downloaded package record");
   });
 
-  await check("dynamic package HTML export preserves the actionable native error", async () => {
-    const error = await page.evaluate(async () => {
+  await check("dynamic package HTML export retains the original verified archive", async () => {
+    const html = await page.evaluate(async () => {
       const { exportLyricsHtml } = await import("/src/lyricsWorkshop.ts");
       const { initial } = await import("/src/obsLyricsPresets.ts");
-      try {
-        await exportLyricsHtml({ id: "market-export", name: "Imported community style", settings: { ...initial, preset: "folia-mod:market-regression-style:stage" } });
-        return "unexpected HTML output";
-      } catch (error) { return String(error); }
+      return (await exportLyricsHtml({ id: "market-export", name: "Imported community style", settings: { ...initial, preset: "folia-mod:market-regression-style:stage" } })).text();
     });
-    assert.ok(error.includes("请分享原始 ZIP"), "the frontend must preserve the native sharing instruction rather than generate an HTML package with missing code");
+    assert.ok(html.includes(counter.archive), "the exported single HTML must carry the original module and assets instead of silently substituting a plain lyric style");
+    assert.ok(html.includes('id="rustmusic-effect-0"'),"the matching engine must travel with a dynamic package");
   });
 
   await check("scene canvas editor shares current lyrics and controls, then retires its playback timer", async () => {
@@ -402,12 +481,12 @@ try {
 
   await check("the unchanged original particle ZIP survives tiny layout, song recycling and disposal", async () => {
     selected = "lizi-001-particles";
-    await page.getByRole("button", { name: "导入模组包", exact: true }).click();
+    await page.getByRole("button", { name: "导入歌词包", exact: true }).click();
     await waitStatus(page, `“${fixtures.get(selected).package.name}”已安装`);
     const saved = staged.get(fixtures.get(selected).package.hash);
     hostedState = lyricState(saved.modes[0].mode);
     const live = await context.newPage(), errors = [];
-    live.on("pageerror", error => errors.push(error.message));
+    live.on("pageerror", error => { errors.push(error.message); console.log(error.stack); });
     await live.route(`${loopback}/folia`, route => route.fulfill({ contentType: "text/html", body: pageHtml.replace('<div id="root"></div>', '<style id="tiny-layout">[data-folia-community]{width:0!important;height:0!important;inset:auto!important}</style><div id="root"></div>') }));
     await live.goto(`${loopback}/folia`);
     const container = live.locator(`[data-folia-community="${saved.modes[0].mode}"]`);

@@ -13,6 +13,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  Puzzle,
   Radio,
   Settings,
   DiscAlbum,
@@ -45,6 +46,7 @@ const NAV: { key: ViewName; zh: string; en: string; icon: typeof Library }[] = [
   { key: "sources", zh: "在线音源", en: "Online Sources", icon: Radio },
   { key: "accompaniment", zh: "AI 伴奏", en: "AI Accompaniments", icon: Music2 },
   { key: "playlist-pages", zh: "网页歌单", en: "Web Playlists", icon: ListMusic },
+  { key: "community", zh: "社区入口", en: "Community", icon: Puzzle },
 ];
 
 const PLAYLIST_GROUPS = [

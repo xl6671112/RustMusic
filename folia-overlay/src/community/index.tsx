@@ -16,13 +16,15 @@ const loaders = import.meta.glob("../../community/*/client.mjs") as Record<strin
 const entries = new Map<string, CommunityEntry>(catalog.modes.map(entry => [entry.mode, entry as CommunityEntry]));
 const noop = () => {};
 const text = (value: unknown): string => typeof value === "string" ? value : (value as Record<string, string> | null)?.["zh-CN"] || (value as Record<string, string> | null)?.en || "";
+const workshopRuntime = () => (window as Window & { RustMusicLyrics?: {community?: CommunityEntry} }).RustMusicLyrics;
 
 export const getCommunityEntry = (mode: string) => entries.get(mode);
 export const getCommunityDefaults = (mode: string): Values => getCommunityEntry(mode)?.defaults ?? {};
 export const getCommunityTuningDefaults = () => Object.fromEntries([...entries.values()].map(entry => [entry.mode, entry.defaults]));
 function packageModuleUrl(value: string) {
   const url = new URL(value, location.href);
-  if (url.origin !== location.origin || !/^\/folia-community\/[a-f0-9]{64}\/(?:[a-z0-9_.-]+\/)*[a-z0-9_.-]+\.m?js$/i.test(url.pathname)) throw new Error("Folia package runtime must use a verified local package path");
+  const workshop = workshopRuntime()?.community;
+  if (url.origin !== location.origin || (!/^\/folia-community\/[a-f0-9]{64}\/(?:[a-z0-9_.-]+\/)*[a-z0-9_.-]+\.m?js$/i.test(url.pathname) && url.href !== workshop?.moduleUrl)) throw new Error("Folia package runtime must use a verified local package path");
   return url.href;
 }
 
@@ -37,7 +39,8 @@ export function registerCommunityEntries(imported: CommunityEntry[]) {
 export async function loadCommunityCatalog() {
   // Portable HTML already contains its rendering modules and has no local
   // package server. Its workshop bridge supplies playback and embedded assets.
-  if ((window as Window & { RustMusicLyrics?: unknown }).RustMusicLyrics) return;
+  const workshop = workshopRuntime();
+  if (workshop) { if (workshop.community) registerCommunityEntries([workshop.community]); return; }
   const response = await fetch("/folia-community/catalog", { cache: "no-store" });
   if (response.status === 404) return;
   if (!response.ok) throw new Error(`读取社区模组目录失败（${response.status}）`);
@@ -288,7 +291,10 @@ export function CommunityVisualizer({ mode, props, tuning }: { mode: string; pro
       runtime = loaded;
       scope = mountScope(target, context, fail);
       notify.current = () => { loaded.notify(); scope?.notify(); };
-      const result = await loaded.definition.mount(target, scope.context);
+      const mounting = loaded.definition.mount(target, scope.context);
+      // Establish nested iframe dimensions before its original script samples glyphs.
+      target.getBoundingClientRect();
+      const result = await mounting;
       if (cancelled || failed) { if (typeof result === "function") result(); return; }
       unmount = result;
       target.dataset.communityState = "ready";
