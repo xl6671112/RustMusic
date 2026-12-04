@@ -7,6 +7,7 @@ import { createPlayerSlice } from "./playerSlice";
 import { createPlaylistSlice } from "./playlistSlice";
 import { createSettingsSlice } from "./settingsSlice";
 import { createUiSlice } from "./uiSlice";
+import { createFoliaSlice } from "./foliaSlice";
 
 export type { Store } from "./contract";
 
@@ -16,5 +17,6 @@ export const useStore = create<Store>()((...a) => ({
   ...createPlaylistSlice(...a),
   ...createPlayerSlice(...a),
   ...createOnlineSlice(...a),
+  ...createFoliaSlice(...a),
   ...createSettingsSlice(...a),
 }));

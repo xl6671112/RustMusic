@@ -182,6 +182,8 @@ function applyPlayState(set: SetFn, get: GetFn, p: PlayState, posOverride?: numb
       ? `track-${p.id}`
       : p.kind === "netease" && p.nid != null
         ? `net-${p.nid}`
+        : (p.kind === "qishui" || p.kind === "bodian") && p.qid != null
+          ? `${p.kind}-${p.qid}`
         : p.kind === "qq" && p.qid != null
           ? `qq-${p.qid}`
           : p.kind === "kugou" && p.kgid != null

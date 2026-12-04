@@ -4,13 +4,15 @@
 //! 曾把队首 1000 条的元数据逐出，从头播放触发上千次“曲目信息缺失”连跳。
 
 const ONLINE_CACHE_CAP = 2000;
-export type OnlineCacheKind = "netease" | "qq" | "kugou" | "bili" | "nd";
+export type OnlineCacheKind = "netease" | "qq" | "kugou" | "bili" | "nd" | "qishui" | "bodian";
 const onlineCacheOrder: Record<OnlineCacheKind, (string | number)[]> = {
   netease: [],
   qq: [],
   kugou: [],
   bili: [],
   nd: [],
+  qishui: [],
+  bodian: [],
 };
 
 /** 构建某源的“引用保护键”集合：当前播放队列 + 我喜欢列表里的该源条目。

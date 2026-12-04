@@ -3,6 +3,7 @@ param(
     [string]$AiRuntime = "",
     [string]$ModelDirectory = "",
     [string]$BuildDirectory = "",
+    [string]$AutoTuneModuleDirectory = "",
     [string]$VcRuntimeDirectory = "",
     [switch]$IncludeRemix,
     [switch]$SkipModels,
@@ -127,6 +128,7 @@ foreach ($notice in @("Open-Source-LICENSE.txt", "Folia-AGPL-3.0-LICENSE.txt", "
 }
 Copy-Item -LiteralPath (Join-Path $root "src-tauri\vendor\signalsmith-stretch\LICENSE.txt") -Destination (Join-Path $destinationPath "docs\Signalsmith-Stretch-LICENSE.txt")
 Copy-Item -LiteralPath (Join-Path $root "src-tauri\vendor\vst3\pluginterfaces\LICENSE.txt") -Destination (Join-Path $destinationPath "docs\VST3-LICENSE.txt")
+Copy-Item -LiteralPath (Join-Path $root "src-tauri\vendor\minhook\LICENSE.txt") -Destination (Join-Path $destinationPath "docs\MinHook-LICENSE.txt")
 Copy-Item -LiteralPath (Join-Path $root "src-tauri\vendor\signalsmith-stretch\signalsmith-linear\LICENSE.txt") -Destination (Join-Path $destinationPath "docs\Signalsmith-Linear-LICENSE.txt")
 Copy-Item -LiteralPath (Join-Path $root "src-tauri\vendor\spout2\LICENSE") -Destination (Join-Path $destinationPath "docs\Spout2-LICENSE.txt")
 foreach ($notice in @(
@@ -144,8 +146,21 @@ foreach ($model in $models) {
     $manifestFiles += "$($model.OutputName)\model.json"
     $manifestFiles += "$($model.OutputName)\$($model.ModelName)"
 }
+if ($AutoTuneModuleDirectory) {
+    $module = Join-Path $destinationPath "modules\autotune"
+    $moduleFiles = @("rustmusic-tune-service.exe", "rustmusic_autotune.dll", "rustmusic-autotune-bridge.dll")
+    foreach ($name in $moduleFiles) {
+        if (!(Test-Path -LiteralPath (Join-Path $AutoTuneModuleDirectory $name) -PathType Leaf)) { throw "Missing AutoTune module file: $name" }
+    }
+    New-Item -ItemType Directory -Path $module | Out-Null
+    foreach ($name in $moduleFiles) {
+        Copy-Item -LiteralPath (Join-Path $AutoTuneModuleDirectory $name) -Destination $module
+        $manifestFiles += "modules\autotune\$name"
+    }
+}
 # Each executable needs app-local CRT libraries, including the Python subprocess.
 $vcTargets = @(".", "ai\python", "ai\ffmpeg")
+if ($AutoTuneModuleDirectory) { $vcTargets += "modules\autotune" }
 foreach ($target in $vcTargets) {
     foreach ($file in $vcRuntimeFiles) {
         $relative = if ($target -eq ".") { $file.Name } else { "$target\$($file.Name)" }

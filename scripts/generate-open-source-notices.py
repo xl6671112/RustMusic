@@ -52,10 +52,14 @@ for package in metadata["packages"]:
         "Rust 与原生组件", "\n\n".join(notices))
 
 lock = json.loads(read(ROOT / "package-lock.json"))
-for relative, locked in lock["packages"].items():
+platform_lock = json.loads(read(ROOT / "music-platforms/package-lock.json") or '{"packages": {}}')
+npm_packages = [(ROOT, relative, locked, None) for relative, locked in lock["packages"].items()]
+npm_packages.extend((ROOT / "music-platforms", relative, locked, "在线音乐平台")
+    for relative, locked in platform_lock["packages"].items())
+for project_root, relative, locked, group in npm_packages:
     if not relative:
         continue
-    directory = ROOT / relative
+    directory = project_root / relative
     local = json.loads(read(directory / "package.json") or "{}")
     name = local.get("name") or relative.split("node_modules/")[-1]
     author = local.get("author")
@@ -75,7 +79,12 @@ for relative, locked in lock["packages"].items():
         repository = "https://github.com/" + repository.split(":", 1)[1]
     add(name, locked["version"], authors, local.get("license") or locked.get("license"),
         repository or local.get("homepage") or "https://www.npmjs.com/package/" + name,
-        "构建工具" if locked.get("dev") else "播放器界面", "\n\n".join(notices))
+        group or ("构建工具" if locked.get("dev") else "播放器界面"), "\n\n".join(notices))
+
+platform_runtime = json.loads(read(ROOT / "music-platforms/dist/runtime.json") or "{}")
+if platform_runtime:
+    add("Node.js", platform_runtime.get("version", ""), ["Node.js contributors"], "MIT 及随附第三方条款",
+        "https://nodejs.org/", "在线音乐平台", read(ROOT / "music-platforms/NODE-LICENSE.txt"))
 
 runtime = ROOT / "_tools/ai-slim-runtime/_internal"
 known_python = set()
@@ -140,6 +149,16 @@ add("FFmpeg", "", ["FFmpeg 开发者及各组件贡献者"], "以随附 FFmpeg �
 folia_license = ROOT / "_third_party/folia-web/LICENSE"
 add("Folia Web", "0.7.29 · 095e7f84738e", ["chthollyphile；Folia 项目贡献者"], "AGPL-3.0",
     "https://github.com/folia-ce/folia-web", "歌词视觉效果", read(folia_license))
+community = json.loads(read(ROOT / "folia-overlay/community-catalog.json"))
+for package in community["packages"]:
+    directory = ROOT / "folia-overlay/community" / package["id"]
+    author = package.get("author") or "Folia 社区贡献者"
+    if isinstance(author, dict):
+        author = author.get("name") or "Folia 社区贡献者"
+    notices = [read(p) for p in directory.rglob("*") if p.is_file() and re.match(r"^(license|copying|notice)(?:[._-]|$)", p.name, re.I)]
+    add("Folia 社区 · " + package["name"], package["version"], [str(author)],
+        package.get("license") or "以模组随附许可为准；社区目录未声明许可证",
+        package.get("source") or community["origin"], "歌词视觉效果", "\n\n".join(notices))
 add("PV Tool", "62b2c2beb03d", ["DanteAlighieri13210914", "VTB-LIVE 及项目贡献者"], "AGPL-3.0",
     "https://github.com/VTB-LINK/pv-tool", "歌词视觉效果",
     read(ROOT / "pv-overlay/upstream/NOTICE") + "\n\n" + read(ROOT / "pv-overlay/upstream/LICENSE"))

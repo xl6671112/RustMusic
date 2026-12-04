@@ -87,18 +87,12 @@ impl PrivilegeHashes {
 }
 
 /// 查询 /v2/get_res_privilege/lite 获取曲目关联的全档位文件 hash（含 SVIP 蝰蛇母带 / 全景声 / 超清与 Hi-Res），带进程内 TTL 缓存
-pub(super) fn privilege_hashes(
-    hash: &str,
-    album_id: u64,
-    album_audio_id: u64,
-) -> PrivilegeHashes {
+pub(super) fn privilege_hashes(hash: &str, album_id: u64, album_audio_id: u64) -> PrivilegeHashes {
     if hash.is_empty() {
         return PrivilegeHashes::default();
     }
     static CACHE: std::sync::OnceLock<
-        std::sync::Mutex<
-            std::collections::HashMap<String, (std::time::Instant, PrivilegeHashes)>,
-        >,
+        std::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, PrivilegeHashes)>>,
     > = std::sync::OnceLock::new();
     const TTL_FULL: std::time::Duration = std::time::Duration::from_secs(30 * 60);
     const TTL_PARTIAL: std::time::Duration = std::time::Duration::from_secs(5 * 60);
@@ -181,12 +175,18 @@ fn fetch_privilege_hashes_uncached(
     if let Some(first) = v.pointer("/data/0") {
         out.album_audio_id = first
             .get("album_audio_id")
-            .and_then(|x| x.as_u64().or_else(|| x.as_str().and_then(|s| s.parse().ok())))
+            .and_then(|x| {
+                x.as_u64()
+                    .or_else(|| x.as_str().and_then(|s| s.parse().ok()))
+            })
             .unwrap_or(0);
         out.album_id = first
             .get("recommend_album_id")
             .or_else(|| first.get("album_id"))
-            .and_then(|x| x.as_u64().or_else(|| x.as_str().and_then(|s| s.parse().ok())))
+            .and_then(|x| {
+                x.as_u64()
+                    .or_else(|| x.as_str().and_then(|s| s.parse().ok()))
+            })
             .unwrap_or(0);
     }
     let mut raw_tape_hash = String::new();
@@ -404,8 +404,12 @@ fn song_url_v5(
         }
     };
     set_last_hires_error(None);
-    let mid = mid_of();
-    let fetch_with_ids = |q: &str, h: &str, tier: &'static str, aid: u64, albid: u64| -> Result<(String, String, &'static str), String> {
+    let fetch_with_ids = |q: &str,
+                          h: &str,
+                          tier: &'static str,
+                          aid: u64,
+                          albid: u64|
+     -> Result<(String, String, &'static str), String> {
         let extra = vec![
             ("album_id".into(), albid.to_string()),
             ("area_code".into(), "1".into()),
@@ -426,7 +430,7 @@ fn song_url_v5(
             ("clientver".into(), "11430".into()),
             (
                 "key".into(),
-                md5_hex(&format!("{h}{SALT_URL_KEY}{APPID}{mid}{userid}")),
+                md5_hex(&format!("{h}{SALT_URL_KEY}{APPID}{}{userid}", mid_of())),
             ),
             ("token".into(), token.to_string()),
             ("userid".into(), userid.to_string()),
@@ -493,7 +497,10 @@ fn song_url_v5(
             ))
         }
     };
-    let fetch = |q: &str, h: &str, tier: &'static str| -> Result<(String, String, &'static str), String> {
+    let fetch = |q: &str,
+                 h: &str,
+                 tier: &'static str|
+     -> Result<(String, String, &'static str), String> {
         let res = fetch_with_ids(q, h, tier, target_album_audio_id, target_album_id);
         if let Err(e) = &res {
             if e.starts_with("mismatched_hash:") && target_album_audio_id > 0 {

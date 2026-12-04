@@ -1,0 +1,27 @@
+{
+  "id": "lizi-563-arcade",
+  "name": "LIZI 563 体素街机",
+  "version": "1.0.0",
+  "author": "furry-maimai-fork",
+  "description": "LIZI 形态「体素街机」的 Folium 搬运版，保留形态自己的场景背景。",
+  "source": "https://github.com/furry-maimai-fork/lizi-mods",
+  "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "88df351e7ad0c90b18b01c8468f716c33365965dd09c4bafb8d38c1960e19834",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "lizi-563-arcade",
+    "name": "LIZI 563 体素街机",
+    "version": "1.0.0",
+    "author": "furry-maimai-fork",
+    "description": "LIZI 形态「体素街机」的 Folium 搬运版，保留形态自己的场景背景。",
+    "client": "client.mjs",
+    "preview": "preview.jpg",
+    "folia": ">=0.8.0"
+  }
+}

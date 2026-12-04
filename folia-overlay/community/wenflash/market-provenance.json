@@ -1,0 +1,27 @@
+{
+  "id": "wenflash",
+  "name": "文闪",
+  "version": "1.1.0",
+  "author": "furry-maimai-fork",
+  "description": "链式排版歌词动画：逐字落位、入场闪烁、纯色块与镂空、关键词流光与辉光；1.1.0 降低闪烁与合成开销，镜头跟着正在唱的字走。",
+  "source": "https://github.com/furry-maimai-fork/wenflash",
+  "sourceCommit": "ff9cadc25344afaab5407a332e7c136b0f0dac04",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "9299afae9915397af4a327507f8e8c7a9b7a609732ea146c3d8bd6046ab0fd8e",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "wenflash",
+    "name": "文闪",
+    "version": "1.1.0",
+    "author": "furry-maimai-fork",
+    "description": "链式排版歌词动画：逐字落位、入场闪烁、纯色块与镂空、关键词流光与辉光；1.1.0 降低闪烁与合成开销，镜头跟着正在唱的字走。",
+    "client": "client.mjs",
+    "preview": "preview.jpg",
+    "folia": ">=0.8.0"
+  }
+}

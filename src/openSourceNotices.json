@@ -4080,6 +4080,1652 @@
     "group": "在线网关"
   },
   {
+    "name": "@applemusic-like-lyrics/ttml",
+    "version": "1.0.1",
+    "authors": [
+      "Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>",
+      "Copyright (C) 2024  <name of author>"
+    ],
+    "license": "AGPL-3.0-only",
+    "url": "https://github.com/amll-dev/applemusic-like-lyrics.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/aix-ppc64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/aix-ppc64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/aix-ppc64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/android-arm",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/android-arm 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/android-arm",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/android-arm64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/android-arm64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/android-arm64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/android-x64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/android-x64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/android-x64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/darwin-arm64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/darwin-arm64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/darwin-arm64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/darwin-x64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/darwin-x64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/darwin-x64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/freebsd-arm64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/freebsd-arm64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/freebsd-arm64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/freebsd-x64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/freebsd-x64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/freebsd-x64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-arm",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-arm 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-arm",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-arm64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-arm64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-arm64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-ia32",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-ia32 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-ia32",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-loong64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-loong64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-loong64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-mips64el",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-mips64el 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-mips64el",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-ppc64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-ppc64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-ppc64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-riscv64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-riscv64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-riscv64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-s390x",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-s390x 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-s390x",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/linux-x64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/linux-x64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/linux-x64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/netbsd-arm64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/netbsd-arm64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/netbsd-arm64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/netbsd-x64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/netbsd-x64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/netbsd-x64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/openbsd-arm64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/openbsd-arm64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/openbsd-arm64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/openbsd-x64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/openbsd-x64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/openbsd-x64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/openharmony-arm64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/openharmony-arm64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/openharmony-arm64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/sunos-x64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/sunos-x64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/sunos-x64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/win32-arm64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/win32-arm64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/win32-arm64",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/win32-ia32",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/win32-ia32 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://www.npmjs.com/package/@esbuild/win32-ia32",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@esbuild/win32-x64",
+    "version": "0.25.12",
+    "authors": [
+      "@esbuild/win32-x64 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/evanw/esbuild.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@hapi/bourne",
+    "version": "3.0.0",
+    "authors": [
+      "Copyright (c) 2019-2022, Project contributors",
+      "Copyright (c) 2019-2020, Sideway Inc"
+    ],
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/hapijs/bourne",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@xmldom/xmldom",
+    "version": "0.9.12",
+    "authors": [
+      "Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors",
+      "Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/xmldom/xmldom.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "@yakult-green-tea/qq-music-api",
+    "version": "3.3.6",
+    "authors": [
+      "Rain120"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/yakult-green-tea/qq-music-api.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "accepts",
+    "version": "1.3.8",
+    "authors": [
+      "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>",
+      "Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/accepts",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "agent-base",
+    "version": "6.0.2",
+    "authors": [
+      "Nathan Rajlich <nathan@tootallnate.net> (http://n8.io/)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/TooTallNate/node-agent-base.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "ansi-regex",
+    "version": "5.0.1",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/chalk/ansi-regex",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "ansi-styles",
+    "version": "4.3.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/chalk/ansi-styles",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "any-promise",
+    "version": "1.3.0",
+    "authors": [
+      "Kevin Beaty"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/kevinbeaty/any-promise",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "asynckit",
+    "version": "0.4.0",
+    "authors": [
+      "Alex Indigo <iam@alexindigo.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/alexindigo/asynckit.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "axios",
+    "version": "1.22.0",
+    "authors": [
+      "Matt Zabriskie"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/axios/axios.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "bodian-music-api",
+    "version": "0.1.2",
+    "authors": [
+      "Mintcolour"
+    ],
+    "license": "AGPL-3.0",
+    "url": "https://github.com/Mintcolour/bodian-music-api.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "bytes",
+    "version": "3.1.2",
+    "authors": [
+      "TJ Holowaychuk <tj@vision-media.ca> (http://tjholowaychuk.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/visionmedia/bytes.js",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "cache-content-type",
+    "version": "1.0.1",
+    "authors": [
+      "dead_horse"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/node-modules/cache-content-type.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "call-bind-apply-helpers",
+    "version": "1.0.2",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/call-bind-apply-helpers.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "call-bound",
+    "version": "1.0.4",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/call-bound.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "camelcase",
+    "version": "5.3.1",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/camelcase",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "cliui",
+    "version": "6.0.0",
+    "authors": [
+      "Ben Coe <ben@npmjs.com>"
+    ],
+    "license": "ISC",
+    "url": "http://github.com/yargs/cliui.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "co",
+    "version": "4.6.0",
+    "authors": [
+      "Copyright (c) 2014 TJ Holowaychuk &lt;tj@vision-media.ca&gt;"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/tj/co",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "co-body",
+    "version": "6.2.0",
+    "authors": [
+      "Copyright (c) 2013-present cojs and the contributors."
+    ],
+    "license": "MIT",
+    "url": "https://github.com/cojs/co-body",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "color-convert",
+    "version": "2.0.1",
+    "authors": [
+      "Heather Arthur <fayearthur@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/Qix-/color-convert",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "color-name",
+    "version": "1.1.4",
+    "authors": [
+      "DY <dfcreative@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/colorjs/color-name.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "combined-stream",
+    "version": "1.0.8",
+    "authors": [
+      "Felix Geisendörfer <felix@debuggable.com> (http://debuggable.com/)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/felixge/node-combined-stream.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "content-disposition",
+    "version": "0.5.4",
+    "authors": [
+      "Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/content-disposition",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "content-type",
+    "version": "1.0.5",
+    "authors": [
+      "Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/content-type",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "cookies",
+    "version": "0.9.2",
+    "authors": [
+      "Jed Schmidt <tr@nslator.jp> (http://jed.is)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/pillarjs/cookies",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "copy-to",
+    "version": "2.0.1",
+    "authors": [
+      "dead_horse <dead_horse@qq.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/node-modules/copy-to.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "debug",
+    "version": "3.2.7",
+    "authors": [
+      "TJ Holowaychuk <tj@vision-media.ca>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/visionmedia/debug.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "debug",
+    "version": "4.4.3",
+    "authors": [
+      "Josh Junon (https://github.com/qix-)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/debug-js/debug.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "decamelize",
+    "version": "1.2.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/decamelize",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "deep-equal",
+    "version": "1.0.1",
+    "authors": [
+      "James Halliday"
+    ],
+    "license": "MIT",
+    "url": "http://github.com/substack/node-deep-equal.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "delayed-stream",
+    "version": "1.0.0",
+    "authors": [
+      "Felix Geisendörfer <felix@debuggable.com> (http://debuggable.com/)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/felixge/node-delayed-stream.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "delegates",
+    "version": "1.0.0",
+    "authors": [
+      "Copyright (c) 2015 TJ Holowaychuk <tj@vision-media.ca>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/visionmedia/node-delegates",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "depd",
+    "version": "1.1.2",
+    "authors": [
+      "Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/dougwilson/nodejs-depd",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "depd",
+    "version": "2.0.0",
+    "authors": [
+      "Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/dougwilson/nodejs-depd",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "destroy",
+    "version": "1.2.0",
+    "authors": [
+      "Jonathan Ong"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/stream-utils/destroy",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "dijkstrajs",
+    "version": "1.0.3",
+    "authors": [
+      "Copyright (C) 2008"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/tcort/dijkstrajs",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "dunder-proto",
+    "version": "1.0.1",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/es-shims/dunder-proto.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "ee-first",
+    "version": "1.1.1",
+    "authors": [
+      "Jonathan Ong"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jonathanong/ee-first",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "emoji-regex",
+    "version": "8.0.0",
+    "authors": [
+      "Mathias Bynens"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/mathiasbynens/emoji-regex.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "encodeurl",
+    "version": "1.0.4",
+    "authors": [
+      "Copyright (c) 2016 Douglas Christopher Wilson"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/pillarjs/encodeurl",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "es-define-property",
+    "version": "1.0.1",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/es-define-property.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "es-errors",
+    "version": "1.3.0",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/es-errors.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "es-object-atoms",
+    "version": "1.1.2",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/es-object-atoms.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "es-set-tostringtag",
+    "version": "2.1.0",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/es-shims/es-set-tostringtag.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "esbuild",
+    "version": "0.25.12",
+    "authors": [
+      "Copyright (c) 2020 Evan Wallace"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/evanw/esbuild.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "escape-html",
+    "version": "1.0.3",
+    "authors": [
+      "Copyright (c) 2012-2013 TJ Holowaychuk",
+      "Copyright (c) 2015 Andreas Lubbe",
+      "Copyright (c) 2015 Tiancheng \"Timothy\" Gu"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/component/escape-html",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "find-up",
+    "version": "4.1.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/find-up",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "follow-redirects",
+    "version": "1.16.3",
+    "authors": [
+      "Ruben Verborgh <ruben@verborgh.org> (https://ruben.verborgh.org/)"
+    ],
+    "license": "MIT",
+    "url": "ssh://git@github.com/follow-redirects/follow-redirects.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "form-data",
+    "version": "4.0.6",
+    "authors": [
+      "Felix Geisendörfer <felix@debuggable.com> (http://debuggable.com/)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/form-data/form-data.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "fresh",
+    "version": "0.5.2",
+    "authors": [
+      "TJ Holowaychuk <tj@vision-media.ca> (http://tjholowaychuk.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/fresh",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "function-bind",
+    "version": "1.1.2",
+    "authors": [
+      "Raynos <raynos2@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/Raynos/function-bind.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "generator-function",
+    "version": "2.0.1",
+    "authors": [
+      "Jordan Harbamd <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/TimothyGu/generator-function.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "get-caller-file",
+    "version": "2.0.5",
+    "authors": [
+      "Stefan Penner"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/stefanpenner/get-caller-file.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "get-intrinsic",
+    "version": "1.3.0",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/get-intrinsic.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "get-proto",
+    "version": "1.0.1",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/get-proto.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "gopd",
+    "version": "1.2.0",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/gopd.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "has-symbols",
+    "version": "1.1.0",
+    "authors": [
+      "Jordan Harband"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/inspect-js/has-symbols.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "has-tostringtag",
+    "version": "1.0.2",
+    "authors": [
+      "Jordan Harband"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/inspect-js/has-tostringtag.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "hasown",
+    "version": "2.0.4",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/inspect-js/hasOwn.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "http-assert",
+    "version": "1.5.0",
+    "authors": [
+      "Copyright (c) 2014"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/http-assert",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "http-errors",
+    "version": "1.6.3",
+    "authors": [
+      "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/http-errors",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "http-errors",
+    "version": "1.8.1",
+    "authors": [
+      "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/http-errors",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "http-errors",
+    "version": "2.0.1",
+    "authors": [
+      "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/http-errors",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "https-proxy-agent",
+    "version": "5.0.1",
+    "authors": [
+      "Nathan Rajlich <nathan@tootallnate.net> (http://n8.io/)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/TooTallNate/node-https-proxy-agent.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "iconv-lite",
+    "version": "0.4.24",
+    "authors": [
+      "Alexander Shtuchkin <ashtuchkin@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ashtuchkin/iconv-lite.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "inflation",
+    "version": "2.1.0",
+    "authors": [
+      "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/stream-utils/inflation",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "inherits",
+    "version": "2.0.3",
+    "authors": [
+      "Copyright (c) Isaac Z. Schlueter"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/isaacs/inherits",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "inherits",
+    "version": "2.0.4",
+    "authors": [
+      "Copyright (c) Isaac Z. Schlueter"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/isaacs/inherits",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "is-fullwidth-code-point",
+    "version": "3.0.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/is-fullwidth-code-point",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "is-generator-function",
+    "version": "1.1.2",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/inspect-js/is-generator-function.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "is-regex",
+    "version": "1.2.1",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/inspect-js/is-regex.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "isarray",
+    "version": "0.0.1",
+    "authors": [
+      "Julian Gruber"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/juliangruber/isarray.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "keygrip",
+    "version": "1.1.0",
+    "authors": [
+      "Copyright (c) 2011-2014 Jed Schmidt <where@jed.is> (http://jedschmidt.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/crypto-utils/keygrip",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "koa",
+    "version": "2.16.4",
+    "authors": [
+      "Copyright (c) 2019 Koa contributors"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/koajs/koa",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "koa-bodyparser",
+    "version": "4.4.1",
+    "authors": [
+      "dead_horse"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/koajs/bodyparser.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "koa-compose",
+    "version": "3.2.1",
+    "authors": [
+      "koa-compose 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/koajs/compose",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "koa-compose",
+    "version": "4.1.0",
+    "authors": [
+      "koa-compose 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/koajs/compose",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "koa-convert",
+    "version": "2.0.0",
+    "authors": [
+      "gyson <eilian.yunsong@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/gyson/koa-convert.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "koa-router",
+    "version": "7.4.0",
+    "authors": [
+      "Alex Mingoia <talk@alexmingoia.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/alexmingoia/koa-router.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "koa-send",
+    "version": "5.0.1",
+    "authors": [
+      "Copyright (c) 2020 Koa contributors"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/koajs/send.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "koa-static",
+    "version": "5.0.0",
+    "authors": [
+      "koa-static 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/koajs/static",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "locate-path",
+    "version": "5.0.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/locate-path",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "math-intrinsics",
+    "version": "1.1.0",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/es-shims/math-intrinsics.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "media-typer",
+    "version": "0.3.0",
+    "authors": [
+      "Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/media-typer",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "methods",
+    "version": "1.1.2",
+    "authors": [
+      "Copyright (c) 2013-2014 TJ Holowaychuk <tj@vision-media.ca>",
+      "Copyright (c) 2015-2016 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/methods",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "mime-db",
+    "version": "1.52.0",
+    "authors": [
+      "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>",
+      "Copyright (c) 2015-2022 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/mime-db",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "mime-types",
+    "version": "2.1.35",
+    "authors": [
+      "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>",
+      "Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/mime-types",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "ms",
+    "version": "2.1.3",
+    "authors": [
+      "Copyright (c) 2020 Vercel, Inc."
+    ],
+    "license": "MIT",
+    "url": "https://github.com/vercel/ms",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "negotiator",
+    "version": "0.6.3",
+    "authors": [
+      "Copyright (c) 2012-2014 Federico Romero",
+      "Copyright (c) 2012-2014 Isaac Z. Schlueter",
+      "Copyright (c) 2014-2015 Douglas Christopher Wilson"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/negotiator",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "Node.js",
+    "version": "v26.1.0",
+    "authors": [
+      "Node.js contributors"
+    ],
+    "license": "MIT 及随附第三方条款",
+    "url": "https://nodejs.org/",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "object-inspect",
+    "version": "1.14.0",
+    "authors": [
+      "James Halliday"
+    ],
+    "license": "MIT",
+    "url": "ssh://github.com/inspect-js/object-inspect.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "on-finished",
+    "version": "2.4.2",
+    "authors": [
+      "Copyright (c) 2013 Jonathan Ong <me@jongleberry.com>",
+      "Copyright (c) 2014 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/on-finished",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "only",
+    "version": "0.0.2",
+    "authors": [
+      "TJ Holowaychuk <tj@vision-media.ca>"
+    ],
+    "license": "详见项目随附许可",
+    "url": "https://github.com/visionmedia/node-only",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "p-limit",
+    "version": "2.3.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/p-limit",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "p-locate",
+    "version": "4.1.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/p-locate",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "p-try",
+    "version": "2.2.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/p-try",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "parseurl",
+    "version": "1.3.3",
+    "authors": [
+      "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>",
+      "Copyright (c) 2014-2017 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/pillarjs/parseurl",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "path-exists",
+    "version": "4.0.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/path-exists",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "path-is-absolute",
+    "version": "1.0.1",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/path-is-absolute",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "path-to-regexp",
+    "version": "1.9.0",
+    "authors": [
+      "Copyright (c) 2014 Blake Embrey (hello@blakeembrey.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/pillarjs/path-to-regexp.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "pngjs",
+    "version": "5.0.0",
+    "authors": [
+      "pngjs 项目贡献者（上游未单列作者）"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/lukeapage/pngjs.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "qishui-music-api",
+    "version": "0.2.1",
+    "authors": [
+      "sayqz"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/GSQZ/qishui-music-api.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "qrcode",
+    "version": "1.5.4",
+    "authors": [
+      "Ryan Day <soldair@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/soldair/node-qrcode.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "qs",
+    "version": "6.17.1",
+    "authors": [
+      "Copyright (c) 2014, Nathan LaFreniere and other [contributors](https://github.com/ljharb/qs/graphs/contributors)"
+    ],
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/ljharb/qs.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "raw-body",
+    "version": "2.5.3",
+    "authors": [
+      "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/stream-utils/raw-body",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "require-directory",
+    "version": "2.1.1",
+    "authors": [
+      "Troy Goode <troygoode@gmail.com> (http://github.com/troygoode/)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/troygoode/node-require-directory.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "require-main-filename",
+    "version": "2.0.0",
+    "authors": [
+      "Ben Coe <ben@npmjs.com>"
+    ],
+    "license": "ISC",
+    "url": "ssh://git@github.com/yargs/require-main-filename.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "resolve-path",
+    "version": "1.4.0",
+    "authors": [
+      "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/pillarjs/resolve-path",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "safe-buffer",
+    "version": "5.2.1",
+    "authors": [
+      "Feross Aboukhadijeh"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/feross/safe-buffer.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "safe-regex-test",
+    "version": "1.1.0",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/safe-regex-test.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "safer-buffer",
+    "version": "2.1.2",
+    "authors": [
+      "Nikita Skovoroda"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ChALkeR/safer-buffer.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "set-blocking",
+    "version": "2.0.0",
+    "authors": [
+      "Ben Coe <ben@npmjs.com>"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/yargs/set-blocking.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "setprototypeof",
+    "version": "1.1.0",
+    "authors": [
+      "Wes Todd"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/wesleytodd/setprototypeof.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "setprototypeof",
+    "version": "1.2.0",
+    "authors": [
+      "Wes Todd"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/wesleytodd/setprototypeof.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "side-channel",
+    "version": "1.1.1",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/side-channel.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "side-channel-list",
+    "version": "1.0.1",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/side-channel-list.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "side-channel-map",
+    "version": "1.0.1",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/side-channel-map.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "side-channel-weakmap",
+    "version": "1.0.2",
+    "authors": [
+      "Jordan Harband <ljharb@gmail.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/ljharb/side-channel-weakmap.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "statuses",
+    "version": "1.5.0",
+    "authors": [
+      "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>",
+      "Copyright (c) 2016 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/statuses",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "statuses",
+    "version": "2.0.2",
+    "authors": [
+      "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>",
+      "Copyright (c) 2016 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/statuses",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "string-width",
+    "version": "4.2.3",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/sindresorhus/string-width",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "strip-ansi",
+    "version": "6.0.1",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/chalk/strip-ansi",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "toidentifier",
+    "version": "1.0.1",
+    "authors": [
+      "Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/component/toidentifier",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "tsscmp",
+    "version": "1.0.6",
+    "authors": [
+      "suryagh"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/suryagh/tsscmp.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "type-is",
+    "version": "1.6.18",
+    "authors": [
+      "Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>",
+      "Copyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/type-is",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "unpipe",
+    "version": "1.0.0",
+    "authors": [
+      "Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/stream-utils/unpipe",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "urijs",
+    "version": "1.19.11",
+    "authors": [
+      "Rodney Rehm"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/medialize/URI.js.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "vary",
+    "version": "1.1.2",
+    "authors": [
+      "Douglas Christopher Wilson <doug@somethingdoug.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/jshttp/vary",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "which-module",
+    "version": "2.0.1",
+    "authors": [
+      "nexdrew"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/nexdrew/which-module.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "wrap-ansi",
+    "version": "6.2.0",
+    "authors": [
+      "Sindre Sorhus"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/chalk/wrap-ansi",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "ws",
+    "version": "7.5.14",
+    "authors": [
+      "Einar Otto Stangvik <einaros@gmail.com> (http://2x.io)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/websockets/ws",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "y18n",
+    "version": "4.0.3",
+    "authors": [
+      "Ben Coe <ben@npmjs.com>"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/yargs/y18n.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "yargs",
+    "version": "15.4.1",
+    "authors": [
+      "Copyright 2010 James Halliday (mail@substack.net); Modified work Copyright 2014 Contributors (ben@npmjs.com)"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/yargs/yargs.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "yargs-parser",
+    "version": "18.1.3",
+    "authors": [
+      "Ben Coe <ben@npmjs.com>"
+    ],
+    "license": "ISC",
+    "url": "https://github.com/yargs/yargs-parser.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "ylru",
+    "version": "1.4.0",
+    "authors": [
+      "fengmk2"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/node-modules/ylru.git",
+    "group": "在线音乐平台"
+  },
+  {
+    "name": "zod",
+    "version": "4.6.7",
+    "authors": [
+      "Colin McDonnell <zod@colinhacks.com>"
+    ],
+    "license": "MIT",
+    "url": "https://github.com/colinhacks/zod.git",
+    "group": "在线音乐平台"
+  },
+  {
     "name": "Inno Setup",
     "version": "随附版本",
     "authors": [
@@ -5701,6 +7347,16 @@
     "group": "构建工具"
   },
   {
+    "name": "opencc-js",
+    "version": "1.4.2",
+    "authors": [
+      "The nk2028 Project"
+    ],
+    "license": "MIT AND Apache-2.0",
+    "url": "https://github.com/nk2028/opencc-js.git",
+    "group": "构建工具"
+  },
+  {
     "name": "picocolors",
     "version": "1.1.1",
     "authors": [
@@ -5848,6 +7504,356 @@
     ],
     "license": "AGPL-3.0",
     "url": "https://github.com/folia-ce/folia-web",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 52Hz",
+    "version": "1.0.1",
+    "authors": [
+      "Folia Mod Samples"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://folium-compound.cielaniska.top",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · BPM 歌词样式导演",
+    "version": "1.0.0",
+    "authors": [
+      "LingShiQwQ"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/LingShiQwQ/folia-bpm-style-director",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · K3Panel 商籁深度精调",
+    "version": "1.0.1",
+    "authors": [
+      "Folia Mod Samples"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://folium-compound.cielaniska.top",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 001 粒子歌词",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 002 星际歌词",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 031 CSS 立方体",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 510 积木字墙",
+    "version": "1.0.1",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 542 雷暴云砧",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 552 烟雨江南",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 559 落日公路",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 561 波普网点",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 563 体素街机",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 582 隧道远光",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 604 黑色电影",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 614 非欧传送门",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 617 水底教室",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 621 末日高架",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · LIZI 628 纸页快闪",
+    "version": "1.2.1",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/lizi-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · MiSide 立体掉落歌词",
+    "version": "2.5.3",
+    "authors": [
+      "baiyangmuzz"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/baiyangmuzz/miside-drop",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 动感波光",
+    "version": "1.6.0",
+    "authors": [
+      "pomepii"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/Zhangyx0824/folia-mod-wave-light",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 巨幕歌词动画",
+    "version": "1.0.0",
+    "authors": [
+      "tumuyan"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://cnb.cool/ai-zoomer/fork-from/folia",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 已发送 · iMessage 歌词",
+    "version": "1.0.0",
+    "authors": [
+      "LIZI"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/woshi32s/folia-mod-lizi-imessage-504",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 房间",
+    "version": "1.0.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/room",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 提示词",
+    "version": "1.0.1",
+    "authors": [
+      "baixiao"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/baixiao0919/folia-visualizer-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 文字PV",
+    "version": "1.0.2",
+    "authors": [
+      "baixiao"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/baixiao0919/folia-visualizer-mods",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 文闪",
+    "version": "1.1.0",
+    "authors": [
+      "furry-maimai-fork"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/furry-maimai-fork/wenflash",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 星潮·银河 Stardrift",
+    "version": "1.39.0",
+    "authors": [
+      "w0w1w2"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/w0w1w2/stardrift",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 智能歌词样式切换",
+    "version": "1.2.1",
+    "authors": [
+      "Huaq520"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/Huaq520/lyric-style-switcher",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 甜甜歌词",
+    "version": "2.4.0",
+    "authors": [
+      "WJK"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/zgp2686/sweet-lyrics",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 花笺",
+    "version": "1.2.0",
+    "authors": [
+      "wittyfunn"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/wittyfunn/folia-huajian",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 虹光歌词动画（样例）",
+    "version": "1.0.1",
+    "authors": [
+      "Folia Mod Samples"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://folium-compound.cielaniska.top",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 超采样与多重采样抗锯齿",
+    "version": "1.1.9",
+    "authors": [
+      "ACUNGER"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/ACUNGER0321/antialias-SSAA-MSAA-folia",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 跳一跳歌词特效",
+    "version": "1.2.0",
+    "authors": [
+      "tumuyan"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://cnb.cool/ai-zoomer/fork-from/folia",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 随机池＋",
+    "version": "1.1.2",
+    "authors": [
+      "hy123-2"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/hy123-2/random-pool-plus",
+    "group": "歌词视觉效果"
+  },
+  {
+    "name": "Folia 社区 · 黑胶唱片",
+    "version": "1.8.0",
+    "authors": [
+      "pomepii"
+    ],
+    "license": "以模组随附许可为准；社区目录未声明许可证",
+    "url": "https://github.com/Zhangyx0824/folia-mod-vinyl-disc",
     "group": "歌词视觉效果"
   },
   {

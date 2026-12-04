@@ -6,7 +6,7 @@ import { contextModels, subscribeContextModels } from "../aiContextModels";
 import type { TrackMeta } from "../types";
 import type { OnlineRow } from "../views/online/shared";
 
-type AccompanimentOnlineRow = Omit<OnlineRow, "kind"> & { kind: OnlineRow["kind"] | "bilibili" | "navidrome" };
+type AccompanimentOnlineRow = Omit<OnlineRow, "kind"> & { kind: OnlineRow["kind"] | "bilibili" | "navidrome" | "qishui" | "bodian" };
 
 export default function AccompanimentAction({ track, online, onStatus }: { track?: TrackMeta; online?: AccompanimentOnlineRow; onStatus?: (text: string) => void }) {
   const [models, setModels] = useState<{ id: string; name: string }[]>([]);

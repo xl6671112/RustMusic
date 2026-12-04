@@ -1,0 +1,27 @@
+{
+  "id": "lizi-621-overpass",
+  "name": "LIZI 621 末日高架",
+  "version": "1.0.0",
+  "author": "furry-maimai-fork",
+  "description": "LIZI 形态「末日高架」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+  "source": "https://github.com/furry-maimai-fork/lizi-mods",
+  "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "7dfd6b9070c797105ab4879d4390154c05ffa24396ba1b037623c34664aaf136",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "lizi-621-overpass",
+    "name": "LIZI 621 末日高架",
+    "version": "1.0.0",
+    "author": "furry-maimai-fork",
+    "description": "LIZI 形态「末日高架」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+    "client": "client.mjs",
+    "preview": "preview.jpg",
+    "folia": ">=0.8.0"
+  }
+}

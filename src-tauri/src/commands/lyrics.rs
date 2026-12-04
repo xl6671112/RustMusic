@@ -70,6 +70,8 @@ pub async fn get_lyrics(
             super::netease_lyric(state, id).await
         } else if let Some(id) = source.strip_prefix("qq-") {
             super::qq_lyric(app, id.to_owned()).await
+        } else if let Some((provider, id)) = source.split_once('-').filter(|(provider, _)| matches!(*provider, "qishui" | "bodian")) {
+            super::folia_lyric(app, provider.to_owned(), id.to_owned()).await
         } else {
             Ok(LyricsPayload::new(false, vec![]))
         };

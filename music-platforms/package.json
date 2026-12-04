@@ -1,0 +1,16 @@
+{
+  "name": "rustmusic-platforms",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "@applemusic-like-lyrics/ttml": "1.0.1",
+    "@xmldom/xmldom": "0.9.12",
+    "@yakult-green-tea/qq-music-api": "3.3.6",
+    "bodian-music-api": "0.1.2",
+    "qishui-music-api": "0.2.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

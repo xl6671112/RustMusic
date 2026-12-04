@@ -18,6 +18,7 @@ interface LabelCtx {
   bili: Record<string, import("../types").BiliTrack>;
   nd: Record<string, { title: string; artist: string; cover: string }>;
   sources: Map<number, import("../types").SourceItem>;
+  folia: import("../store/contract").Store["folia"];
 }
 
 function queueLabel(
@@ -47,6 +48,10 @@ function queueLabel(
       title: tr(`网易云 #${item.id}`, `NetEase #${item.id}`),
       artist: tr("在线曲库", "Online Music"),
     };
+  }
+  if (item.kind === "qishui" || item.kind === "bodian") {
+    const song = ctx.folia[item.kind].cache[item.id];
+    return { title: song?.name ?? String(item.id), artist: song?.artist ?? "", cover: song?.cover };
   }
   if (item.kind === "qq") {
     const t = ctx.qq[item.id as string];
@@ -138,6 +143,7 @@ export default function QueuePanel() {
   const kugouCache = useStore((s) => s.kugouCache);
   const biliCache = useStore((s) => s.biliCache);
   const ndCache = useStore((s) => s.ndCache);
+  const folia = useStore((s) => s.folia);
   const labelCtx = useMemo<LabelCtx>(
     () => ({
       tracksById: new Map(tracks.map((t) => [t.id, t])),
@@ -146,9 +152,10 @@ export default function QueuePanel() {
       kugou: kugouCache,
       bili: biliCache,
       nd: ndCache,
+      folia,
       sources: new Map(sources.map((x) => [x.id, x])),
     }),
-    [tracks, sources, neteaseCache, qqCache, kugouCache, biliCache, ndCache]
+    [tracks, sources, neteaseCache, qqCache, kugouCache, biliCache, ndCache, folia]
   );
 
   // 行 key 的稳定序号：同一首在队列中出现多次时按出现次编号，

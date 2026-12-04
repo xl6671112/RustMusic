@@ -1,0 +1,27 @@
+{
+  "id": "lizi-561-popart",
+  "name": "LIZI 561 波普网点",
+  "version": "1.0.0",
+  "author": "furry-maimai-fork",
+  "description": "LIZI 形态「波普网点」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+  "source": "https://github.com/furry-maimai-fork/lizi-mods",
+  "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "9534e9cc2d682b37f37e98ea742b0adc9e353472cf89506d8b66797b381a736b",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "lizi-561-popart",
+    "name": "LIZI 561 波普网点",
+    "version": "1.0.0",
+    "author": "furry-maimai-fork",
+    "description": "LIZI 形态「波普网点」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+    "client": "client.mjs",
+    "preview": "preview.jpg",
+    "folia": ">=0.8.0"
+  }
+}

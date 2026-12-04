@@ -10,6 +10,30 @@ use crate::models::LyricsPayload;
 use crate::AppState;
 
 use super::{engine_clone, notify_quality_fallback};
+static KG_SESSION_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+const KG_REFRESH_SECONDS: u64 = 6 * 60 * 60;
+
+fn kg_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|value| value.as_secs())
+        .unwrap_or(0)
+}
+
+fn kg_refresh_due(now: u64, refreshed_at: u64, attempt_age: Option<u64>) -> bool {
+    now.saturating_sub(refreshed_at) >= KG_REFRESH_SECONDS
+        && attempt_age.map(|age| age >= 60).unwrap_or(true)
+}
+
+fn replace_kg_token(
+    token: &mut String,
+    next: String,
+    persist: impl FnOnce(&str) -> Result<(), String>,
+) -> Result<(), String> {
+    persist(&next)?;
+    *token = next;
+    Ok(())
+}
 /// 酷狗存档行（最近播放/收藏/歌单）只落库了 128 hash：按标题反查各档
 /// 质量 hash 补齐，否则 HQ/无损音质会静默塌缩到标准
 pub(crate) fn kugou_hashes_enriched(
@@ -66,7 +90,10 @@ fn kg_credential(state: &State<AppState>) -> (String, String) {
 /// 调用酷狗接口前的统一准备：注入登录账号与持久化的注册 dfid。
 /// dfid 缺失时（首次）触发设备注册并持久化——匿名随机 dfid 会被风控拦截。
 pub(crate) fn kg_prepare(state: &State<AppState>) -> (String, String) {
-    let (token, userid) = kg_credential(state);
+    let _guard = KG_SESSION_LOCK
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let (mut token, userid) = kg_credential(state);
     crate::kugou::set_account(&token, &userid);
     // mid 与 dfid 服务端绑定校验，必须成对持久化、成对注入
     let (mid, dfid) = {
@@ -76,7 +103,10 @@ pub(crate) fn kg_prepare(state: &State<AppState>) -> (String, String) {
             db::get_setting(&conn, "kg_dfid").unwrap_or_default(),
         )
     };
-    if mid.is_empty() || dfid.is_empty() {
+    static DEVICE_RESTORED: std::sync::atomic::AtomicBool =
+        std::sync::atomic::AtomicBool::new(false);
+    let first_restore = !DEVICE_RESTORED.swap(true, std::sync::atomic::Ordering::SeqCst);
+    if !first_restore || mid.is_empty() || dfid.is_empty() {
         // 进程内可能已有可用 pair（gateway 请求路径触发过注册）：同步落库
         let cached = crate::kugou::current_dfid();
         if !cached.is_empty() {
@@ -97,6 +127,39 @@ pub(crate) fn kg_prepare(state: &State<AppState>) -> (String, String) {
         }
     } else {
         crate::kugou::set_device(&mid, &dfid);
+    }
+    if !token.is_empty() && !userid.is_empty() {
+        let refreshed_at = {
+            let conn = state.db.lock();
+            db::get_setting(&conn, "kg_token_refreshed_at")
+                .and_then(|value| value.parse::<u64>().ok())
+                .unwrap_or(0)
+        };
+        if kg_now().saturating_sub(refreshed_at) >= KG_REFRESH_SECONDS {
+            // Retry failed refresh at most once per minute, preserving usable credentials on network failures.
+            static ATTEMPT: std::sync::Mutex<Option<(String, std::time::Instant)>> =
+                std::sync::Mutex::new(None);
+            let mut attempt = ATTEMPT.lock().unwrap_or_else(|error| error.into_inner());
+            let age = attempt
+                .as_ref()
+                .filter(|(account, _)| account == &token)
+                .map(|(_, at)| at.elapsed().as_secs());
+            let due = kg_refresh_due(kg_now(), refreshed_at, age);
+            if due {
+                *attempt = Some((token.clone(), std::time::Instant::now()));
+                if let Ok(next) = crate::kugou::refresh_token(&token, &userid) {
+                    if replace_kg_token(&mut token, next, |next| {
+                        crate::credentials::set("kg_token", next)
+                    })
+                    .is_ok()
+                    {
+                        crate::kugou::set_account(&token, &userid);
+                        let conn = state.db.lock();
+                        db::set_setting(&conn, "kg_token_refreshed_at", &kg_now().to_string());
+                    }
+                }
+            }
+        }
     }
     (token, userid)
 }
@@ -283,8 +346,13 @@ pub async fn kugou_lyric(
 // ---------- 酷狗扫码登录 ----------
 
 #[tauri::command]
-pub async fn kugou_qr_create() -> Result<serde_json::Value, String> {
-    let (key, qr) = super::blocking(crate::kugou::qr_create).await?;
+pub async fn kugou_qr_create(app: AppHandle) -> Result<serde_json::Value, String> {
+    let (key, qr) = super::blocking(move || {
+        let state = app.state::<AppState>();
+        kg_prepare(&state);
+        crate::kugou::qr_create()
+    })
+    .await?;
     Ok(json!({ "key": key, "qr": qr }))
 }
 
@@ -296,7 +364,9 @@ pub async fn kugou_qr_check(
     let r = super::blocking(move || crate::kugou::qr_check(&key)).await?;
     if r.status == "success" {
         if let (Some(token), Some(userid)) = (&r.token, &r.userid) {
-            crate::kugou::set_account(token, userid);
+            let _guard = KG_SESSION_LOCK
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
             let conn = state.db.lock();
             crate::credentials::set("kg_token", &token).map_err(|e| {
                 crate::i18n::pick(
@@ -304,7 +374,11 @@ pub async fn kugou_qr_check(
                     format!("Signed in, but failed to save credentials: {e}"),
                 )
             })?;
+            crate::kugou::set_account(token, userid);
             db::set_setting(&conn, "kg_userid", userid);
+            db::set_setting(&conn, "kg_mid", &crate::kugou::current_mid());
+            db::set_setting(&conn, "kg_dfid", &crate::kugou::current_dfid());
+            db::set_setting(&conn, "kg_token_refreshed_at", &kg_now().to_string());
             if let Some(nick) = &r.nickname {
                 db::set_setting(&conn, "kg_nickname", nick);
             }
@@ -317,20 +391,35 @@ pub async fn kugou_qr_check(
 }
 
 #[tauri::command]
-pub async fn kugou_status(state: State<'_, AppState>) -> Result<serde_json::Value, String> {
-    let conn = state.db.lock();
-    let token = crate::credentials::get("kg_token").unwrap_or_default();
-    let nickname = db::get_setting(&conn, "kg_nickname").unwrap_or_default();
-    Ok(json!({ "loggedIn": !token.is_empty(), "nickname": nickname }))
+pub async fn kugou_status(app: AppHandle) -> Result<serde_json::Value, String> {
+    super::blocking(move || {
+        let state = app.state::<AppState>();
+        let (token, userid) = kg_prepare(&state);
+        let conn = state.db.lock();
+        let nickname = db::get_setting(&conn, "kg_nickname").unwrap_or_default();
+        let refreshed_at = db::get_setting(&conn, "kg_token_refreshed_at")
+            .and_then(|value| value.parse::<u64>().ok())
+            .unwrap_or(0);
+        Ok(
+            json!({ "loggedIn": !token.is_empty() && !userid.is_empty(), "nickname": nickname,
+            "verificationPending":kg_now().saturating_sub(refreshed_at)>=KG_REFRESH_SECONDS }),
+        )
+    })
+    .await
 }
 
 #[tauri::command]
 pub async fn kugou_logout(state: State<'_, AppState>) -> Result<(), String> {
+    let _guard = KG_SESSION_LOCK
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
     let conn = state.db.lock();
     crate::credentials::clear("kg_token");
     db::set_setting(&conn, "kg_userid", "");
     db::set_setting(&conn, "kg_nickname", "");
     db::set_setting(&conn, "kg_vip_type", "");
+    db::set_setting(&conn, "kg_token_refreshed_at", "");
+    crate::kugou::set_account("", "");
     Ok(())
 }
 
@@ -433,4 +522,40 @@ pub async fn kugou_import_playlist(
         Ok((list_id, added))
     })
     .await
+}
+
+#[cfg(test)]
+mod session_tests {
+    use super::*;
+
+    #[test]
+    fn stale_sessions_renew_after_six_hours_without_retrying_each_track_on_network_failure() {
+        assert!(!kg_refresh_due(100 + KG_REFRESH_SECONDS - 1, 100, None));
+        assert!(kg_refresh_due(100 + KG_REFRESH_SECONDS, 100, None));
+        assert!(!kg_refresh_due(100 + KG_REFRESH_SECONDS, 100, Some(59)));
+        assert!(kg_refresh_due(100 + KG_REFRESH_SECONDS, 100, Some(60)));
+        assert!(
+            !kg_refresh_due(50, 100, None),
+            "A backwards clock must not expire a valid session"
+        );
+    }
+
+    #[test]
+    fn refreshed_token_is_used_only_after_successful_persistence_and_failures_keep_the_existing_token(
+    ) {
+        let mut token = "old-token".to_string();
+        assert!(replace_kg_token(&mut token, "new-token".into(), |_| Err(
+            "credential store unavailable".into()
+        ))
+        .is_err());
+        assert_eq!(token, "old-token");
+        let saved = std::cell::RefCell::new(String::new());
+        replace_kg_token(&mut token, "new-token".into(), |value| {
+            *saved.borrow_mut() = value.into();
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(*saved.borrow(), "new-token");
+        assert_eq!(token, "new-token");
+    }
 }

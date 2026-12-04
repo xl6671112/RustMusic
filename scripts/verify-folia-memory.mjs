@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { chromium } = createRequire("C:/Users/xiaolan/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/.package.json")("playwright");
+const { chromium } = createRequire(process.env.RUSTMUSIC_TEST_RUNTIME || import.meta.url)("playwright");
 const source = await readFile(path.join(root, "folia-overlay/src/main.tsx"), "utf8");
 const modes = [...source.matchAll(/^  (\w+): lazy\(/gm)].map(match => match[1]);
 const selected = process.argv.slice(2);
@@ -16,6 +16,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 640, height: 360 } });
     await context.route("http://lyrics.test/**", async route => {
       const pathname = new URL(route.request().url()).pathname;
+      if (pathname === "/folia-community/catalog") return route.fulfill({ status: 404, body: "" });
       const file = pathname === "/folia.js" ? "folia.js" : pathname === "/folia.css" ? "folia.css" : null;
       if (file) return route.fulfill({ contentType: file.endsWith("js") ? "text/javascript" : "text/css", body: await readFile(path.join(root, "folia-overlay/dist", file)) });
       return route.fulfill({ contentType: "text/html", body: '<!doctype html><link rel="stylesheet" href="/folia.css"><div id="root"></div><script type="module" src="/folia.js"></script>' });

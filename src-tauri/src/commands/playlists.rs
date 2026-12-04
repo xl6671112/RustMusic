@@ -314,7 +314,7 @@ pub async fn import_playlist_m3u(
             // 在线条目还原注释
             if let Some(rest) = line.strip_prefix("# rustmusic:") {
                 if let Some((kind, rid)) = rest.split_once(':') {
-                    if ["netease", "qq", "kugou", "bilibili", "navidrome"].contains(&kind) {
+                    if ["netease", "qq", "kugou", "bilibili", "navidrome", "qishui", "bodian"].contains(&kind) {
                         online_refs.push((kind.to_string(), rid.to_string()));
                     }
                 }

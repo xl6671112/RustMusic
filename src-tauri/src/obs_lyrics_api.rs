@@ -262,7 +262,7 @@ fn dispatch(app: &AppHandle, request: Request) -> Result<(&'static str, String),
             settings
         },
         ("GET", "/catalog/jizura") => serde_json::from_str(include_str!("../../jizura-overlay/dist/catalog.json")).map_err(|e| (500, e.to_string()))?,
-        ("GET", "/catalog/folia") => serde_json::from_str(FOLIA_CATALOG).map_err(|e| (500, e.to_string()))?,
+        ("GET", "/catalog/folia") => folia_catalog(),
         ("GET", "/catalog/pv") => serde_json::from_str(PV_CATALOG).map_err(|e| (500, e.to_string()))?,
         ("GET", "/templates") => saved_json(&state, "obs_lyrics_templates", "[]")?,
         ("POST", "/templates") => {
@@ -314,7 +314,32 @@ fn inferred_schema(value: &Value) -> Value {
         Value::Null => json!({"type":"string","nullable":true}),
     }
 }
-fn settings_schema() -> Value {
+fn folia_catalog_with(installed: Vec<Value>) -> Value {
+    let mut catalog: Value = serde_json::from_str(FOLIA_CATALOG).unwrap();
+    for entry in installed {
+        if let Some(mode) = entry["mode"].as_str() {
+            catalog[mode] = json!({"defaults":entry["defaults"],"fields":entry["fields"],"label":entry["label"],"version":entry["version"]});
+        }
+    }
+    for item in catalog.as_object_mut().unwrap().values_mut() {
+        if let Some(fields) = item["fields"].as_array() {
+            let fields = fields.iter().filter_map(|field| {
+                let key = field["key"].as_str()?;
+                let mut field = field.clone();
+                if field["type"] == "select" {
+                    field["type"] = json!("choice");
+                    field["options"] = json!(field["options"].as_array().into_iter().flatten().map(|option| option.get("value").unwrap_or(option).clone()).collect::<Vec<_>>());
+                }
+                Some((key.to_string(), field))
+            }).collect::<serde_json::Map<_, _>>();
+            item["fields"] = json!(fields);
+        }
+    }
+    catalog
+}
+fn folia_catalog() -> Value { folia_catalog_with(crate::folia_community::registered_modes()) }
+fn settings_schema() -> Value { settings_schema_for(&folia_catalog()) }
+fn settings_schema_for(catalog: &Value) -> Value {
     let mut schema = inferred_schema(&serde_json::from_str::<Value>(DEFAULT_SETTINGS).unwrap());
     let fields = schema["properties"].as_object_mut().unwrap();
     fields.insert("workshopFile".into(),json!({"type":"string","readOnly":true,"description":"通过 POST /workshop/import 导入作品后由播放器设置；不要手工填写磁盘路径"}));
@@ -322,6 +347,9 @@ fn settings_schema() -> Value {
     let enumeration = |choices: &str| json!({"type":"string","enum":choices.split_whitespace().collect::<Vec<_>>()});
     let color = json!({"type":"string","pattern":"^#[a-fA-F0-9]{6}$"});
     fields.insert("preset".into(), enumeration("classic karaoke neon minimal stage nowplaying nowplaying-liquid nowplaying-skeuo nowplaying-fly aurora hologram ripple danmaku jizura pv-tool folia-cadenza folia-cappella folia-claddagh folia-classic folia-diorama folia-fume folia-hanabi folia-lumiere folia-machi folia-metaphor folia-monet folia-nebbia folia-partita folia-pendolo folia-prompt folia-sonnet folia-still folia-tempera folia-tilt"));
+    fields.get_mut("preset").unwrap()["enum"].as_array_mut().unwrap().extend(
+        catalog.as_object().unwrap().keys().filter(|mode| mode.starts_with("mod:")).map(|mode| json!(format!("folia-{mode}")))
+    );
     let pv_catalog: Value = serde_json::from_str(PV_CATALOG).unwrap();
     let pv_color = json!({"type":"string","pattern":"^#([a-fA-F0-9]{6}|[a-fA-F0-9]{8})$"});
     let palette = ["background","primary","secondary","accent","text"].into_iter()
@@ -358,21 +386,22 @@ fn settings_schema() -> Value {
     a.insert("subtitleOverlayLayout".into(),json!({"type":"string","pattern":"^(current|translation|romanization)(\\+(next|translation|romanization)){0,2}(\\|only)?$"}));
     a.insert("renderQuality".into(),json!({"type":"object","properties":{"scale":{"type":"number","enum":[0.5,0.75,1,1.5,2]},"antialias":enumeration("auto on off")}}));
     fields.insert("foliaAppearance".into(),appearance);
-    let catalog: Value = serde_json::from_str(FOLIA_CATALOG).unwrap();
     let mut modes = serde_json::Map::new();
     for (mode,item) in catalog.as_object().unwrap() {
         let mut tuning = inferred_schema(&item["defaults"]);
         for (key,field) in item["fields"].as_object().unwrap() {
             tuning["properties"][key] = match field["type"].as_str() {
-                Some("number") => { let mut s = json!({"type":"number","minimum":field["min"],"maximum":field["max"]}); if let Some(step) = field.get("step") { s["multipleOf"] = step.clone(); } s },
+                Some("number") => { let mut s = json!({"type":"number"}); for (source,target) in [("min","minimum"),("max","maximum"),("step","multipleOf")] { if let Some(value) = field.get(source).filter(|v| v.is_number()) { s[target] = value.clone(); } } s },
                 Some("boolean") => json!({"type":"boolean"}),
                 Some("choice") => json!({"type":"string","enum":field["options"]}),
+                Some("color") => json!({"type":"string","pattern":"^#[a-fA-F0-9]{6}$"}),
+                Some("text") => json!({"type":"string"}),
                 _ => inferred_schema(&item["defaults"][key]),
             };
         }
         modes.insert(mode.clone(),tuning);
     }
-    fields.insert("foliaTunings".into(),json!({"type":"object","properties":modes,"additionalProperties":false,"description":"字段、默认值与可调整范围来自原版 tuning.ts；GET /catalog/folia 返回原始目录"}));
+    fields.insert("foliaTunings".into(),json!({"type":"object","properties":modes,"additionalProperties":false,"description":"字段、默认值与可调整范围来自内置及已安装模组；GET /catalog/folia 返回当前目录"}));
     fields.insert("foliaTuningEnabled".into(),json!({"type":"object","additionalProperties":{"type":"boolean"}}));
     let image = json!({"type":"array","maxItems":30,"items":{"type":"object","required":["id","name","file"],"properties":{"id":{"type":"string","minLength":1,"maxLength":120},"name":{"type":"string","maxLength":120},"file":{"type":"string","pattern":"^[a-f0-9]{64}\\.(png|jpg|webp|gif)$"}}}});
     fields.insert("foliaAssets".into(),json!({"type":"object","properties":{"monet":image,"emoji":image,"avatar":image,"tempera":image},"additionalProperties":false}));
@@ -413,7 +442,7 @@ fn openapi() -> Value {
     json!({"openapi":"3.0.3","info":{"title":"RustMusic 本机 OBS 歌词 API","version":"1.0.0","description":"只控制本机 OBS 歌词。先 GET /settings，按需 PATCH；所有修改立即持久保存并同步 OBS。HTML、Folia、JIZURA 均支持。详细参数、示例和限制见 API 首页。"},"servers":[{"url":API_URL}],"components":{"securitySchemes":{"ApiKey":{"type":"http","scheme":"bearer"}},"schemas":{"LyricsSettings":settings_schema()}},"paths":{
         "/settings":{"get":operation("读取当前 OBS 歌词设置"),"patch":patch},
         "/catalog/jizura":{"get":operation("读取 JIZURA 默认配置、配色、字体和全部效果组合目录")},
-        "/catalog/folia":{"get":operation("读取 Folia 19 种模式的真实默认动画参数、开关、选项与范围")},
+        "/catalog/folia":{"get":operation("读取 Folia 内置及已安装社区模式的真实默认动画参数、开关、选项与范围")},
         "/catalog/pv":{"get":operation("读取 PV 原版模板及默认配色目录")},
         "/templates":{"get":operation("读取已保存模板"),"post":create},
         "/workshop/import":{"post":import_html},"/workshop/export":{"post":export_html},
@@ -503,6 +532,34 @@ mod tests {
         assert_eq!(changed["styleSettings"]["pv:blueBold"]["font"], "system-ui, sans-serif", "the editor must not replace the AI font with a stale template cache");
         assert!(patch_settings(changed, json!({"pv":{"speed":0}})).is_err(), "invalid animation speed must never be saved");
         assert_eq!(settings_schema()["properties"]["pv"]["properties"]["template"]["enum"].as_array().unwrap().len(), 18, "the API must expose all vendored templates");
+    }
+    #[test]
+    fn ai_can_discover_every_bundled_community_style_and_its_parameters() {
+        let schema = settings_schema();
+        let presets = schema["properties"]["preset"]["enum"].as_array().unwrap();
+        for entry in obs_lyrics::folia_community_modes() {
+            let mode = entry["mode"].as_str().unwrap();
+            assert!(presets.contains(&json!(format!("folia-{mode}"))), "AI clients must see the same styles as the player");
+            assert!(schema["properties"]["foliaTunings"]["properties"][mode].is_object(), "AI clients need the current community settings contract: {mode}");
+        }
+    }
+    #[test]
+    fn installed_community_parameters_extend_the_ai_contract_without_hiding_builtin_styles() {
+        let mode = "mod:ai-test:lyrics";
+        let catalog = folia_catalog_with(vec![json!({"mode":mode,"label":"Installed test","version":"2.0","defaults":{"amount":1,"palette":"warm","tint":"#ffffff"},"fields":[
+            {"key":"amount","type":"number","min":0.2,"max":3,"step":0.1},
+            {"key":"palette","type":"select","options":[{"value":"warm","label":"Warm"},{"value":"cool","label":"Cool"}]},
+            {"key":"tint","type":"color"}
+        ]})]);
+        let schema = settings_schema_for(&catalog);
+        assert!(catalog["classic"].is_object(), "installing a community effect must preserve original Folia modes");
+        assert_eq!(catalog[mode]["fields"]["palette"]["options"],json!(["warm","cool"]), "AI must receive selectable values rather than display labels");
+        assert!(schema["properties"]["preset"]["enum"].as_array().unwrap().contains(&json!(format!("folia-{mode}"))), "AI must be able to select an effect imported after installation");
+        let tuning = &schema["properties"]["foliaTunings"]["properties"][mode]["properties"];
+        assert_eq!(tuning["amount"]["minimum"],0.2, "author ranges must survive runtime registration");
+        assert_eq!(tuning["amount"]["maximum"],3);
+        assert_eq!(tuning["palette"]["enum"],json!(["warm","cool"]));
+        assert!(tuning["tint"]["pattern"].is_string());
     }
     #[test]
     fn new_template_discards_source_identity_and_stale_style_caches() {

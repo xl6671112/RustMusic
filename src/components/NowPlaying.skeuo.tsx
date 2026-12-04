@@ -5,6 +5,7 @@ import { formatLyricSource, useI18n } from "../i18n";
 import CoverImg from "./CoverImg";
 import VUMeter from "./VUMeter";
 import Tonearm from "./Tonearm";
+import LocalLyricsMatchButton from "./LocalLyricsMatchButton";
 import { api, coverSrc } from "../api";
 import {
   applyLyricFill,
@@ -87,6 +88,8 @@ export default function NowPlaying() {
       ? `track-${current.id}`
       : current?.kind === "netease" && current.nid != null
         ? `net-${current.nid}`
+        : (current?.kind === "qishui" || current?.kind === "bodian") && current.qid != null
+          ? `${current.kind}-${current.qid}`
         : current?.kind === "qq" && current.qid != null
           ? `qq-${current.qid}`
           : current?.kind === "kugou" && current.kgid != null
@@ -310,8 +313,8 @@ export default function NowPlaying() {
             ? !!savedOnline[`kugou-${current.kgid}`]
             : current.kind === "bilibili" && current.qid != null
               ? !!savedOnline[`bilibili-${current.qid}`]
-              : current.kind === "navidrome" && current.qid != null
-                ? !!savedOnline[`navidrome-${current.qid}`]
+              : (current.kind === "navidrome" || current.kind === "qishui" || current.kind === "bodian") && current.qid != null
+                ? !!savedOnline[`${current.kind}-${current.qid}`]
                 : false;
 
   const handleToggleLike = () => {
@@ -361,9 +364,9 @@ export default function NowPlaying() {
         mediaMid: "",
         vip: false,
       });
-    } else if (current.kind === "navidrome" && current.qid != null) {
+    } else if ((current.kind === "navidrome" || current.kind === "qishui" || current.kind === "bodian") && current.qid != null) {
       toggleLikeOnline({
-        kind: "navidrome",
+        kind: current.kind,
         id: current.qid,
         name: current.title,
         artist: current.artist,
@@ -385,6 +388,10 @@ export default function NowPlaying() {
           ? tr("酷狗音乐", "KuGou Music")
           : current.kind === "bilibili"
             ? tr("B站音频", "Bilibili Audio")
+            : current.kind === "qishui"
+              ? tr("汽水音乐", "Qishui Music")
+              : current.kind === "bodian"
+                ? tr("波点音乐", "Bodian Music")
             : current.kind === "navidrome"
               ? "Navidrome"
               : tr("本地音源", "Local Audio");
@@ -594,6 +601,7 @@ export default function NowPlaying() {
                 <div className="w-px h-3.5 bg-[var(--sk-divider)]" />
 
                 {/* 歌词翻译硬件切换键 */}
+                <LocalLyricsMatchButton />
                 <button
                   aria-pressed={lyricsShowTrans && lyricsAltMode === "translation"}
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-all flex items-center gap-1 ${

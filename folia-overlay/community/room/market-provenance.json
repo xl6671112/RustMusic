@@ -1,0 +1,27 @@
+{
+  "id": "room",
+  "name": "房间",
+  "version": "1.0.0",
+  "author": "furry-maimai-fork",
+  "description": "薄荷绿纵深隧道歌词页：透视地毯、流星与光点、逐词在空间里浮现，支持关键词着色。",
+  "source": "https://github.com/furry-maimai-fork/room",
+  "sourceCommit": "fa94a5f86b9adff3ba9c0921c8a614fef1aef50e",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "048bdd1e3365ea893bd82d2e4d8ed621abb961b3e17ced1e379d52f97ea827c2",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "room",
+    "name": "房间",
+    "version": "1.0.0",
+    "author": "furry-maimai-fork",
+    "description": "薄荷绿纵深隧道歌词页：透视地毯、流星与光点、逐词在空间里浮现，支持关键词着色。",
+    "client": "client.mjs",
+    "preview": "preview.jpg",
+    "folia": ">=0.8.0"
+  }
+}

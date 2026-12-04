@@ -1,0 +1,26 @@
+{
+  "id": "miside-drop",
+  "name": "MiSide 立体掉落歌词",
+  "version": "2.5.3",
+  "author": "baiyangmuzz",
+  "description": "MiSide 风格歌词动画：打字机逐字浮现，整句说完后整行坠落到地面，停留后淡出。带灰阶立体挤出、重力与触地反弹。",
+  "source": "https://github.com/baiyangmuzz/miside-drop",
+  "sourceCommit": "a9d5b1b5b52527e26fa1a8ef1be2e7b08fd3bda8",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "914926064ca0dbf7b0018b46a66374f946423b3d97ddc5eb597431c6e010e514",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "miside-drop",
+    "name": "MiSide 立体掉落歌词",
+    "version": "2.5.3",
+    "author": "baiyangmuzz",
+    "description": "MiSide 风格歌词动画：打字机逐字浮现，整句说完后整行坠落到地面，停留后淡出。带灰阶立体挤出、重力与触地反弹。",
+    "client": "client.mjs",
+    "preview": "preview.jpg"
+  }
+}

@@ -3,6 +3,7 @@ import type { StateCreator } from "zustand";
 import { api } from "../api";
 import { tr } from "../i18n";
 import type { CurrentTrack, PlaylistEntryMeta, QueueItem } from "../types";
+import { foliaEntrySong } from "../foliaMusic";
 import { estimateUntimedLyrics } from "../utils";
 import type { Store } from "./contract";
 import { capOnlineCache, pinnedIdsOf } from "./onlineCache";
@@ -99,7 +100,7 @@ function titleOfQueueItem(
   item: { kind: string; id: number | string },
   caches: Pick<
     Store,
-    "tracks" | "neteaseCache" | "qqCache" | "kugouCache" | "biliCache" | "ndCache" | "sources"
+    "tracks" | "neteaseCache" | "qqCache" | "kugouCache" | "biliCache" | "ndCache" | "sources" | "folia"
   >
 ): string {
   if (item.kind === "track") {
@@ -110,6 +111,9 @@ function titleOfQueueItem(
   }
   if (item.kind === "qq") {
     return caches.qqCache[item.id as string]?.name ?? tr(`QQ音乐 #${item.id}`, `QQ Music #${item.id}`);
+  }
+  if (item.kind === "qishui" || item.kind === "bodian") {
+    return caches.folia[item.kind].cache[item.id]?.name ?? String(item.id);
   }
   if (item.kind === "kugou") {
     return caches.kugouCache[item.id as string]?.name ?? tr(`酷狗 #${item.id}`, `KuGou #${item.id}`);
@@ -263,6 +267,7 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
     const kugouCache = { ...get().kugouCache };
     const biliCache = { ...get().biliCache };
     const ndCache = { ...get().ndCache };
+    const folia = { qishui: { ...get().folia.qishui, cache: { ...get().folia.qishui.cache } }, bodian: { ...get().folia.bodian, cache: { ...get().folia.bodian.cache } } };
     for (const e of entries) {
       if (e.kind === "local" && e.trackId != null) {
         queue.push({ kind: "track", id: e.trackId });
@@ -277,6 +282,9 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
           fee: e.vip ? 1 : 0,
         };
         queue.push({ kind: "netease", id: idNum });
+      } else if ((e.kind === "qishui" || e.kind === "bodian") && e.onlineId) {
+        folia[e.kind].cache[e.onlineId] = foliaEntrySong(e);
+        queue.push({ kind: e.kind, id: e.onlineId });
       } else if (e.kind === "qq" && e.onlineId) {
         // e.cover 为完整封面 URL，最后一段即 albumMid
         const albumMid = e.cover.match(/M000([0-9A-Za-z]+)\.jpg?/)?.[1] ?? "";
@@ -337,6 +345,10 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
       pinnedIdsOf(kind, { queue, likedOnline: get().likedOnline });
     set((s) => ({
       neteaseCache: capOnlineCache("netease", neteaseCache, get().neteaseCache, pinOf("netease")),
+      folia: {
+        qishui: { ...folia.qishui, cache: capOnlineCache("qishui", folia.qishui.cache, get().folia.qishui.cache, pinOf("qishui")) },
+        bodian: { ...folia.bodian, cache: capOnlineCache("bodian", folia.bodian.cache, get().folia.bodian.cache, pinOf("bodian")) },
+      },
       qqCache: capOnlineCache("qq", qqCache, get().qqCache, pinOf("qq")),
       kugouCache: capOnlineCache("kugou", kugouCache, get().kugouCache, pinOf("kugou")),
       ndCache: capOnlineCache("nd", ndCache, get().ndCache, pinOf("navidrome")),
@@ -352,6 +364,11 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
   },
 
   entryToQueueItem(e) {
+    if ((e.kind === "qishui" || e.kind === "bodian") && e.onlineId) {
+      const provider = e.kind;
+      set((s) => ({ folia: { ...s.folia, [provider]: { ...s.folia[provider], cache: capOnlineCache(provider, { ...s.folia[provider].cache, [e.onlineId!]: foliaEntrySong(e) }, s.folia[provider].cache, pinnedIdsOf(provider, s)) } } }));
+      return { kind: provider, id: e.onlineId };
+    }
     if (e.kind === "local" && e.trackId != null) {
       return { kind: "track", id: e.trackId };
     }
@@ -554,6 +571,12 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
      *  下次仍会尝试。登录过期则整个队列都会失败：立即停止并提示重新登录，
      *  不再连跳刷屏。 */
     const fail = (msg: string) => {
+      if (item.kind === "qishui" && msg.endsWith("(source-unavailable)")) {
+        const previous = get().failToastId;
+        if (previous != null) get().dismissToast(previous);
+        set({ failToastId: get().toast(tr("汽水接口没有返回此歌曲的播放信息，已停止自动跳歌。这不代表账号未登录或歌曲已下架。", "Qishui did not provide playback information. Auto-skip stopped; this does not establish a sign-in or copyright issue."), "error") });
+        return;
+      }
       const needRelogin =
         /登录已过期|请重新登录|未登录|session expired|not logged in|please log in|sign in/i.test(
           msg
@@ -669,6 +692,10 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
         })
         .then(ok)
         .catch((e) => fail(String(e)));
+    } else if (item.kind === "qishui" || item.kind === "bodian") {
+      const song = get().folia[item.kind].cache[item.id];
+      if (!song) { fail(tr("曲目信息缺失，请重试", "Missing track metadata, please retry")); return; }
+      api.foliaPlay(item.kind, song).then(ok).catch((e) => fail(String(e)));
     } else if (item.kind === "qq") {
       const t = get().qqCache[item.id];
       if (!t) {
@@ -1054,7 +1081,9 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
     const id = rest.join("-");
     try {
       const payload =
-        kind === "net"
+        kind === "qishui" || kind === "bodian"
+          ? await api.foliaLyric(kind, id)
+          : kind === "net"
           ? await api.neteaseLyric(Number(id))
           : kind === "qq"
             ? await api.qqLyric(id)

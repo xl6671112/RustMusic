@@ -1,4 +1,7 @@
 fn main() {
+    println!("cargo:rerun-if-changed=../music-platforms/dist");
+    assert!(std::path::Path::new("../music-platforms/dist/runtime.json").is_file(),
+        "Build the local music backend with npm run build:music-platforms before compiling");
     embed_remix_assets();
     embed_folia_workers();
     embed_jizura_assets();

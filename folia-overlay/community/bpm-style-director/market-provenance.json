@@ -1,0 +1,30 @@
+{
+  "id": "bpm-style-director",
+  "name": "BPM 歌词样式导演",
+  "version": "1.0.0",
+  "author": "LingShiQwQ",
+  "description": "按歌曲 BPM 区间自动选择歌词动画，带可视化规则编辑、BPM 检测、单曲校正和手动接管保护。",
+  "source": "https://github.com/LingShiQwQ/folia-bpm-style-director",
+  "sourceCommit": "0620874b93087ccfb8e96392b6796c4620e119bc",
+  "origin": "beta",
+  "channel": "beta",
+  "sha256": "bad912361dbea65f0196a31362a2b1781c8f93a9ed3c264d9f26562f79e7dca1",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": false,
+  "manifest": {
+    "folium": 1,
+    "id": "bpm-style-director",
+    "name": "BPM 歌词样式导演",
+    "version": "1.0.0",
+    "description": "按歌曲 BPM 区间自动选择歌词动画，带可视化规则编辑、BPM 检测、单曲校正和手动接管保护。",
+    "client": "client.mjs",
+    "permissions": [
+      "filesystem.data"
+    ],
+    "folia": ">=0.7.22 <0.7.23",
+    "author": "LingShiQwQ",
+    "preview": "preview.png"
+  }
+}

@@ -38,6 +38,7 @@ import UserAccountSettings from "../components/UserAccountSettings";
 import LyricsFontPicker from "../components/LyricsFontPicker";
 import PlayerShortcutsSettings from "../components/PlayerShortcutsSettings";
 import StorageLocations from "../components/StorageLocations";
+import FoliaModMarket from "../components/FoliaModMarket";
 import type { DesktopLyricsStyle } from "../theme";
 
 const EQ_FREQS = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
@@ -103,6 +104,7 @@ export default function SettingsView() {
   const speed = useStore((s) => s.speed);
   const setSpeed = useStore((s) => s.setSpeed);
   const qualities = useStore((s) => s.qualities);
+  const qqQuality = ["hires", "atmos_2", "atmos", "master"].includes(qualities.qq) ? "lossless" : qualities.qq;
   const setSourceQuality = useStore((s) => s.setSourceQuality);
   const language = useStore((s) => s.language);
   const setLanguage = useStore((s) => s.setLanguage);
@@ -268,6 +270,7 @@ export default function SettingsView() {
     ["account", tr("账号", "Account")],
     ["ai", tr("AI 提取", "AI extraction")],
     ["models", tr("模型下载", "Models")],
+    ["mod-market", tr("模组市场", "Mod market")],
     ["web-lyrics", tr("网页歌词", "Web lyrics")],
   ];
 
@@ -1045,10 +1048,6 @@ export default function SettingsView() {
                   { value: "standard", label: tr("标准", "Standard"), desc: "128k" },
                   { value: "high", label: tr("HQ 高品质", "HQ High"), desc: "320k · VIP" },
                   { value: "lossless", label: tr("SQ 无损", "SQ Lossless"), desc: "FLAC · VIP" },
-                  { value: "hires", label: "Hi-Res", desc: "24bit · VIP" },
-                  { value: "atmos_2", label: tr("臻品音质 2.0", "Supreme 2.0"), desc: "SVIP" },
-                  { value: "atmos", label: tr("臻品全景声", "Atmos"), desc: "SVIP" },
-                  { value: "master", label: tr("臻品母带", "Master"), desc: "192kHz · SVIP" },
                 ] as const
               ).map((o) => (
                 <button
@@ -1056,9 +1055,9 @@ export default function SettingsView() {
                   onClick={() => setSourceQuality("qq", o.value)}
                   className={
                     isSkeuo
-                      ? `skeuo-pill ${qualities.qq === o.value ? "active" : ""}`
+                      ? `skeuo-pill ${qqQuality === o.value ? "active" : ""}`
                       : `px-3 py-1.5 rounded-full text-[12px] transition-colors ${
-                          qualities.qq === o.value
+                          qqQuality === o.value
                             ? "bg-[var(--accent-weak)] text-[var(--accent-strong)] font-medium"
                             : "text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--shade-hover)]"
                         }`
@@ -1377,6 +1376,7 @@ export default function SettingsView() {
         <div id="settings-account"><UserAccountSettings className={sectionClass} /></div>
         <div id="settings-ai"><AiRuntimeSettings className={sectionClass} /></div>
         <div id="settings-models"><AiModelDownloads /></div>
+        <div id="settings-mod-market"><FoliaModMarket className={sectionClass} /></div>
         <OpenSourceAbout className={sectionClass} />
         <div id="settings-web-lyrics"><ObsLyricsSettings onReady={setObsLyricsReady} /></div>
       </div>

@@ -949,12 +949,12 @@ export default function PlayerBar({ centered = false, aiControls }: { centered?:
                     />
                   </button>
                 )}
-                {current.kind === "navidrome" && current.qid != null && (
+                {(current.kind === "navidrome" || current.kind === "qishui" || current.kind === "bodian") && current.qid != null && (
                   <button
                     className="btn-ghost w-8 h-8 shrink-0"
                     onClick={() => {
                       toggleLikeOnline({
-                        kind: "navidrome",
+                        kind: current.kind,
                         id: current.qid!,
                         name: current.title,
                         artist: current.artist,
@@ -964,14 +964,14 @@ export default function PlayerBar({ centered = false, aiControls }: { centered?:
                       });
                     }}
                     title={
-                      savedOnline[`navidrome-${current.qid}`]
+                      savedOnline[`${current.kind}-${current.qid}`]
                         ? tr("取消喜欢", "Unlike")
                         : tr("收藏到“我喜欢”", "Add to Liked")
                     }
                   >
                     <Heart
                       size={16}
-                      className={savedOnline[`navidrome-${current.qid}`] ? "fill-[#e0533f] text-[#e0533f]" : ""}
+                      className={savedOnline[`${current.kind}-${current.qid}`] ? "fill-[#e0533f] text-[#e0533f]" : ""}
                     />
                   </button>
                 )}

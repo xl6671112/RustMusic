@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { access, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +30,8 @@ const result = await build({
 const { default: { initial, tunings } } = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 const catalog = Object.fromEntries(tunings.map(item => [item.mode, { defaults: item.defaults, fields: item.modKeys ?? {} }]));
 for (const mode of modes) catalog[mode] ??= { defaults: {}, fields: {} };
+const community = JSON.parse(await readFile(path.join(root, "folia-overlay/community-catalog.json"), "utf8"));
+for (const entry of community.modes) catalog[entry.mode] = { defaults: entry.defaults ?? {}, fields: entry.fields ?? {} };
 await writeFile(path.join(root, "docs/obs-lyrics-api-folia.json"), JSON.stringify(catalog, null, 2) + "\n");
 await writeFile(path.join(root, "docs/obs-lyrics-api-defaults.json"), JSON.stringify(initial, null, 2) + "\n");
 console.log(`Generated ${Object.keys(catalog).length} Folia modes from the original tuning definitions.`);

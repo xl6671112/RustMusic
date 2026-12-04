@@ -238,7 +238,7 @@ fn accompaniment_title(title: &str) -> String {
 }
 
 fn accompaniment_lyrics_qid(kind: &str, id: &str) -> Option<String> {
-    matches!(kind, "qq" | "bilibili" | "navidrome").then(|| id.to_owned())
+    matches!(kind, "qq" | "bilibili" | "navidrome" | "qishui" | "bodian").then(|| id.to_owned())
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -1,13 +1,14 @@
 {
   "name": "rustmusic",
   "private": true,
-  "version": "1.2.17",
+  "version": "1.2.18",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "predev": "npm run build:jizura && npm run build:pv-overlay",
+    "predev": "npm run build:music-platforms && npm run build:jizura && npm run build:pv-overlay",
     "dev": "vite",
-    "build": "node scripts/apply-folia-patches.mjs && node docs/generate-lyrics-api-catalog.mjs && npm run build:jizura && npm run build:pv-overlay && tsc --noEmit && vite build && npm run build:folia-overlay",
+    "build": "node scripts/apply-folia-patches.mjs && node docs/generate-lyrics-api-catalog.mjs && npm run build:music-platforms && npm run build:jizura && npm run build:pv-overlay && tsc --noEmit && vite build && npm run build:folia-overlay",
+    "build:music-platforms": "node scripts/build-music-platforms.mjs",
     "build:jizura": "node scripts/build-jizura.mjs",
     "build:folia-overlay": "vite build --config folia-overlay/vite.config.ts",
     "build:pv-overlay": "vite build --config pv-overlay/vite.config.ts",
@@ -30,6 +31,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "opencc-js": "1.4.2",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.3"

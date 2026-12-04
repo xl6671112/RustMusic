@@ -1,2 +1,4 @@
 *.patch text eol=lf whitespace=-blank-at-eol
-docs/Open-Source-LICENSE.txt whitespace=-blank-at-eol
+docs/Open-Source-LICENSE.txt -whitespace
+folia-overlay/community/** -whitespace
+music-platforms/NODE-LICENSE.txt -whitespace

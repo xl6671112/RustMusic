@@ -7,6 +7,7 @@ import LyricsFontPicker from "./LyricsFontPicker";
 import PvSettings from "./PvSettings";
 import LyricsOrientationSettings from "./LyricsOrientationSettings";
 import { lyricOrientationForAspect, withLyricsOrientation } from "../lyricsOrientation";
+import { useFoliaCommunityPlayback } from "../hooks/useFoliaCommunityPlayback";
 
 const JizuraSettings = lazy(() => import("./JizuraSettings"));
 const labels = {
@@ -22,6 +23,7 @@ export default function CanvasLyricsEditor({ value, disabled, onSave }: { value:
   const [height, setHeight] = useState(300);
   const folia = draft.preset.startsWith("folia-");
   const mode = draft.preset.slice(6);
+  useFoliaCommunityPlayback(panel, draft.preset.startsWith("folia-mod:"), draft.lyricTimeline);
   const control = "mt-1 block h-9 w-full min-w-0 rounded-md border border-[var(--line)] bg-[var(--shade)] px-2 text-[12px] text-[var(--ink)]";
   function patch(values: Partial<Config>) { setDraft(previous => ({ ...previous, ...values })); setError(""); }
   const current = useRef(draft);

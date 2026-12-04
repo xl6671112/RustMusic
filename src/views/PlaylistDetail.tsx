@@ -61,7 +61,7 @@ type DetailRow =
     }
   | {
       entry: PlaylistEntryMeta;
-      kind: "qq";
+      kind: "qq" | "qishui" | "bodian";
       id: string;
       name: string;
       artist: string;
@@ -255,9 +255,9 @@ export default function PlaylistDetail({ id }: { id: number }) {
         }
         return {
           ...base,
-          kind: "qq",
+          kind: e.kind === "qishui" || e.kind === "bodian" ? e.kind : "qq",
           id: e.onlineId ?? "",
-          liked: !!savedOnline[`qq-${e.onlineId}`],
+          liked: !!savedOnline[`${e.kind}-${e.onlineId}`],
         };
       });
   }, [pl, tracks, search, savedOnline]);
@@ -780,6 +780,10 @@ export default function PlaylistDetail({ id }: { id: number }) {
                                   ? tr("酷狗", "Kugou")
                                   : r.kind === "bilibili"
                                     ? tr("B站", "Bilibili")
+                                    : r.kind === "qishui"
+                                      ? tr("汽水音乐", "Qishui Music")
+                                      : r.kind === "bodian"
+                                        ? tr("波点音乐", "Bodian Music")
                                     : r.kind === "navidrome"
                                       ? "Navidrome"
                                       : tr("QQ音乐", "QQ Music")}

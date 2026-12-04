@@ -1,0 +1,27 @@
+{
+  "id": "lizi-617-underwater",
+  "name": "LIZI 617 水底教室",
+  "version": "1.0.0",
+  "author": "furry-maimai-fork",
+  "description": "LIZI 形态「水底教室」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+  "source": "https://github.com/furry-maimai-fork/lizi-mods",
+  "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "7d22d729cc688d3db1d87c79f00df812849f3a085bf6532dabd26b37337e02fb",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "lizi-617-underwater",
+    "name": "LIZI 617 水底教室",
+    "version": "1.0.0",
+    "author": "furry-maimai-fork",
+    "description": "LIZI 形态「水底教室」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+    "client": "client.mjs",
+    "preview": "preview.jpg",
+    "folia": ">=0.8.0"
+  }
+}

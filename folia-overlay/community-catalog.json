@@ -1,0 +1,5547 @@
+{
+  "origin": "https://folium-compound.cielaniska.top",
+  "commit": "059e18f45ddc45e2a7768c1eaffbf07d71484d98",
+  "modes": [
+    {
+      "mode": "mod:visualizer52hz:rings",
+      "label": "52Hz",
+      "packageId": "visualizer52hz",
+      "id": "rings",
+      "version": "1.0.1",
+      "origin": "official",
+      "defaults": {
+        "reach": 1,
+        "beatSensitivity": 1,
+        "sensitivity": 1,
+        "opacity": 0.8,
+        "fontScale": 1
+      },
+      "fields": [
+        {
+          "key": "reach",
+          "type": "number",
+          "label": {
+            "zh-CN": "扩散速度",
+            "en": "Spread speed"
+          },
+          "description": {
+            "zh-CN": "波纹向外传播的速度；无论快慢，抵达屏幕边缘时都已淡出",
+            "en": "How fast rings travel outward; at any speed they have faded out by the screen edge"
+          },
+          "min": 0.4,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "beatSensitivity",
+          "type": "number",
+          "label": {
+            "zh-CN": "节拍灵敏度",
+            "en": "Beat sensitivity"
+          },
+          "description": {
+            "zh-CN": "年轮在节拍上产生；越大越容易判定为节拍，年轮越密",
+            "en": "Rings are born on beats; higher detects more beats, so rings come closer together"
+          },
+          "min": 0.4,
+          "max": 2.5,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "sensitivity",
+          "type": "number",
+          "label": {
+            "zh-CN": "响度灵敏度",
+            "en": "Loudness sensitivity"
+          },
+          "description": {
+            "zh-CN": "响度决定年轮的粗细和亮度",
+            "en": "Loudness sets how thick and bright a ring is"
+          },
+          "min": 0.2,
+          "max": 3,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "opacity",
+          "type": "number",
+          "label": {
+            "zh-CN": "波纹不透明度",
+            "en": "Ring opacity"
+          },
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.8
+        },
+        {
+          "key": "fontScale",
+          "type": "number",
+          "label": {
+            "zh-CN": "字号",
+            "en": "Text size"
+          },
+          "min": 0.6,
+          "max": 1.6,
+          "step": 0.05,
+          "defaultValue": 1
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:sample-aurora-visualizer:aurora-text",
+      "label": "虹光",
+      "packageId": "sample-aurora-visualizer",
+      "id": "aurora-text",
+      "version": "1.0.1",
+      "origin": "official",
+      "defaults": {},
+      "fields": [],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-001-particles:stage",
+      "label": "粒子歌词",
+      "packageId": "lizi-001-particles",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-002-starfield:stage",
+      "label": "星际歌词",
+      "packageId": "lizi-002-starfield",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-031-cube:stage",
+      "label": "CSS 立方体",
+      "packageId": "lizi-031-cube",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-510-blockwall:stage",
+      "label": "积木字墙",
+      "packageId": "lizi-510-blockwall",
+      "id": "stage",
+      "version": "1.0.1",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-542-thunderhead:stage",
+      "label": "雷暴云砧",
+      "packageId": "lizi-542-thunderhead",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-552-rainpavilion:stage",
+      "label": "烟雨江南",
+      "packageId": "lizi-552-rainpavilion",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-559-highway:stage",
+      "label": "落日公路",
+      "packageId": "lizi-559-highway",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": false,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-561-popart:stage",
+      "label": "波普网点",
+      "packageId": "lizi-561-popart",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-563-arcade:stage",
+      "label": "体素街机",
+      "packageId": "lizi-563-arcade",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": false,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-582-tunnel:stage",
+      "label": "隧道远光",
+      "packageId": "lizi-582-tunnel",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-604-noir:stage",
+      "label": "黑色电影",
+      "packageId": "lizi-604-noir",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-614-portal:stage",
+      "label": "非欧传送门",
+      "packageId": "lizi-614-portal",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-617-underwater:stage",
+      "label": "水底教室",
+      "packageId": "lizi-617-underwater",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-621-overpass:stage",
+      "label": "末日高架",
+      "packageId": "lizi-621-overpass",
+      "id": "stage",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-628-paperflash:stage",
+      "label": "纸页快闪",
+      "packageId": "lizi-628-paperflash",
+      "id": "stage",
+      "version": "1.2.1",
+      "origin": "community",
+      "defaults": {
+        "opacity": 1,
+        "accentColor": "#96a5ff"
+      },
+      "fields": [
+        {
+          "key": "opacity",
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "不透明度",
+            "en": "Opacity"
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        },
+        {
+          "key": "accentColor",
+          "type": "color",
+          "defaultValue": "#96a5ff",
+          "label": {
+            "zh-CN": "强调色",
+            "en": "Accent color"
+          },
+          "description": {
+            "zh-CN": "形态用自己的强调色画歌词和光效；改这个会重新注入一次 init。",
+            "en": "The stage uses this accent for lyrics and glow; changing it re-sends init."
+          },
+          "group": {
+            "zh-CN": "外观",
+            "en": "Appearance"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:miside-drop:miside-drop",
+      "label": "MiSide 掉落",
+      "packageId": "miside-drop",
+      "id": "miside-drop",
+      "version": "2.5.3",
+      "origin": "community",
+      "defaults": {
+        "dropModeV2": "sentence",
+        "fontSizeV2": 56,
+        "typeSpeedV2": 0,
+        "settleHoldV2": 2.5,
+        "fadeTimeV2": 1.5,
+        "flipLimitV2": 16,
+        "gravityV2": 1400,
+        "elasticityV2": 0.34,
+        "dropDelayV2": 0,
+        "leadTimeV2": 0,
+        "groundHeightV2": 0.82,
+        "keepRowsV2": 2,
+        "stackFadeV2": true,
+        "glowBoostV2": true
+      },
+      "fields": [
+        {
+          "key": "dropModeV2",
+          "type": "select",
+          "label": {
+            "zh-CN": "掉落时机",
+            "en": "Drop trigger"
+          },
+          "description": {
+            "zh-CN": "整句：打字机逐字出现，说完整行坠落",
+            "en": "Typewriter, then whole-line drop"
+          },
+          "defaultValue": "sentence",
+          "options": [
+            {
+              "value": "sentence",
+              "label": {
+                "zh-CN": "整句说完",
+                "en": "Whole line"
+              }
+            },
+            {
+              "value": "word",
+              "label": {
+                "zh-CN": "唱到就逐字崩落",
+                "en": "Per word"
+              }
+            }
+          ]
+        },
+        {
+          "key": "fontSizeV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "字号基准",
+            "en": "Base font size"
+          },
+          "defaultValue": 56,
+          "min": 24,
+          "max": 120,
+          "step": 1
+        },
+        {
+          "key": "typeSpeedV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "打字机间隔",
+            "en": "Typewriter interval"
+          },
+          "description": {
+            "zh-CN": "逐字模式额外的字间隔（秒）",
+            "en": "Extra seconds per char"
+          },
+          "defaultValue": 0,
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01
+        },
+        {
+          "key": "settleHoldV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "落地停留",
+            "en": "Settle hold"
+          },
+          "description": {
+            "zh-CN": "落地后停留多久才开始淡出",
+            "en": "Seconds resting"
+          },
+          "defaultValue": 2.5,
+          "min": 0,
+          "max": 10,
+          "step": 0.1
+        },
+        {
+          "key": "fadeTimeV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "淡出时长",
+            "en": "Fade time"
+          },
+          "defaultValue": 1.5,
+          "min": 0.1,
+          "max": 8,
+          "step": 0.1
+        },
+        {
+          "key": "flipLimitV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "翻转幅度上限",
+            "en": "Flip limit"
+          },
+          "description": {
+            "zh-CN": "俯仰/偏航上限（度）。调大会更翻腾，但立体厚度会被压扁",
+            "en": "Max tilt in degrees; larger flattens the extrusion"
+          },
+          "defaultValue": 16,
+          "min": 0,
+          "max": 45,
+          "step": 1
+        },
+        {
+          "key": "gravityV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "重力",
+            "en": "Gravity"
+          },
+          "description": {
+            "zh-CN": "像素/秒²，越小越慢",
+            "en": "px/s²"
+          },
+          "defaultValue": 1400,
+          "min": 100,
+          "max": 6000,
+          "step": 50
+        },
+        {
+          "key": "elasticityV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "弹性",
+            "en": "Bounce"
+          },
+          "defaultValue": 0.34,
+          "min": 0,
+          "max": 0.85,
+          "step": 0.01
+        },
+        {
+          "key": "dropDelayV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "掉落延迟",
+            "en": "Drop delay"
+          },
+          "description": {
+            "zh-CN": "触发后再等多久开始掉",
+            "en": "Seconds after trigger"
+          },
+          "defaultValue": 0,
+          "min": -0.5,
+          "max": 3,
+          "step": 0.01
+        },
+        {
+          "key": "leadTimeV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "提前量",
+            "en": "Lead time"
+          },
+          "description": {
+            "zh-CN": "觉得慢了往负调",
+            "en": "Negative = earlier"
+          },
+          "defaultValue": 0,
+          "min": -0.3,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "key": "groundHeightV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "地面高度",
+            "en": "Ground height"
+          },
+          "description": {
+            "zh-CN": "落点占画面高度的比例",
+            "en": "Floor fraction of height"
+          },
+          "defaultValue": 0.82,
+          "min": 0.05,
+          "max": 0.99,
+          "step": 0.01
+        },
+        {
+          "key": "keepRowsV2",
+          "type": "number",
+          "label": {
+            "zh-CN": "保留落地行数",
+            "en": "Settled rows kept"
+          },
+          "defaultValue": 2,
+          "min": 0,
+          "max": 8,
+          "step": 1
+        },
+        {
+          "key": "stackFadeV2",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "落地淡出",
+            "en": "Fade settled"
+          },
+          "defaultValue": true
+        },
+        {
+          "key": "glowBoostV2",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "立体挤出阴影",
+            "en": "Extruded shadow"
+          },
+          "defaultValue": true
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:wave-light:wave-light",
+      "label": "动感波光",
+      "packageId": "wave-light",
+      "id": "wave-light",
+      "version": "1.6.0",
+      "origin": "community",
+      "defaults": {
+        "waveSource": "cover",
+        "brightness": 1,
+        "speed": 1,
+        "keyword": true,
+        "textScale": 1
+      },
+      "fields": [
+        {
+          "key": "waveSource",
+          "type": "select",
+          "defaultValue": "cover",
+          "label": {
+            "zh-CN": "波光配色",
+            "en": "Wave colour"
+          },
+          "description": {
+            "zh-CN": "背景与波纹、歌词的颜色来源；跟随封面会提取当前封面的主色",
+            "en": "Where the background, ripples and lyrics take their colour; “cover” extracts the dominant colour of the artwork"
+          },
+          "options": [
+            {
+              "value": "cover",
+              "label": {
+                "zh-CN": "跟随封面",
+                "en": "Cover colour"
+              }
+            },
+            {
+              "value": "theme",
+              "label": {
+                "zh-CN": "主题色",
+                "en": "Theme colour"
+              }
+            }
+          ]
+        },
+        {
+          "key": "brightness",
+          "type": "number",
+          "defaultValue": 1,
+          "min": 0.3,
+          "max": 2,
+          "step": 0.05,
+          "label": {
+            "zh-CN": "波光亮度",
+            "en": "Wave brightness"
+          },
+          "description": {
+            "zh-CN": "波纹与光晕的整体强度",
+            "en": "Overall intensity of the ripples and glow"
+          }
+        },
+        {
+          "key": "speed",
+          "type": "number",
+          "defaultValue": 1,
+          "min": 0.2,
+          "max": 3,
+          "step": 0.1,
+          "label": {
+            "zh-CN": "流动速度",
+            "en": "Flow speed"
+          },
+          "description": {
+            "zh-CN": "波纹移动的整体快慢",
+            "en": "How fast the ripples move"
+          }
+        },
+        {
+          "key": "keyword",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "关键字水印",
+            "en": "Keyword watermark"
+          },
+          "description": {
+            "zh-CN": "歌词背后的超大水印：取当前句里最有分量的那个词（词越长、唱得越久权重越高，与内置 sonnet 排版同一套打分）",
+            "en": "A huge watermark behind the lyrics: the line’s heaviest word (longer words held longer win — the same scoring the built-in sonnet typography uses)"
+          }
+        },
+        {
+          "key": "textScale",
+          "type": "number",
+          "defaultValue": 1,
+          "min": 0.6,
+          "max": 1.8,
+          "step": 0.05,
+          "label": {
+            "zh-CN": "歌词字号",
+            "en": "Lyric size"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": false,
+        "subtitles": false
+      }
+    },
+    {
+      "mode": "mod:cinerama:cinerama-screen",
+      "label": "巨幕",
+      "packageId": "cinerama",
+      "id": "cinerama-screen",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "heroWeight": 0.4,
+        "smallWeight": 0.2,
+        "ribbonWeight": 0.4,
+        "layoutEarlyWeight": 1,
+        "layoutLetterboxWeight": 0.5,
+        "heroChunkChance": 0.55,
+        "unitStagger": 0.6,
+        "heroMotion": 1,
+        "heroFillAxis": "both",
+        "fillChance": 1,
+        "fontScale": 1,
+        "letterSpacing": 1,
+        "lineHeight": 1,
+        "italicChance": 0.35,
+        "marquee": "auto",
+        "marqueeSpeed": 1,
+        "marqueeBandPct": 12,
+        "marqueeFontRatio": 0.55,
+        "marqueeTitleChance": 0.25,
+        "marqueeFill": "none",
+        "marqueeFillColor": "accent",
+        "marqueeEdge": "glow",
+        "marqueeGlow": 0.3,
+        "marqueeTextGlow": 0.2,
+        "marqueeEdgeColor": "auto",
+        "marqueeEdgeSides": "inner",
+        "marqueeEdgeDrift": 0,
+        "ribbonCount": 6,
+        "ribbonAngle": 1,
+        "ribbonDrift": 1
+      },
+      "fields": [
+        {
+          "key": "heroWeight",
+          "type": "number",
+          "group": {
+            "zh-CN": "内容与概率",
+            "en": "Content & odds"
+          },
+          "label": {
+            "zh-CN": "大字报",
+            "en": "Hero type"
+          },
+          "description": {
+            "zh-CN": "整行按词切块、逐块闪现，每块都在屏内。",
+            "en": "The line is cut into word chunks and flashes chunk by chunk; every chunk stays on screen."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.4
+        },
+        {
+          "key": "smallWeight",
+          "type": "number",
+          "group": {
+            "zh-CN": "内容与概率",
+            "en": "Content & odds"
+          },
+          "label": {
+            "zh-CN": "小字报",
+            "en": "Small type"
+          },
+          "description": {
+            "zh-CN": "兜底样式，任何行都排得下，整行一个字号。",
+            "en": "The fallback: any line fits, one size for the whole line."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.2
+        },
+        {
+          "key": "ribbonWeight",
+          "type": "number",
+          "group": {
+            "zh-CN": "内容与概率",
+            "en": "Content & odds"
+          },
+          "label": {
+            "zh-CN": "斜切丝带",
+            "en": "Ribbons"
+          },
+          "description": {
+            "zh-CN": "整句上带、斜切拼贴，不与跑马灯带同现。",
+            "en": "The whole line on skewed ribbons; never shown together with the marquee."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.4
+        },
+        {
+          "key": "layoutEarlyWeight",
+          "type": "number",
+          "group": {
+            "zh-CN": "内容与概率",
+            "en": "Content & odds"
+          },
+          "label": {
+            "zh-CN": "偏置落点",
+            "en": "Off-centre placement"
+          },
+          "description": {
+            "zh-CN": "上/下三分之一、左右两栏这几档合在一起的权重。它们都离开画面正中，给多了整屏居中的那一档就少。",
+            "en": "Weight of the upper / lower third and the left / right bands grouped together. They all leave the centre, so more of them means fewer fully-centred lines."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "layoutLetterboxWeight",
+          "type": "number",
+          "group": {
+            "zh-CN": "内容与概率",
+            "en": "Content & odds"
+          },
+          "label": {
+            "zh-CN": "宽银幕字幕条",
+            "en": "Letterbox strip"
+          },
+          "description": {
+            "zh-CN": "电影字幕那一档：字号更小、字距更宽，压在屏体下缘。",
+            "en": "The cinema-subtitle tier: smaller type, wider tracking, pressed against the bottom edge."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.5
+        },
+        {
+          "key": "heroChunkChance",
+          "type": "number",
+          "group": {
+            "zh-CN": "歌词处理",
+            "en": "Lyric treatment"
+          },
+          "label": {
+            "zh-CN": "并词强度",
+            "en": "Word-join"
+          },
+          "description": {
+            "zh-CN": "大字报按词分词，收一个词后按此概率再并下一个。0 最碎，一词一闪；1 装得下就并到底。",
+            "en": "Hero type segments by word: after each word it keeps joining at this chance. 0 is the most fragmented, one word per flash; 1 joins while it fits."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.55
+        },
+        {
+          "key": "unitStagger",
+          "type": "number",
+          "group": {
+            "zh-CN": "歌词处理",
+            "en": "Lyric treatment"
+          },
+          "label": {
+            "zh-CN": "逐段落位节奏",
+            "en": "Segment cadence"
+          },
+          "description": {
+            "zh-CN": "整行各段落位的快慢。调大各段叠得多，像一道扫过去；调小一段一段点着来。不改出词的时刻。",
+            "en": "How fast the segments settle in. Higher overlaps them into one sweep, lower ticks them out one by one. The moments themselves never move."
+          },
+          "min": 0.4,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 0.6
+        },
+        {
+          "key": "heroMotion",
+          "type": "number",
+          "group": {
+            "zh-CN": "歌词处理",
+            "en": "Lyric treatment"
+          },
+          "label": {
+            "zh-CN": "块级运动强度",
+            "en": "Chunk motion"
+          },
+          "description": {
+            "zh-CN": "大字报每块挂住时的持续动作幅度：推近、拉远、横移、摊开一起缩。0 落定后完全不动，1 是设计默认。填色的块本来就不动。",
+            "en": "Amplitude of the sustained per-chunk motion: push, pull, slide and spread scale together. 0 freezes chunks once settled, 1 is the design default. Filled chunks never move anyway."
+          },
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "heroFillAxis",
+          "type": "select",
+          "group": {
+            "zh-CN": "歌词处理",
+            "en": "Lyric treatment"
+          },
+          "label": {
+            "zh-CN": "填色方向",
+            "en": "Fill direction"
+          },
+          "description": {
+            "zh-CN": "大字报填色推进的方向。自动按块抽横或竖，相邻两块不重复；钉死之后整首只走一个方向。",
+            "en": "Direction the fill sweeps. Auto draws it per chunk, horizontal or vertical and never twice in a row; pinning it locks the whole song to one direction."
+          },
+          "defaultValue": "both",
+          "options": [
+            {
+              "value": "both",
+              "label": {
+                "zh-CN": "自动",
+                "en": "Auto"
+              }
+            },
+            {
+              "value": "x",
+              "label": {
+                "zh-CN": "水平",
+                "en": "Horizontal"
+              }
+            },
+            {
+              "value": "y",
+              "label": {
+                "zh-CN": "竖直",
+                "en": "Vertical"
+              }
+            }
+          ]
+        },
+        {
+          "key": "fillChance",
+          "type": "number",
+          "group": {
+            "zh-CN": "歌词处理",
+            "en": "Lyric treatment"
+          },
+          "label": {
+            "zh-CN": "填色概率",
+            "en": "Fill odds"
+          },
+          "description": {
+            "zh-CN": "填色的出现概率倍率，1 是设计默认，本来就只在长块上偶尔出现。拖到 0 整首不填色，那些块改做运动。",
+            "en": "Multiplier on the odds of the fill, which is already rare and only on longer chunks at the design default of 1. At 0 nothing fills and those chunks take a motion instead."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "fontScale",
+          "type": "number",
+          "group": {
+            "zh-CN": "文字样式",
+            "en": "Type style"
+          },
+          "label": {
+            "zh-CN": "字号",
+            "en": "Type size"
+          },
+          "description": {
+            "zh-CN": "在不把词挤出屏的安全字号上再乘一次。调大就可能出屏，大字报被裁掉、小字报顶上屏沿，这是刻意的：安全字号是保底不是上限。",
+            "en": "Multiplies the safe size that keeps every chunk on screen. Going over 1 can overflow, clipping hero chunks or pushing small type into the edge, and that is on purpose: the safe size is a floor, not a cap."
+          },
+          "min": 0.8,
+          "max": 1.3,
+          "step": 0.02,
+          "defaultValue": 1
+        },
+        {
+          "key": "letterSpacing",
+          "type": "number",
+          "group": {
+            "zh-CN": "文字样式",
+            "en": "Type style"
+          },
+          "label": {
+            "zh-CN": "字距",
+            "en": "Tracking"
+          },
+          "description": {
+            "zh-CN": "字与字之间多松。整块会跟着变宽，拖大之后字号可能要收一点。",
+            "en": "How loose the glyphs sit. The block widens with it, so you may want to pull the type size back when raising it."
+          },
+          "min": 0.6,
+          "max": 1.6,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "lineHeight",
+          "type": "number",
+          "group": {
+            "zh-CN": "文字样式",
+            "en": "Type style"
+          },
+          "label": {
+            "zh-CN": "行距",
+            "en": "Line height"
+          },
+          "description": {
+            "zh-CN": "折行时两行之间多紧。调小两行贴得更近，长句折出的几行收成一块密字。",
+            "en": "How tight wrapped lines sit. Lower pulls them together, so a long line reads as one dense block."
+          },
+          "min": 0.85,
+          "max": 1.25,
+          "step": 0.01,
+          "defaultValue": 1
+        },
+        {
+          "key": "italicChance",
+          "type": "number",
+          "group": {
+            "zh-CN": "文字样式",
+            "en": "Type style"
+          },
+          "label": {
+            "zh-CN": "斜体比例",
+            "en": "Italics"
+          },
+          "description": {
+            "zh-CN": "大字报里有多少块用斜体，按块抽，0 是一块都不斜。中文字体没有真斜体，浏览器只能合成倾斜，开高会读成渲染出错。",
+            "en": "Share of hero chunks drawn in italic, drawn per chunk. 0 means none. CJK has no true italic face, so the browser synthesises the slant, and turning this up reads as a rendering bug."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.35
+        },
+        {
+          "key": "marquee",
+          "type": "select",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "带型",
+            "en": "Bands"
+          },
+          "description": {
+            "zh-CN": "自动按句抽双带或四边，同一首歌每次一致。怀疑某一档没出现时，直接选它即可验证。",
+            "en": "Auto draws two bands or the ring per line, stable across replays. Pick one explicitly to force it for verification."
+          },
+          "defaultValue": "auto",
+          "options": [
+            {
+              "value": "off",
+              "label": {
+                "zh-CN": "关",
+                "en": "Off"
+              }
+            },
+            {
+              "value": "auto",
+              "label": {
+                "zh-CN": "自动",
+                "en": "Auto"
+              }
+            },
+            {
+              "value": "bands",
+              "label": {
+                "zh-CN": "双带",
+                "en": "Two bands"
+              }
+            },
+            {
+              "value": "frame",
+              "label": {
+                "zh-CN": "四边",
+                "en": "Four sides"
+              }
+            }
+          ]
+        },
+        {
+          "key": "marqueeSpeed",
+          "type": "number",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "带速",
+            "en": "Band speed"
+          },
+          "description": {
+            "zh-CN": "带上文字横向滚动的速度。与歌词长短无关，短句长句一样快。",
+            "en": "How fast the band text scrolls. Independent of lyric length: short and long lines move alike."
+          },
+          "min": 0.2,
+          "max": 3,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "marqueeBandPct",
+          "type": "number",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "带高（屏高%）",
+            "en": "Band height (% of screen)"
+          },
+          "description": {
+            "zh-CN": "固定值，不随歌词变化。双带各占这么多，四边四条边都占。",
+            "en": "Fixed, and does not follow the lyric. Each of the two bands takes this much; the ring takes it on all four sides."
+          },
+          "min": 6,
+          "max": 20,
+          "step": 0.5,
+          "defaultValue": 12
+        },
+        {
+          "key": "marqueeFontRatio",
+          "type": "number",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "带内字高（占带高）",
+            "en": "Text size (of band height)"
+          },
+          "description": {
+            "zh-CN": "固定值，按带高的比例取字号，长短句不会忽大忽小。",
+            "en": "Fixed as a share of the band height, so it never jumps between lines."
+          },
+          "min": 0.3,
+          "max": 0.8,
+          "step": 0.05,
+          "defaultValue": 0.55
+        },
+        {
+          "key": "marqueeTitleChance",
+          "type": "number",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "歌名出现概率",
+            "en": "Song-title odds"
+          },
+          "description": {
+            "zh-CN": "带上跑当前行、译文还是歌曲标题，这一项是歌名被抽中的系数。歌名是装饰，默认压得比较低。",
+            "en": "What runs on the band: the line, the translation or the song title. This is the title's share, and being a decoration it defaults low."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.25
+        },
+        {
+          "key": "marqueeFill",
+          "type": "select",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "带身填色",
+            "en": "Band fill"
+          },
+          "description": {
+            "zh-CN": "带子那块区域着不着色。默认不填：带子本身就是屏体，靠边线那道灯与带上的字读出来，铺色底反而会压成一块色条。",
+            "en": "Whether the band area is tinted. Off by default: the band is the screen itself, read from its edge light and the text, while a wash flattens it into a coloured bar."
+          },
+          "defaultValue": "none",
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "zh-CN": "不填色",
+                "en": "None"
+              }
+            },
+            {
+              "value": "tint",
+              "label": {
+                "zh-CN": "淡色底",
+                "en": "Tint"
+              }
+            }
+          ]
+        },
+        {
+          "key": "marqueeFillColor",
+          "type": "select",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "填色色彩",
+            "en": "Fill color"
+          },
+          "description": {
+            "zh-CN": "淡色底取哪个色轴。强调色是底与带上的字同一个光源，辅助色是两层。只影响填色，不动边线。",
+            "en": "Which color axis the fill uses. Accent puts the fill and the band text under one light source, secondary splits them into two layers. Fill only; the edge is separate."
+          },
+          "defaultValue": "accent",
+          "options": [
+            {
+              "value": "accent",
+              "label": {
+                "zh-CN": "强调色",
+                "en": "Accent"
+              }
+            },
+            {
+              "value": "secondary",
+              "label": {
+                "zh-CN": "辅助色",
+                "en": "Secondary"
+              }
+            }
+          ]
+        },
+        {
+          "key": "marqueeEdge",
+          "type": "select",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "边线",
+            "en": "Band edge"
+          },
+          "description": {
+            "zh-CN": "带子那两条长边怎么画。实线是 1px 硬边，勾出范围；辉光只有光晕没有硬边。",
+            "en": "How the band's long edges are drawn. Solid is a 1px hairline that outlines the band; glow is a halo with no hairline."
+          },
+          "defaultValue": "glow",
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "zh-CN": "不画边",
+                "en": "None"
+              }
+            },
+            {
+              "value": "solid",
+              "label": {
+                "zh-CN": "实线",
+                "en": "Solid"
+              }
+            },
+            {
+              "value": "glow",
+              "label": {
+                "zh-CN": "辉光",
+                "en": "Glow"
+              }
+            }
+          ]
+        },
+        {
+          "key": "marqueeGlow",
+          "type": "number",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "边线辉光",
+            "en": "Edge glow"
+          },
+          "description": {
+            "zh-CN": "边子那道灯的强度：缩放亮芯与光晕的扩散，缺省 0.3 就够浓。0 整档淡出，1 各层满扩散。不管带上的字。",
+            "en": "Strength of the lamp along the edge: how far the bright core and halo spread. 0.3 already reads; 0 fades it out, 1 is full spread. Does not touch the text."
+          },
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "defaultValue": 0.3
+        },
+        {
+          "key": "marqueeTextGlow",
+          "type": "number",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "文字辉光",
+            "en": "Text glow"
+          },
+          "description": {
+            "zh-CN": "带上的字那圈同色光的大小与浓度。缺省 0.2 只留一点弱影：带子的亮主要来自边线那道灯。拖到 2 字自己在发光。",
+            "en": "Size and density of the same-colour glow around the band text. The 0.2 default keeps only a faint halo, since the edge lamp carries the brightness; 2 makes the text glow on its own."
+          },
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 0.2
+        },
+        {
+          "key": "marqueeEdgeColor",
+          "type": "select",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "边线色彩",
+            "en": "Edge color"
+          },
+          "description": {
+            "zh-CN": "边线取哪个色轴。跟随是实线取辅助色、辉光取强调色，即旧观感。亮色主题下辉光是一道压进屏面的暗槽，槽色由这一轴压暗而成。",
+            "en": "Which color axis the edge uses. Auto gives the hairline the secondary color and the glow the accent, matching the previous look. On light themes the glow is a pressed groove whose colour is this axis darkened."
+          },
+          "defaultValue": "auto",
+          "options": [
+            {
+              "value": "auto",
+              "label": {
+                "zh-CN": "跟随",
+                "en": "Auto"
+              }
+            },
+            {
+              "value": "accent",
+              "label": {
+                "zh-CN": "强调色",
+                "en": "Accent"
+              }
+            },
+            {
+              "value": "secondary",
+              "label": {
+                "zh-CN": "辅助色",
+                "en": "Secondary"
+              }
+            }
+          ]
+        },
+        {
+          "key": "marqueeEdgeSides",
+          "type": "select",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "边线范围",
+            "en": "Edge sides"
+          },
+          "description": {
+            "zh-CN": "画在哪几条边上。内侧只画朝屏幕中心的那条或那几条，双侧连贴着屏沿的也画；左右两端一律不画。",
+            "en": "Which sides get the edge. Inner draws only the side facing the screen center, one for each band or four for the ring, and both also draws the side hugging the screen edge. The two short ends are never drawn."
+          },
+          "defaultValue": "inner",
+          "options": [
+            {
+              "value": "inner",
+              "label": {
+                "zh-CN": "内侧",
+                "en": "Inner"
+              }
+            },
+            {
+              "value": "both",
+              "label": {
+                "zh-CN": "双侧",
+                "en": "Both"
+              }
+            }
+          ]
+        },
+        {
+          "key": "marqueeEdgeDrift",
+          "type": "number",
+          "group": {
+            "zh-CN": "跑马灯带",
+            "en": "Marquee bands"
+          },
+          "label": {
+            "zh-CN": "边线流动",
+            "en": "Edge flow"
+          },
+          "description": {
+            "zh-CN": "边线那道灯沿带子流动的快慢。缺省 0：带上的字本来就贴着边线，灯一流动就会穿过字身、读成第二条线。",
+            "en": "How fast the edge light travels along the band. 0 by default: the band text sits against the edge, so a moving light crosses the glyphs and reads as a second line."
+          },
+          "min": 0,
+          "max": 3,
+          "step": 0.05,
+          "defaultValue": 0
+        },
+        {
+          "key": "ribbonCount",
+          "type": "number",
+          "group": {
+            "zh-CN": "斜切丝带",
+            "en": "Ribbons"
+          },
+          "label": {
+            "zh-CN": "条数",
+            "en": "Count"
+          },
+          "description": {
+            "zh-CN": "一叠几条。角度与位置都不重复，所以条数越多越密。",
+            "en": "How many strips. Angles and positions never repeat, so more means a denser stack."
+          },
+          "min": 3,
+          "max": 9,
+          "step": 1,
+          "defaultValue": 6
+        },
+        {
+          "key": "ribbonAngle",
+          "type": "number",
+          "group": {
+            "zh-CN": "斜切丝带",
+            "en": "Ribbons"
+          },
+          "label": {
+            "zh-CN": "倾角",
+            "en": "Skew"
+          },
+          "description": {
+            "zh-CN": "整体斜切幅度，超过 1.2 接近竖排，字仍保持正交，只是落点歪了。",
+            "en": "Overall skew, where past 1.2 it reads near-vertical; the glyphs stay upright and only the baseline tilts."
+          },
+          "min": 0.4,
+          "max": 1.4,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "ribbonDrift",
+          "type": "number",
+          "group": {
+            "zh-CN": "斜切丝带",
+            "en": "Ribbons"
+          },
+          "label": {
+            "zh-CN": "上下漂移",
+            "en": "Drift"
+          },
+          "description": {
+            "zh-CN": "整叠丝带上下漂移的快慢，0 是不动。文字在带上的滚动速度不受这项影响。",
+            "en": "How fast the stack drifts up and down, with 0 for still. The text scroll speed is independent."
+          },
+          "min": 0,
+          "max": 3,
+          "step": 0.05,
+          "defaultValue": 1
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:lizi-imessage-504:delivered",
+      "label": "已发送",
+      "packageId": "lizi-imessage-504",
+      "id": "delivered",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "mode": "auto",
+        "shot": "0",
+        "every": "1",
+        "meta": false
+      },
+      "fields": [
+        {
+          "key": "mode",
+          "type": "select",
+          "label": {
+            "zh-CN": "镜头",
+            "en": "Camera"
+          },
+          "description": {
+            "zh-CN": "自动运镜会随歌词切镜；「自由视角」可以直接拖手机、滚轮缩放。",
+            "en": "Auto cuts between shots with the lyrics; Free lets you drag the phone and zoom with the wheel."
+          },
+          "defaultValue": "auto",
+          "options": [
+            {
+              "value": "auto",
+              "label": {
+                "zh-CN": "自动运镜",
+                "en": "Auto"
+              }
+            },
+            {
+              "value": "hold",
+              "label": {
+                "zh-CN": "固定视角",
+                "en": "Hold a shot"
+              }
+            },
+            {
+              "value": "free",
+              "label": {
+                "zh-CN": "自由视角",
+                "en": "Free camera"
+              }
+            }
+          ]
+        },
+        {
+          "key": "shot",
+          "type": "select",
+          "label": {
+            "zh-CN": "固定在哪",
+            "en": "Held shot"
+          },
+          "description": {
+            "zh-CN": "「固定视角」时使用的机位。",
+            "en": "The shot used while the camera is held."
+          },
+          "defaultValue": "0",
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "zh-CN": "① 近景·偏左",
+                "en": "1 Close, left"
+              }
+            },
+            {
+              "value": "1",
+              "label": {
+                "zh-CN": "② 近景·偏右",
+                "en": "2 Close, right"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "zh-CN": "③ 中景·左倾",
+                "en": "3 Medium, tilted left"
+              }
+            },
+            {
+              "value": "3",
+              "label": {
+                "zh-CN": "④ 特写",
+                "en": "4 Close-up"
+              }
+            },
+            {
+              "value": "4",
+              "label": {
+                "zh-CN": "⑤ 仰拍",
+                "en": "5 Low angle"
+              }
+            },
+            {
+              "value": "5",
+              "label": {
+                "zh-CN": "⑥ 全景",
+                "en": "6 Wide"
+              }
+            },
+            {
+              "value": "6",
+              "label": {
+                "zh-CN": "⑦ 微距",
+                "en": "7 Macro"
+              }
+            },
+            {
+              "value": "7",
+              "label": {
+                "zh-CN": "⑧ 侧移",
+                "en": "8 Side drift"
+              }
+            }
+          ]
+        },
+        {
+          "key": "every",
+          "type": "select",
+          "label": {
+            "zh-CN": "几句换一次镜",
+            "en": "Cut every"
+          },
+          "description": {
+            "zh-CN": "自动运镜时，每几句歌词换一个机位。",
+            "en": "How many lyric lines each shot lasts in Auto."
+          },
+          "defaultValue": "1",
+          "options": [
+            {
+              "value": "1",
+              "label": {
+                "zh-CN": "每句都换",
+                "en": "Every line"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "zh-CN": "2 句",
+                "en": "2 lines"
+              }
+            },
+            {
+              "value": "3",
+              "label": {
+                "zh-CN": "3 句",
+                "en": "3 lines"
+              }
+            },
+            {
+              "value": "4",
+              "label": {
+                "zh-CN": "4 句",
+                "en": "4 lines"
+              }
+            }
+          ]
+        },
+        {
+          "key": "meta",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "左侧歌曲信息",
+            "en": "Song info on the left"
+          },
+          "description": {
+            "zh-CN": "在画面左侧显示歌名、歌手与播放进度。",
+            "en": "Show the title, artist and progress on the left of the stage."
+          },
+          "defaultValue": false
+        }
+      ],
+      "hostLayers": {
+        "background": false,
+        "subtitles": false
+      }
+    },
+    {
+      "mode": "mod:room:room",
+      "label": "房间",
+      "packageId": "room",
+      "id": "room",
+      "version": "1.0.0",
+      "origin": "community",
+      "defaults": {
+        "textColor": "#fff9f2",
+        "keywordColoring": true,
+        "keywordScale": 1.12,
+        "autoKeywords": true,
+        "glow": 1,
+        "spreadX": 0.335,
+        "rotation": 4.2,
+        "neighborLines": "1",
+        "entrance": true,
+        "entranceMs": 320,
+        "bgTop": "#a9e0cd",
+        "bgBottom": "#57bf9f",
+        "bgAngle": 53,
+        "vignette": 0.42,
+        "grain": 0.055,
+        "meteorCount": 7,
+        "meteorStrength": 1,
+        "particleCount": 36,
+        "particleSize": 1,
+        "rugVisible": true,
+        "rugColor": "#faf6f0",
+        "rugWidth": 0.95,
+        "rugOpacity": 1,
+        "shake": 1,
+        "roll": true
+      },
+      "fields": [
+        {
+          "key": "textColor",
+          "type": "color",
+          "defaultValue": "#fff9f2",
+          "label": {
+            "zh-CN": "歌词颜色",
+            "en": "Lyric color"
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "keywordColoring",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "关键词着色",
+            "en": "Keyword coloring"
+          },
+          "description": {
+            "zh-CN": "跟着「关键词配色」给重点词上色，并放大一点。",
+            "en": "Tint keyword words with the theme keyword colors and scale them up slightly."
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "keywordScale",
+          "type": "number",
+          "min": 1,
+          "max": 1.4,
+          "step": 0.01,
+          "defaultValue": 1.12,
+          "label": {
+            "zh-CN": "关键词字号",
+            "en": "Keyword size"
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "autoKeywords",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "自动挑关键词",
+            "en": "Auto keywords"
+          },
+          "description": {
+            "zh-CN": "没有配置关键词配色时，从整首歌词里挑反复出现的词上色。",
+            "en": "When no keyword colors are configured, pick repeated words from the song and color them."
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "glow",
+          "type": "number",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "正在唱的辉光",
+            "en": "Active glow"
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "spreadX",
+          "type": "number",
+          "min": 0.12,
+          "max": 0.45,
+          "step": 0.005,
+          "defaultValue": 0.335,
+          "label": {
+            "zh-CN": "横向离散",
+            "en": "Horizontal spread"
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "rotation",
+          "type": "number",
+          "min": 0,
+          "max": 15,
+          "step": 0.1,
+          "defaultValue": 4.2,
+          "label": {
+            "zh-CN": "词的随机角度",
+            "en": "Word rotation"
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "neighborLines",
+          "type": "select",
+          "defaultValue": "1",
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "zh-CN": "只看当前句",
+                "en": "Current line only"
+              }
+            },
+            {
+              "value": "1",
+              "label": {
+                "zh-CN": "前后各一句",
+                "en": "One either side"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "zh-CN": "前后各两句",
+                "en": "Two either side"
+              }
+            }
+          ],
+          "label": {
+            "zh-CN": "残影句数",
+            "en": "Ghost lines"
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "entrance",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "逐词浮现",
+            "en": "Word entrance"
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "entranceMs",
+          "type": "number",
+          "min": 0,
+          "max": 800,
+          "step": 10,
+          "defaultValue": 320,
+          "label": {
+            "zh-CN": "浮现时长",
+            "en": "Entrance time"
+          },
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          }
+        },
+        {
+          "key": "bgTop",
+          "type": "color",
+          "defaultValue": "#a9e0cd",
+          "label": {
+            "zh-CN": "背景上端",
+            "en": "Background top"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "bgBottom",
+          "type": "color",
+          "defaultValue": "#57bf9f",
+          "label": {
+            "zh-CN": "背景下端",
+            "en": "Background bottom"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "bgAngle",
+          "type": "number",
+          "min": 0,
+          "max": 180,
+          "step": 1,
+          "defaultValue": 53,
+          "label": {
+            "zh-CN": "渐变角度",
+            "en": "Gradient angle"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "vignette",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 0.42,
+          "label": {
+            "zh-CN": "暗角",
+            "en": "Vignette"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "grain",
+          "type": "number",
+          "min": 0,
+          "max": 0.2,
+          "step": 0.005,
+          "defaultValue": 0.055,
+          "label": {
+            "zh-CN": "颗粒",
+            "en": "Grain"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "meteorCount",
+          "type": "number",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "defaultValue": 7,
+          "label": {
+            "zh-CN": "流星数量",
+            "en": "Meteors"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "meteorStrength",
+          "type": "number",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "流星亮度",
+            "en": "Meteor brightness"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "particleCount",
+          "type": "number",
+          "min": 0,
+          "max": 80,
+          "step": 1,
+          "defaultValue": 36,
+          "label": {
+            "zh-CN": "光点数量",
+            "en": "Particles"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "particleSize",
+          "type": "number",
+          "min": 0.3,
+          "max": 3,
+          "step": 0.05,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "光点大小",
+            "en": "Particle size"
+          },
+          "group": {
+            "zh-CN": "背景",
+            "en": "Background"
+          }
+        },
+        {
+          "key": "rugVisible",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "地面地毯",
+            "en": "Floor rug"
+          },
+          "group": {
+            "zh-CN": "地面",
+            "en": "Floor"
+          }
+        },
+        {
+          "key": "rugColor",
+          "type": "color",
+          "defaultValue": "#faf6f0",
+          "label": {
+            "zh-CN": "地毯颜色",
+            "en": "Rug color"
+          },
+          "group": {
+            "zh-CN": "地面",
+            "en": "Floor"
+          }
+        },
+        {
+          "key": "rugWidth",
+          "type": "number",
+          "min": 0.4,
+          "max": 1.6,
+          "step": 0.01,
+          "defaultValue": 0.95,
+          "label": {
+            "zh-CN": "地毯宽度",
+            "en": "Rug width"
+          },
+          "group": {
+            "zh-CN": "地面",
+            "en": "Floor"
+          }
+        },
+        {
+          "key": "rugOpacity",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "地毯不透明度",
+            "en": "Rug opacity"
+          },
+          "group": {
+            "zh-CN": "地面",
+            "en": "Floor"
+          }
+        },
+        {
+          "key": "shake",
+          "type": "number",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "手持晃动",
+            "en": "Handheld shake"
+          },
+          "group": {
+            "zh-CN": "镜头",
+            "en": "Camera"
+          }
+        },
+        {
+          "key": "roll",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "换句滚转",
+            "en": "Roll per line"
+          },
+          "group": {
+            "zh-CN": "镜头",
+            "en": "Camera"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": false,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:wenflash:wenflash",
+      "label": "文闪",
+      "packageId": "wenflash",
+      "id": "wenflash",
+      "version": "1.1.0",
+      "origin": "community",
+      "defaults": {
+        "layout": "horizontal",
+        "sizeScale": 1,
+        "textColor": "#fff9f2",
+        "keywordColoring": true,
+        "keywordScale": 1.06,
+        "keywordFlow": true,
+        "autoKeywords": true,
+        "flash": true,
+        "flashCount": 1,
+        "flashWindow": 0.18,
+        "flashDim": 0.4,
+        "solidChance": 26,
+        "blockColor": "#ff5c8a",
+        "outlineChance": 18,
+        "outlineWidth": 0.028,
+        "glow": 0.8,
+        "glowChance": 20,
+        "cameraFollow": true,
+        "impact": 1,
+        "stageMarks": true,
+        "exitSeconds": 2.6,
+        "scrim": 0.2,
+        "grain": 0,
+        "letterbox": 0
+      },
+      "fields": [
+        {
+          "key": "layout",
+          "type": "select",
+          "defaultValue": "horizontal",
+          "options": [
+            {
+              "value": "horizontal",
+              "label": {
+                "zh-CN": "横排",
+                "en": "Horizontal"
+              }
+            },
+            {
+              "value": "vertical",
+              "label": {
+                "zh-CN": "竖排",
+                "en": "Vertical"
+              }
+            }
+          ],
+          "label": {
+            "zh-CN": "排版",
+            "en": "Arrangement"
+          },
+          "group": {
+            "zh-CN": "排版",
+            "en": "Layout"
+          }
+        },
+        {
+          "key": "sizeScale",
+          "type": "number",
+          "min": 0.55,
+          "max": 1.9,
+          "step": 0.01,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "字号",
+            "en": "Size"
+          },
+          "group": {
+            "zh-CN": "排版",
+            "en": "Layout"
+          }
+        },
+        {
+          "key": "textColor",
+          "type": "color",
+          "defaultValue": "#fff9f2",
+          "label": {
+            "zh-CN": "文字颜色",
+            "en": "Text color"
+          },
+          "group": {
+            "zh-CN": "排版",
+            "en": "Layout"
+          }
+        },
+        {
+          "key": "keywordColoring",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "关键词着色",
+            "en": "Keyword coloring"
+          },
+          "description": {
+            "zh-CN": "跟着「关键词配色」给重点词上色、加辉光。",
+            "en": "Tint keyword words with the theme keyword colors and glow them."
+          },
+          "group": {
+            "zh-CN": "关键词",
+            "en": "Keywords"
+          }
+        },
+        {
+          "key": "keywordScale",
+          "type": "number",
+          "min": 1,
+          "max": 1.35,
+          "step": 0.01,
+          "defaultValue": 1.06,
+          "label": {
+            "zh-CN": "关键词字号",
+            "en": "Keyword size"
+          },
+          "group": {
+            "zh-CN": "关键词",
+            "en": "Keywords"
+          }
+        },
+        {
+          "key": "keywordFlow",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "关键词流光",
+            "en": "Keyword flow"
+          },
+          "group": {
+            "zh-CN": "关键词",
+            "en": "Keywords"
+          }
+        },
+        {
+          "key": "autoKeywords",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "自动挑关键词",
+            "en": "Auto keywords"
+          },
+          "description": {
+            "zh-CN": "没有配置关键词配色时，从整首歌词里挑反复出现的词上色。",
+            "en": "When no keyword colors are configured, pick repeated words from the song and color them."
+          },
+          "group": {
+            "zh-CN": "关键词",
+            "en": "Keywords"
+          }
+        },
+        {
+          "key": "flash",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "入场闪烁",
+            "en": "Entry flash"
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "flashCount",
+          "type": "number",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "闪烁次数",
+            "en": "Flash count"
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "flashWindow",
+          "type": "number",
+          "min": 0.1,
+          "max": 1.2,
+          "step": 0.01,
+          "defaultValue": 0.18,
+          "label": {
+            "zh-CN": "闪烁时长",
+            "en": "Flash window"
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "flashDim",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "defaultValue": 0.4,
+          "label": {
+            "zh-CN": "暗拍亮度",
+            "en": "Dark beat level"
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "solidChance",
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "defaultValue": 26,
+          "label": {
+            "zh-CN": "纯色块概率",
+            "en": "Solid block chance"
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "blockColor",
+          "type": "color",
+          "defaultValue": "#ff5c8a",
+          "label": {
+            "zh-CN": "色块颜色",
+            "en": "Block color"
+          },
+          "description": {
+            "zh-CN": "普通字用这个颜色；关键词用关键词自己的颜色。",
+            "en": "Used for plain glyphs; keywords use their own color."
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "outlineChance",
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "defaultValue": 18,
+          "label": {
+            "zh-CN": "镂空概率",
+            "en": "Outline chance"
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "outlineWidth",
+          "type": "number",
+          "min": 0.008,
+          "max": 0.08,
+          "step": 0.002,
+          "defaultValue": 0.028,
+          "label": {
+            "zh-CN": "描边粗细",
+            "en": "Outline width"
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "glow",
+          "type": "number",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 0.8,
+          "label": {
+            "zh-CN": "辉光",
+            "en": "Glow"
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "glowChance",
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "defaultValue": 20,
+          "label": {
+            "zh-CN": "普通字辉光概率",
+            "en": "Plain glow chance"
+          },
+          "description": {
+            "zh-CN": "关键词始终有辉光。",
+            "en": "Keywords always glow."
+          },
+          "group": {
+            "zh-CN": "闪烁",
+            "en": "Flash"
+          }
+        },
+        {
+          "key": "cameraFollow",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "镜头跟随",
+            "en": "Camera follow"
+          },
+          "group": {
+            "zh-CN": "镜头",
+            "en": "Camera"
+          }
+        },
+        {
+          "key": "impact",
+          "type": "number",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1,
+          "label": {
+            "zh-CN": "换句撞击",
+            "en": "Line impact"
+          },
+          "group": {
+            "zh-CN": "镜头",
+            "en": "Camera"
+          }
+        },
+        {
+          "key": "stageMarks",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "句边标记",
+            "en": "Stage marks"
+          },
+          "group": {
+            "zh-CN": "画面",
+            "en": "Stage"
+          }
+        },
+        {
+          "key": "exitSeconds",
+          "type": "number",
+          "min": 0,
+          "max": 5,
+          "step": 0.1,
+          "defaultValue": 2.6,
+          "label": {
+            "zh-CN": "上一句退场时长",
+            "en": "Line exit time"
+          },
+          "group": {
+            "zh-CN": "画面",
+            "en": "Stage"
+          }
+        },
+        {
+          "key": "scrim",
+          "type": "number",
+          "min": 0,
+          "max": 0.8,
+          "step": 0.01,
+          "defaultValue": 0.2,
+          "label": {
+            "zh-CN": "背景压暗",
+            "en": "Backdrop scrim"
+          },
+          "group": {
+            "zh-CN": "画面",
+            "en": "Stage"
+          }
+        },
+        {
+          "key": "grain",
+          "type": "number",
+          "min": 0,
+          "max": 0.2,
+          "step": 0.005,
+          "defaultValue": 0,
+          "label": {
+            "zh-CN": "颗粒",
+            "en": "Grain"
+          },
+          "group": {
+            "zh-CN": "画面",
+            "en": "Stage"
+          }
+        },
+        {
+          "key": "letterbox",
+          "type": "number",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "defaultValue": 0,
+          "label": {
+            "zh-CN": "电影黑边",
+            "en": "Letterbox"
+          },
+          "group": {
+            "zh-CN": "画面",
+            "en": "Stage"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:stardrift:stardrift",
+      "label": "星潮·银河",
+      "packageId": "stardrift",
+      "id": "stardrift",
+      "version": "1.39.0",
+      "origin": "community",
+      "defaults": {
+        "sweep": 1,
+        "glow": 1,
+        "density": 150,
+        "fontScale": 1,
+        "pulse": true,
+        "ring": true,
+        "ringLatin": true,
+        "punctHide": true,
+        "starSize": 1,
+        "ringLevel": 1,
+        "ringSize": 1,
+        "hold": 0.5,
+        "zoom": 0.5,
+        "meteor": 1,
+        "meteorSize": 1
+      },
+      "fields": [
+        {
+          "key": "sweep",
+          "type": "number",
+          "label": {
+            "zh-CN": "变化速度",
+            "en": "Speed"
+          },
+          "description": {
+            "zh-CN": "星星放大成字、念完缩回的整体节奏快慢",
+            "en": "How fast stars grow into characters and shrink back"
+          },
+          "min": 0.5,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "glow",
+          "type": "number",
+          "label": {
+            "zh-CN": "辉光强度",
+            "en": "Glow intensity"
+          },
+          "description": {
+            "zh-CN": "文字与星星辉光的亮度大小",
+            "en": "Brightness and size of the glow around text and stars"
+          },
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "density",
+          "type": "number",
+          "label": {
+            "zh-CN": "星星数量",
+            "en": "Star count"
+          },
+          "description": {
+            "zh-CN": "背景银河的星星密度（30–300）",
+            "en": "Star density of the background galaxy (30–300)"
+          },
+          "min": 30,
+          "max": 300,
+          "step": 10,
+          "defaultValue": 150
+        },
+        {
+          "key": "fontScale",
+          "type": "number",
+          "label": {
+            "zh-CN": "字号",
+            "en": "Text size"
+          },
+          "description": {
+            "zh-CN": "相对默认字号的倍率（叠加你的歌词字号设置）",
+            "en": "Multiplier over the default size, on top of your lyric size setting"
+          },
+          "min": 0.6,
+          "max": 1.6,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "pulse",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "音乐呼吸",
+            "en": "Music pulse"
+          },
+          "description": {
+            "zh-CN": "辉光与星星亮度随音乐响度呼吸；无音频时随时间缓慢起伏",
+            "en": "Glow and star brightness breathe with loudness; falls back to a slow time-based pulse without audio"
+          },
+          "defaultValue": true
+        },
+        {
+          "key": "ring",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "读字光罩",
+            "en": "Reading glow"
+          },
+          "description": {
+            "zh-CN": "正在读的字亮出一个模模糊糊的透明光圈罩住它：字出现圈慢慢变大罩住，字读完圈快速变淡消失，下一个字出现再从它那里长大。关闭后不显示",
+            "en": "A soft, blur-edged translucent glow ring surrounds the currently-read character: it grows with the character, fades quickly after it finishes, and regrows at the next one. Off hides it"
+          },
+          "defaultValue": true
+        },
+        {
+          "key": "ringLatin",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "英文不亮圈",
+            "en": "Skip Latin glow"
+          },
+          "description": {
+            "zh-CN": "开启后，英文字母与数字不显示光圈（中文照常）——英文歌字母多，去掉光罩更清爽",
+            "en": "When on, Latin letters and digits get no glow ring (Chinese still does). Keeps Latin-heavy songs cleaner"
+          },
+          "defaultValue": true
+        },
+        {
+          "key": "punctHide",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "屏蔽标点",
+            "en": "Hide punctuation"
+          },
+          "description": {
+            "zh-CN": "开启后，标点符号不显示、也不亮光圈（如 ，。！？、“”…）",
+            "en": "When on, punctuation marks are not drawn and get no glow ring (e.g. , . ! ? quotes …)"
+          },
+          "defaultValue": true
+        },
+        {
+          "key": "starSize",
+          "type": "number",
+          "label": {
+            "zh-CN": "星星大小",
+            "en": "Star size"
+          },
+          "description": {
+            "zh-CN": "背景星星的大小倍率（0.5 更小、2 更大）",
+            "en": "Scale of background stars (0.5 smaller, 2 bigger)"
+          },
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "defaultValue": 1
+        },
+        {
+          "key": "ringLevel",
+          "type": "number",
+          "label": {
+            "zh-CN": "光罩深浅",
+            "en": "Glow depth"
+          },
+          "description": {
+            "zh-CN": "光罩的浓淡：0=不显示，1=默认，最高 2（更亮）",
+            "en": "How strong the glow is: 0 hides it, 1 is the default, up to 2 for a brighter ring"
+          },
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "ringSize",
+          "type": "number",
+          "label": {
+            "zh-CN": "光圈大小",
+            "en": "Glow size"
+          },
+          "description": {
+            "zh-CN": "光圈罩住字的范围：1=当前默认，0.5=小一半，2=大一倍",
+            "en": "How large the glow ring is around the character: 1 default, 0.5 half size, 2 double"
+          },
+          "min": 0.5,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "hold",
+          "type": "number",
+          "label": {
+            "zh-CN": "字停留",
+            "en": "Char hold"
+          },
+          "description": {
+            "zh-CN": "每个字念完后继续停留显示的时间（秒，最长 5 秒），句子读得快也不会看不清；0 为念完立即缩小",
+            "en": "How long each character stays visible after being sung, so fast lyrics stay readable (up to 5s); 0 shrinks it immediately"
+          },
+          "min": 0,
+          "max": 5,
+          "step": 0.1,
+          "defaultValue": 0.5
+        },
+        {
+          "key": "zoom",
+          "type": "number",
+          "label": {
+            "zh-CN": "字缩放时间",
+            "en": "Zoom time"
+          },
+          "description": {
+            "zh-CN": "字从光点放大成字的跳入时长（秒，最长 5 秒）。提示：不会超过字停留时间——缩放调得比停留大时，实际按停留时长计算",
+            "en": "Seconds for a character to grow in from a spark (up to 5s). Note: it never exceeds the hold time — if set above hold, the hold value applies"
+          },
+          "min": 0.2,
+          "max": 5,
+          "step": 0.1,
+          "defaultValue": 0.5
+        },
+        {
+          "key": "meteor",
+          "type": "number",
+          "label": {
+            "zh-CN": "流星数量",
+            "en": "Meteor count"
+          },
+          "description": {
+            "zh-CN": "同时出现的流星个数：0=关闭，1/2/3=屏幕上最多几颗",
+            "en": "How many shooting stars at once: 0 off, 1–3 on screen at most"
+          },
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "defaultValue": 1
+        },
+        {
+          "key": "meteorSize",
+          "type": "number",
+          "label": {
+            "zh-CN": "流星大小",
+            "en": "Meteor size"
+          },
+          "description": {
+            "zh-CN": "流星头部与拖尾的大小倍率（0.5 更小、2 更大）",
+            "en": "Scale of meteor heads and trails (0.5 smaller, 2 bigger)"
+          },
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "defaultValue": 1
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:sweet-lyrics:sweet-lyrics",
+      "label": "甜甜歌词",
+      "packageId": "sweet-lyrics",
+      "id": "sweet-lyrics",
+      "version": "2.4.0",
+      "origin": "community",
+      "defaults": {
+        "heartCount": 8,
+        "density": 1.2,
+        "stageLight": "on",
+        "textScale": 1,
+        "bounce": 0.75,
+        "decor": "on",
+        "nextLine": "on"
+      },
+      "fields": [
+        {
+          "key": "heartCount",
+          "type": "number",
+          "group": {
+            "zh-CN": "背景",
+            "en": "Backdrop"
+          },
+          "label": {
+            "zh-CN": "爱心灯牌数量",
+            "en": "Heart count"
+          },
+          "description": {
+            "zh-CN": "饱满颗粒爱心的个数，默认 8，最多 12。",
+            "en": "How many plump particle hearts. Default 8, up to 12."
+          },
+          "min": 6,
+          "max": 12,
+          "step": 1,
+          "defaultValue": 8
+        },
+        {
+          "key": "density",
+          "type": "number",
+          "group": {
+            "zh-CN": "背景",
+            "en": "Backdrop"
+          },
+          "label": {
+            "zh-CN": "星尘密度",
+            "en": "Dust density"
+          },
+          "description": {
+            "zh-CN": "小圆点、气泡、星星的总量倍率。",
+            "en": "Multiplier on how many dots, bubbles and stars float around."
+          },
+          "min": 0.3,
+          "max": 2.5,
+          "step": 0.1,
+          "defaultValue": 1.2
+        },
+        {
+          "key": "stageLight",
+          "type": "select",
+          "group": {
+            "zh-CN": "背景",
+            "en": "Backdrop"
+          },
+          "label": {
+            "zh-CN": "舞台光束",
+            "en": "Stage lights"
+          },
+          "description": {
+            "zh-CN": "顶部打下来的光束与烟雾，关掉会更干净。",
+            "en": "Overhead light beams and haze; turn off for a cleaner look."
+          },
+          "defaultValue": "on",
+          "options": [
+            {
+              "value": "on",
+              "label": {
+                "zh-CN": "开",
+                "en": "On"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "zh-CN": "关",
+                "en": "Off"
+              }
+            }
+          ]
+        },
+        {
+          "key": "textScale",
+          "type": "number",
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          },
+          "label": {
+            "zh-CN": "字号",
+            "en": "Text size"
+          },
+          "description": {
+            "zh-CN": "整行歌词的字号倍率，长句会自动缩小，不会出屏。",
+            "en": "Scale of the lyric line; long lines shrink automatically and never leave the frame."
+          },
+          "min": 0.7,
+          "max": 1.6,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "bounce",
+          "type": "number",
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          },
+          "label": {
+            "zh-CN": "跳动幅度",
+            "en": "Bounce"
+          },
+          "description": {
+            "zh-CN": "每个字的大小、高低、角度错落：0 是整齐一行，1 是现场大屏那种活泼感。",
+            "en": "Per-glyph size/offset/rotation stagger, like the live-house screen."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.75
+        },
+        {
+          "key": "decor",
+          "type": "select",
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          },
+          "label": {
+            "zh-CN": "字上小装饰",
+            "en": "Glyph decorations"
+          },
+          "description": {
+            "zh-CN": "字角的小气泡、小星星、小圆点。",
+            "en": "Tiny bubbles, stars and dots around the glyphs."
+          },
+          "defaultValue": "on",
+          "options": [
+            {
+              "value": "on",
+              "label": {
+                "zh-CN": "开",
+                "en": "On"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "zh-CN": "关",
+                "en": "Off"
+              }
+            }
+          ]
+        },
+        {
+          "key": "nextLine",
+          "type": "select",
+          "group": {
+            "zh-CN": "歌词",
+            "en": "Lyrics"
+          },
+          "label": {
+            "zh-CN": "显示下一句",
+            "en": "Show next line"
+          },
+          "description": {
+            "zh-CN": "在主歌词下方再显示一行小一号的下一句。",
+            "en": "Show a smaller upcoming line under the main lyric."
+          },
+          "defaultValue": "on",
+          "options": [
+            {
+              "value": "on",
+              "label": {
+                "zh-CN": "开",
+                "en": "On"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "zh-CN": "关",
+                "en": "Off"
+              }
+            }
+          ]
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:huajian:stage",
+      "label": "花笺",
+      "packageId": "huajian",
+      "id": "stage",
+      "version": "1.2.0",
+      "origin": "community",
+      "defaults": {
+        "motion": 1,
+        "particles": 1,
+        "fontScale": 1,
+        "typeface": "theme",
+        "ornaments": true,
+        "grain": true,
+        "quality": "auto",
+        "showDirector": false
+      },
+      "fields": [
+        {
+          "key": "motion",
+          "type": "number",
+          "label": {
+            "zh-CN": "动感",
+            "en": "Motion"
+          },
+          "description": {
+            "zh-CN": "字的起伏、镜头呼吸和鼓点反应的幅度",
+            "en": "How much text and camera move"
+          },
+          "defaultValue": 1,
+          "min": 0.3,
+          "max": 1.6,
+          "step": 0.05
+        },
+        {
+          "key": "particles",
+          "type": "number",
+          "label": {
+            "zh-CN": "粒子密度",
+            "en": "Particle density"
+          },
+          "description": {
+            "zh-CN": "雨、雪、光点、火花的多少；0 为不显示",
+            "en": "How many particles; 0 hides them"
+          },
+          "defaultValue": 1,
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05
+        },
+        {
+          "key": "fontScale",
+          "type": "number",
+          "label": {
+            "zh-CN": "字号",
+            "en": "Text size"
+          },
+          "defaultValue": 1,
+          "min": 0.7,
+          "max": 1.5,
+          "step": 0.05
+        },
+        {
+          "key": "typeface",
+          "type": "select",
+          "label": {
+            "zh-CN": "字体",
+            "en": "Typeface"
+          },
+          "defaultValue": "theme",
+          "options": [
+            {
+              "value": "theme",
+              "label": {
+                "zh-CN": "跟随主题",
+                "en": "Theme font"
+              }
+            },
+            {
+              "value": "serif",
+              "label": {
+                "zh-CN": "宋体（衬线）",
+                "en": "Serif"
+              }
+            },
+            {
+              "value": "sans",
+              "label": {
+                "zh-CN": "黑体（无衬线）",
+                "en": "Sans"
+              }
+            }
+          ]
+        },
+        {
+          "key": "ornaments",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "版式装饰",
+            "en": "Ornaments"
+          },
+          "description": {
+            "zh-CN": "线描徽章、网格、五线谱和辅助线",
+            "en": "Line-art emblems, grids, staves and guides"
+          },
+          "defaultValue": true
+        },
+        {
+          "key": "grain",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "胶片颗粒",
+            "en": "Film grain"
+          },
+          "defaultValue": true
+        },
+        {
+          "key": "quality",
+          "type": "select",
+          "label": {
+            "zh-CN": "画质",
+            "en": "Quality"
+          },
+          "description": {
+            "zh-CN": "“自动”在电脑吃力时自动减少粒子；“省电”限制在 30 帧",
+            "en": "\"Auto\" thins particles under load; \"Eco\" caps at 30 fps"
+          },
+          "defaultValue": "auto",
+          "options": [
+            {
+              "value": "auto",
+              "label": {
+                "zh-CN": "自动",
+                "en": "Auto"
+              }
+            },
+            {
+              "value": "high",
+              "label": {
+                "zh-CN": "高",
+                "en": "High"
+              }
+            },
+            {
+              "value": "eco",
+              "label": {
+                "zh-CN": "省电",
+                "en": "Eco"
+              }
+            }
+          ]
+        },
+        {
+          "key": "showDirector",
+          "type": "boolean",
+          "label": {
+            "zh-CN": "显示导演信息",
+            "en": "Show director info"
+          },
+          "description": {
+            "zh-CN": "在左下角显示 AI 对这首歌的判断、当前版式和性能",
+            "en": "Shows the reading, the scene and the frame cost"
+          },
+          "defaultValue": false
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:visualizer-jump:jump-course",
+      "label": "跳一跳",
+      "packageId": "visualizer-jump",
+      "id": "jump-course",
+      "version": "1.2.0",
+      "origin": "community",
+      "defaults": {
+        "pitch": 34,
+        "cameraDistance": 1,
+        "spacing": 1.2,
+        "pillarHeight": 1.9,
+        "restGap": 1.75,
+        "pillarSpring": 1,
+        "textFace": "top",
+        "chunkChars": 2,
+        "preferPair": 1,
+        "translationMode": "translation",
+        "translationSize": 1.05,
+        "translationRows": 3,
+        "translationAlign": "top",
+        "translationOffset": 0,
+        "translationOpacity": 0.8,
+        "translationPerspective": "glyph",
+        "pillarOpacity": 0.8,
+        "pillarSideOpacity": 0.8,
+        "pillarEdgeOpacity": 0.8,
+        "otherRowOpacity": 0.9,
+        "translationGlow": 0.28,
+        "flySeconds": 0.45,
+        "runnerScale": 1.2,
+        "arc": 1.2,
+        "trail": 0.5
+      },
+      "fields": [
+        {
+          "key": "pitch",
+          "type": "number",
+          "group": {
+            "zh-CN": "镜头",
+            "en": "Camera"
+          },
+          "label": {
+            "zh-CN": "俯角",
+            "en": "Camera pitch"
+          },
+          "description": {
+            "zh-CN": "镜头往下看多少度。角度越大，地面铺得越开——台阶更陡、两行离得更远，柱身与小人在屏幕上越矮；角度越小越接近平视，路挤在一起、柱子显得更高。**只改投影的形状，不改画面缩放**：格子大小按参照俯角（默认值）封顶，所以往下调不再把画面整体放大。要更大 / 更小请用「镜头距离」。它同时决定译文的**变形量**（见「译文透视」）：俯角大则变形小。默认 34°。",
+            "en": "How far the camera looks down, in degrees. Higher spreads the ground out (steeper steps, wider gaps between lines) and shortens pillars and the runner on screen; lower flattens it toward eye level with taller pillars. **It only reshapes the projection, never the zoom**: the cell size is capped at the reference pitch (the default), so lowering it no longer scales the whole frame up. Use Camera distance for that. It also sets how strongly the translation is warped (see Translation perspective): a higher pitch warps it less. Default 34."
+          },
+          "min": 18,
+          "max": 60,
+          "step": 1,
+          "defaultValue": 34
+        },
+        {
+          "key": "cameraDistance",
+          "type": "number",
+          "group": {
+            "zh-CN": "镜头",
+            "en": "Camera"
+          },
+          "label": {
+            "zh-CN": "镜头距离",
+            "en": "Camera distance"
+          },
+          "description": {
+            "zh-CN": "画面缩放：1 是参照俯角定下的那一版取景，调大 = 镜头拉远（整条路更小、看得更全，格子最多缩到 60%），调小 = 推近（字更大，最多放大到 1.67 倍）。以前缩放跟着俯角一起变，于是拖俯角像在变焦；现在缩放只认这一根，俯角只管投影的形状。**它只缩放柱子、小人与那条路**：浮在画面上的译文不跟它走，译文的字号只由俯角与「译文字号」定。默认 1。",
+            "en": "Zoom of the frame: 1 is the framing the reference pitch defines; higher pulls the camera back (smaller road, more of it in view, down to 60%), lower pushes in (bigger words, up to 1.67×). The zoom used to ride on the pitch, so dragging that slider felt like a zoom; now only this knob scales, and the pitch only reshapes the projection. **It scales the pillars, the runner and the road only**: the translation floats on top of the frame and does not follow it — its size comes from the pitch and Translation size alone. Default 1."
+          },
+          "min": 0.6,
+          "max": 1.8,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "spacing",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "柱子间隙",
+            "en": "Pillar gap"
+          },
+          "description": {
+            "zh-CN": "两块之间留多宽的空当（格）。块按字宽定长度，间隙只决定跳多远；行首行尾各留半个间隙，下一行从上一行的拐点外面起步，拐角处两块就不会叠在一起。默认 1.2。",
+            "en": "Empty gap between two blocks, in cells. Blocks size themselves from their text, so the gap only sets how far a hop is; half a gap is kept at both ends of a row, and the next row starts just outside the previous row’s corner, so the two blocks at a corner never overlap. Default 1.2."
+          },
+          "min": 0.1,
+          "max": 6,
+          "step": 0.05,
+          "defaultValue": 1.2
+        },
+        {
+          "key": "pillarHeight",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "柱子高度",
+            "en": "Pillar height"
+          },
+          "description": {
+            "zh-CN": "柱顶离地多高（格）。高柱子让跳台像悬浮的方块，矮柱子更像地基。**字多大也由它定**：柱顶那块面跟着柱高一起长，字盒是面的固定几成，于是调高柱子 = 调大字号（字与面同比例，永远不会顶出框）。柱高是整屏一个数，不跟着字长变；文字贴在侧面时，柱高就是端头那面墙的高，柱子会在这个值上再长一档，字才装得下——字多的块只把那面墙撑宽，不会把柱子顶得更高。默认 1.9。",
+            "en": "How tall pillars stand, in cells. Tall ones read as floating blocks, short ones as footings. **It also sets the type size**: the top face grows with the height and the type box is a fixed share of that face, so a taller pillar means bigger words (box and face scale together, so words never spill). The height is one number per screen and never follows the words; with the text on the side face this is the end wall’s height, raised one notch so the words fit — a longer word only widens that wall, it never makes a taller pillar. Default 1.9."
+          },
+          "min": 0.2,
+          "max": 3,
+          "step": 0.05,
+          "defaultValue": 1.9
+        },
+        {
+          "key": "restGap",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "歇脚柱",
+            "en": "Rest pillar"
+          },
+          "description": {
+            "zh-CN": "两行之间隔了多久（秒）就在行末立一根**无字的圆柱**：唱完最后一个字，小人跳到它上面歇着，下一行开口前才起跳——间奏里他歇在自己这一行的行末，不会提前站到下一行首块上。0 = 只要两跳塞得下就立（空档再窄就没有站的时间，那时直接跨到下一行首块）；默认 1.75。",
+            "en": "How long a gap between two lines (seconds) must be before a **blank cylinder** stands at the end of the row: when the line is sung he hops onto it and rests there until just before the next line starts, so during an interlude he waits at his own row’s end instead of standing on the next row’s first block. 0 = stand one whenever the two hops fit (a gap narrower than that has no room to stand, and he simply crosses over); default 1.75."
+          },
+          "min": 0,
+          "max": 10,
+          "step": 0.05,
+          "defaultValue": 1.75
+        },
+        {
+          "key": "pillarSpring",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "柱子弹性",
+            "en": "Pillar bounce"
+          },
+          "description": {
+            "zh-CN": "柱子受力后的那一下：小人**落地**把它踩沉下去（默认沉 0.45 格），**起跳**时它弹回来、冲过头一点，再做几下越来越小的振动（约 1 秒内停住）。默认 1；0 = 柱子纹丝不动（老样子），2 = 夸张的一沉一弹。小人踩在柱顶上，所以他跟着柱子一起沉、一起弹。",
+            "en": "How much the pillars react to the runner: on **landing** the block is pressed down (0.45 cells by default), on **take-off** it springs back, overshoots a little, then jitters in ever smaller swings until it settles (within about a second). Default 1; 0 keeps the pillars perfectly still, 2 is an exaggerated dip and spring. The runner stands on the top face, so he sinks and springs with it."
+          },
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1
+        },
+        {
+          "key": "textFace",
+          "type": "select",
+          "group": {
+            "zh-CN": "文字",
+            "en": "Text"
+          },
+          "label": {
+            "zh-CN": "文字所在面",
+            "en": "Text face"
+          },
+          "description": {
+            "zh-CN": "字贴在方块的哪一个面上：顶面（躺在柱顶，随投影斜切）、正面（沿路那一长条面）、侧面（端头那面，字立着读）或悬浮在柱子上方（不随面变形，最好读）。柱子跟着字长：那一面按这块字的长宽比反推大小，所以字永远装得下、永远正正落在面心（四档面同一套算法）。顶面 / 正面那档块沿路变长、柱顶跟着变宽；侧面那档只有端头那面墙跟着字宽，沿路的柱身厚度固定，柱子于是是一根长方块而不是方柱；悬浮那档柱顶跟着长宽。",
+            "en": "Which face the words sit on: the top face (lying flat, sheared by the projection), the front face (the long face along the road), the side face (the end cap, where the words read upright) or floating above the block (upright, easiest to read). Blocks grow with their words: the face is derived from the type box’s aspect, so the words always fit and always land dead centre on that face — the same rule for all four faces. Top and front blocks lengthen along the road and widen the top face; on the side face only the end wall follows the words while the depth along the road stays fixed, so a pillar stays a long block instead of a cube; the floating face grows the top face with it."
+          },
+          "options": [
+            {
+              "value": "top",
+              "label": {
+                "zh-CN": "顶面",
+                "en": "Top"
+              }
+            },
+            {
+              "value": "front",
+              "label": {
+                "zh-CN": "正面（沿路那面）",
+                "en": "Front (along the road)"
+              }
+            },
+            {
+              "value": "side",
+              "label": {
+                "zh-CN": "侧面（端头）",
+                "en": "Side (end cap)"
+              }
+            },
+            {
+              "value": "above",
+              "label": {
+                "zh-CN": "上方（悬浮）",
+                "en": "Above (floating)"
+              }
+            }
+          ],
+          "defaultValue": "top"
+        },
+        {
+          "key": "chunkChars",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "每块字数",
+            "en": "Chars per block"
+          },
+          "description": {
+            "zh-CN": "一根柱子最多写几个字（**只对中文有用**）：2 是一两个字的碎步（默认），3 / 4 是一块扛三四个字，柱子更长、跳得更少；1 想让每个字跳一次，但长句里会被「一行最多几块」的上限夹回 2（10 个字的句子至少 2 字一块）。英文只在空格处断，一个单词整根柱子扛下来，这个旋钮对英文不起作用。",
+            "en": "How many characters one pillar may hold (**Chinese only**): 2 gives blocks of one or two (default), 3 / 4 put three or four on a pillar for longer blocks and fewer hops; 1 wants one hop per character, but on long lines the \"blocks per row\" ceiling pushes it back to 2 (a 10-character line is at least two characters per block). English only breaks at spaces and keeps a whole word on one pillar, so this has no effect there."
+          },
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "defaultValue": 2
+        },
+        {
+          "key": "preferPair",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "长词切细",
+            "en": "Split long words"
+          },
+          "description": {
+            "zh-CN": "1 = 超过「每块字数」的中文词再切小（推荐），0 = 一个词一块，长句会变得笨重。英文单词无论开不开都不拆。",
+            "en": "1 splits Chinese words longer than \"chars per block\" (recommended); 0 keeps a whole word on one pillar and makes long lines heavy. English words are never split either way."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "defaultValue": 1
+        },
+        {
+          "key": "translationMode",
+          "type": "select",
+          "group": {
+            "zh-CN": "译文",
+            "en": "Translation"
+          },
+          "label": {
+            "zh-CN": "译文显示",
+            "en": "Translation"
+          },
+          "description": {
+            "zh-CN": "画面中部显示这一句的**译文**（不带逐字动画，换句时轻轻淡进来）。柱顶的字照旧跳，这一层只是浮在柱子后面的一块注解——柱子和小人压在它上面，所以它永远不会盖住正在跳的那一行。罗马音那一档取的是同一句的罗马音。",
+            "en": "Draws this line’s **translation** across the middle of the frame (no per-word animation; it only fades in when the line changes). The pillars keep hopping either way, and they sit in front of it, so this layer never covers the row being sung. The romanization option shows this line’s romanization instead."
+          },
+          "options": [
+            {
+              "value": "translation",
+              "label": {
+                "zh-CN": "显示译文",
+                "en": "Translation"
+              }
+            },
+            {
+              "value": "romanization",
+              "label": {
+                "zh-CN": "显示罗马音",
+                "en": "Romanization"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "zh-CN": "不显示",
+                "en": "Off"
+              }
+            }
+          ],
+          "defaultValue": "translation"
+        },
+        {
+          "key": "translationSize",
+          "type": "number",
+          "group": {
+            "zh-CN": "译文",
+            "en": "Translation"
+          },
+          "label": {
+            "zh-CN": "译文字号",
+            "en": "Translation size"
+          },
+          "description": {
+            "zh-CN": "译文的字号（相对柱顶那块字）。一比一就与柱子上的字一样高；再大一档就要往两边折行，行数上限到了字号会自己收一档——装不下的字不会凭空消失，只会缩到看得清为止。尺子取的是**镜头距离为 1** 时柱顶那块字：推近拉远只放大柱子，译文不跟着变（只有「俯角」会同步改它）。",
+            "en": "Type size of the translation, relative to the words on the pillars. At 1 it stands as tall as a pillar’s word; larger means more rows (and the size steps down once the row cap is reached — nothing is dropped, it only shrinks until it reads). The yardstick is that word at **camera distance 1**: pulling the camera in or back scales the pillars only, never the translation (only the pitch also moves it)."
+          },
+          "min": 0.5,
+          "max": 3,
+          "step": 0.05,
+          "defaultValue": 1.05
+        },
+        {
+          "key": "translationRows",
+          "type": "number",
+          "group": {
+            "zh-CN": "译文",
+            "en": "Translation"
+          },
+          "label": {
+            "zh-CN": "最多几行",
+            "en": "Row cap"
+          },
+          "description": {
+            "zh-CN": "这块译文最多折几行：到了上限就缩小字号（不会丢字）。三行以上会盖到柱子顶上的字，画面挤的时候调小一档。",
+            "en": "How many rows the translation may wrap into before its size steps down (no text is dropped). Three or more rows reach the words on the pillars; turn it down when the frame feels crowded."
+          },
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "defaultValue": 3
+        },
+        {
+          "key": "translationAlign",
+          "type": "select",
+          "group": {
+            "zh-CN": "译文",
+            "en": "Translation"
+          },
+          "label": {
+            "zh-CN": "译文排版",
+            "en": "Translation alignment"
+          },
+          "description": {
+            "zh-CN": "整块译文钉在画面的哪一头，也决定它钉住自己哪一头。**顶部对齐**（默认）：第一行的上边缘贴着窗口上沿，多折出来的行往下长；**中心对齐**：块心落在窗口正中，行数变了上下各长一半；**底部对齐**：最后一行的下边缘贴着窗口下沿，多的行往上长——和画面底部那条字幕的位置一致。「排版偏移」是在这个位置上再挪多少，两者互不抢戏。",
+            "en": "Which edge of the frame the block is pinned to, and which end of itself it pins there. **Top** (default): the first row’s top edge sits on the frame’s top edge, extra rows grow downward; **Center**: the block’s middle sits in the middle of the frame, growing both ways; **Bottom**: the last row’s bottom edge sits on the frame’s bottom edge with extra rows growing upward, in line with a bottom subtitle. The offset slider then moves it from there — neither knob steals the other’s job."
+          },
+          "options": [
+            {
+              "value": "top",
+              "label": {
+                "zh-CN": "顶部对齐",
+                "en": "Top"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "zh-CN": "中心对齐",
+                "en": "Center"
+              }
+            },
+            {
+              "value": "bottom",
+              "label": {
+                "zh-CN": "底部对齐",
+                "en": "Bottom"
+              }
+            }
+          ],
+          "defaultValue": "top"
+        },
+        {
+          "key": "translationOffset",
+          "type": "number",
+          "group": {
+            "zh-CN": "译文",
+            "en": "Translation"
+          },
+          "label": {
+            "zh-CN": "排版偏移",
+            "en": "Offset"
+          },
+          "description": {
+            "zh-CN": "把整块译文往上 / 往下挪多少，**单位是窗口高度**：0 就钉在「译文排版」说的那条线上——顶部对齐时第一行的上边缘正好贴着窗口上沿，底部对齐时最后一行的下边缘贴着下沿，中心对齐时块心落在窗口正中。正值往上、负值往下，±0.8 就挪掉 0.8 个窗口高，够把字整个拉出画面。默认 0。",
+            "en": "How far the block moves up or down, **in window heights**. At 0 it sits exactly on the line its alignment names — top alignment puts the first row’s top edge on the frame’s top edge, bottom alignment puts the last row’s bottom edge on the bottom edge, centre puts the block’s middle in the middle of the frame. Positive moves up, negative down; ±0.8 shifts it by 0.8 of the window height, enough to push the type off screen. Default 0."
+          },
+          "min": -0.8,
+          "max": 0.8,
+          "step": 0.05,
+          "defaultValue": 0
+        },
+        {
+          "key": "translationOpacity",
+          "type": "number",
+          "group": {
+            "zh-CN": "译文",
+            "en": "Translation"
+          },
+          "label": {
+            "zh-CN": "译文透明度",
+            "en": "Translation opacity"
+          },
+          "description": {
+            "zh-CN": "译文有多实。80% 是默认：字读得清，又看得出柱子从字后面过。调到 100% 就是一层实心的注解，调低则更像印在背景上的一层底纹。",
+            "en": "How solid the translation reads. 80% by default: legible, while the pillars still pass behind it. 100% is a solid gloss; lower reads as a watermark."
+          },
+          "min": 0.15,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.8
+        },
+        {
+          "key": "translationPerspective",
+          "type": "select",
+          "group": {
+            "zh-CN": "译文",
+            "en": "Translation"
+          },
+          "label": {
+            "zh-CN": "译文透视",
+            "en": "Translation perspective"
+          },
+          "description": {
+            "zh-CN": "译文要不要跟着「镜头」的俯角往地面里倒——它本来就该是一层铺在脚下的地砖。「关闭」是正面对着镜头的一片字（最好读）；「整体」把整块字当一张平面一起压扁；「逐字」让透视作用到每个字上，一行行躺在地上的那种。**变形量由俯角同步给**：俯角大（更接近俯视）时这块字更像正对着镜头的一片、压扁与侧倾都很浅，读得更清；俯角小（更接近平视）时它被压得更扁、歪得更厉害、近大远小也更明显，真像远处地上的一条。默认俯角那一档就是这一直以来的样子，不另设角度。",
+            "en": "Whether the translation tips into the ground by the camera pitch — it is a sheet lying underfoot. Off keeps the words square to the screen (easiest to read); Whole flattens the block as one plane; Per glyph warps each character, as rows of type really would lie on the ground. **How strong the warp is comes from the pitch**: a high pitch (closer to looking straight down) leaves the block nearly square to the screen with only a shallow squash and lean, so it stays easy to read; a low pitch (closer to eye level) squashes it harder, leans it further and deepens the near-big/far-small taper, like a strip of type on distant ground. The default pitch is exactly what this has always looked like — no second angle."
+          },
+          "options": [
+            {
+              "value": "off",
+              "label": {
+                "zh-CN": "关闭",
+                "en": "Off"
+              }
+            },
+            {
+              "value": "block",
+              "label": {
+                "zh-CN": "整体透视",
+                "en": "Whole block"
+              }
+            },
+            {
+              "value": "glyph",
+              "label": {
+                "zh-CN": "逐字透视",
+                "en": "Per glyph"
+              }
+            }
+          ],
+          "defaultValue": "glyph"
+        },
+        {
+          "key": "pillarOpacity",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "柱子透明度",
+            "en": "Pillar opacity"
+          },
+          "description": {
+            "zh-CN": "柱子正面与顶面有多实（柱顶的字不吃这一档）。100% 是一整面实墙，压在译文上就真的挡住；调低就透出后面的画面与译文，柱子从「挡住译文的墙」变成压在字上的一层玻璃。**滑到 0 就整面消失**，只剩棱线勾出的轮廓。默认 80%——写字的这一面本来就该看得见背后的东西。",
+            "en": "How solid the front and top faces read (the words on top are unaffected). 100% is a solid wall that really does hide the translation; lower lets the frame and the type show through, so a pillar becomes a pane of glass. **At 0 the face is gone**, leaving only the outline the edges draw. Default 80% — the writing face is meant to let the scene behind it through."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.8
+        },
+        {
+          "key": "pillarSideOpacity",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "侧面填充透明度",
+            "en": "Side fill opacity"
+          },
+          "description": {
+            "zh-CN": "柱子侧面（端头那面墙，也含歇脚圆柱的右半边）的填充有多实。侧面本来就比正面淡一档，单独给一根滑杆，是因为两根拴在一起时正面调淡、侧壁就先没影了，柱子看着像缺了一面。默认 80%（跟着正面走）；拧到 100% 侧面和正面一样实，**拧到 0 侧壁整个消失**，只剩一条棱。",
+            "en": "How solid the side faces read (the end wall, plus the right half of a rest cylinder). The side is a notch lighter than the front by design; it gets its own slider because when the two were tied together, thinning the front made the sidewalls vanish first and the block looked like it was missing a wall. Default 80% (tracks the front); at 100% the side matches the front, **at 0 the sidewall is gone** and only the edge is left."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.8
+        },
+        {
+          "key": "pillarEdgeOpacity",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "棱线透明度",
+            "en": "Edge opacity"
+          },
+          "description": {
+            "zh-CN": "柱子轮廓那圈描边有多实。以前它跟着正面一起算，于是「柱子透明度」拉到 100% 也只是面变实、边仍旧半透明，整根柱子看着还是薄薄一层、盖不住译文。现在它自己一档：想要实心柱子就把这两根都推到头；**拉到 0 连轮廓一起消失**，柱子上只剩字。默认 80%。",
+            "en": "How solid the outlines around the blocks read. This used to ride on the front-face value, so even at 100% pillar opacity the faces went solid while the edges stayed translucent and the block still read as a thin film that could not hide the translation. It now has its own slider: for a truly solid block, push both this and the face value to the top; **at 0 the outline goes too** and only the words are left. Default 80%."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.8
+        },
+        {
+          "key": "otherRowOpacity",
+          "type": "number",
+          "group": {
+            "zh-CN": "跳台",
+            "en": "Pillars"
+          },
+          "label": {
+            "zh-CN": "其他行浓淡",
+            "en": "Other rows"
+          },
+          "description": {
+            "zh-CN": "正在写的那一行是主角，上下两行（已经唱完的、等着接的）按这一档淡下去。100% 与当前行一模一样——三行完全同色，画面像一整片台阶；默认 90% 只把上下两行压淡一点点——台阶仍是整片铺开的样子，正在跳的那一行又高出一档；调小就一直退到只剩当前行。它乘在上面三根透明度之上，所以「柱子调实、其他行仍旧分得开」也是这一根说了算。",
+            "en": "The row being sung is the lead; the row just finished and the row waiting above fade by this much. 100% makes all three rows identical — the frame reads as one continuous staircase; 90% by default only dips the other two, so the staircase still reads as one surface while the hopping row stands out a notch; lower fades them away until only the current row is left. It multiplies the three opacity sliders above, so \"solid pillars that still separate the rows\" is this knob’s call."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.9
+        },
+        {
+          "key": "translationGlow",
+          "type": "number",
+          "group": {
+            "zh-CN": "译文",
+            "en": "Translation"
+          },
+          "label": {
+            "zh-CN": "译文辉光",
+            "en": "Translation glow"
+          },
+          "description": {
+            "zh-CN": "字周围那圈光：取主题的强调色，按这块字的外轮廓晕开一圈（不是背后垫一块底）。0 = 不发光，只留细描边；越大光越亮、晕得越开。深色画面里字会像自己亮着。",
+            "en": "A halo around the letters in the theme’s accent colour, following the block’s outline (not a plate behind it). 0 leaves just the thin outline; higher makes it brighter and wider, so the words seem to light themselves on a dark frame."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.28
+        },
+        {
+          "key": "flySeconds",
+          "type": "number",
+          "group": {
+            "zh-CN": "小人",
+            "en": "Runner"
+          },
+          "label": {
+            "zh-CN": "滞空时间",
+            "en": "Air time"
+          },
+          "description": {
+            "zh-CN": "一次跳跃在空里待几**秒**（不是比例）。唱得快时这一跳几乎占满整个拍子，唱得慢时跳完就站着等下一句——快歌慢歌里「跳这一下」本身一样快。",
+            "en": "How many **seconds** one hop stays in the air (not a share). On fast lyrics the hop fills almost the whole beat; on slow ones it lands and waits — the hop itself keeps the same speed either way."
+          },
+          "min": 0.1,
+          "max": 1.2,
+          "step": 0.05,
+          "defaultValue": 0.45
+        },
+        {
+          "key": "runnerScale",
+          "type": "number",
+          "group": {
+            "zh-CN": "小人",
+            "en": "Runner"
+          },
+          "label": {
+            "zh-CN": "小人尺寸",
+            "en": "Runner size"
+          },
+          "description": {
+            "zh-CN": "小人有多高（倍，相对他自己的基准身高）。跳一跳里人是主角：默认 1.2，比一根柱子还高一头；拧到最小就只剩一个小棋子。头顶的地方是算进画面预算的，拧大只会让整屏的柱子让出一点空间，人不会顶出画面。",
+            "en": "How tall the runner stands, as a multiple of his base height. In hopscotch the runner is the star: 1.2 by default, a head taller than a pillar; turn it down and he shrinks to a small piece. The room above his head is part of the frame budget, so raising this only gives the pillars a little less room — he never pokes out of the frame."
+          },
+          "min": 0.2,
+          "max": 2,
+          "step": 0.05,
+          "defaultValue": 1.2
+        },
+        {
+          "key": "arc",
+          "type": "number",
+          "group": {
+            "zh-CN": "小人",
+            "en": "Runner"
+          },
+          "label": {
+            "zh-CN": "跳跃高度",
+            "en": "Hop arc"
+          },
+          "description": {
+            "zh-CN": "跳跃高度（格）：腾空那一段抬多高。默认 1.2，约半根柱子——看得清是跳过去的，又不会像飞。0 是贴地滑过去。",
+            "en": "How high the runner leaps, in cells: how far the arc lifts him. Default 1.2, about half a pillar — clearly a hop, not a flight. 0 slides along the ground."
+          },
+          "min": 0,
+          "max": 2.4,
+          "step": 0.05,
+          "defaultValue": 1.2
+        },
+        {
+          "key": "trail",
+          "type": "number",
+          "group": {
+            "zh-CN": "外观",
+            "en": "Looks"
+          },
+          "label": {
+            "zh-CN": "跳跃轨迹",
+            "en": "Hop trail"
+          },
+          "description": {
+            "zh-CN": "跳过的地方留多清楚的虚线；落地那一瞬在柱顶铺开的冲击环与飞尘也跟着它一起浓淡。0 只留灰疙瘩。刚跳过的那一跳最实，往后随时间淡下去——淡多久跟着这一行的节奏走，唱得快淡得快。",
+            "en": "How visible the trail of past hops is; the impact ring and dust that burst on the pillar top at each landing follow it too. 0 leaves only fading dots. The hop just made is the brightest and older ones fade away — the fade follows this line’s pace, quicker when the singing is quick."
+          },
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "defaultValue": 0.5
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:vinyl-disc:disc",
+      "label": "黑胶唱片",
+      "packageId": "vinyl-disc",
+      "id": "disc",
+      "version": "1.8.0",
+      "origin": "community",
+      "defaults": {
+        "discSide": "right",
+        "discSize": 0.62,
+        "spinSeconds": 20,
+        "labelRatio": 0.6,
+        "showSpindle": false,
+        "textAlign": "left",
+        "showArm": true,
+        "sheen": true,
+        "halo": "cover",
+        "textScale": 1.25,
+        "showNext": true
+      },
+      "fields": [
+        {
+          "key": "discSide",
+          "type": "select",
+          "defaultValue": "right",
+          "label": {
+            "zh-CN": "唱片位置",
+            "en": "Disc side"
+          },
+          "description": {
+            "zh-CN": "唱片在歌词的哪一侧",
+            "en": "Which side of the lyrics the disc sits on"
+          },
+          "options": [
+            {
+              "value": "left",
+              "label": {
+                "zh-CN": "左侧",
+                "en": "Left"
+              }
+            },
+            {
+              "value": "right",
+              "label": {
+                "zh-CN": "右侧",
+                "en": "Right"
+              }
+            }
+          ]
+        },
+        {
+          "key": "discSize",
+          "type": "number",
+          "defaultValue": 0.62,
+          "min": 0.3,
+          "max": 1,
+          "step": 0.01,
+          "label": {
+            "zh-CN": "唱片大小",
+            "en": "Disc size"
+          },
+          "description": {
+            "zh-CN": "唱片直径占播放区高度的比例",
+            "en": "Disc diameter as a fraction of the stage height"
+          }
+        },
+        {
+          "key": "spinSeconds",
+          "type": "number",
+          "defaultValue": 20,
+          "min": 6,
+          "max": 60,
+          "step": 1,
+          "label": {
+            "zh-CN": "旋转一圈（秒）",
+            "en": "Spin period (s)"
+          },
+          "description": {
+            "zh-CN": "真黑胶 33⅓ 转约 1.8 秒一圈；默认放慢到 20 秒更像装饰",
+            "en": "A real 33⅓ rpm record turns once every 1.8s; 20s looks calmer"
+          }
+        },
+        {
+          "key": "labelRatio",
+          "type": "number",
+          "defaultValue": 0.6,
+          "min": 0.5,
+          "max": 0.85,
+          "step": 0.01,
+          "label": {
+            "zh-CN": "封面占比",
+            "en": "Cover size"
+          },
+          "description": {
+            "zh-CN": "碟心封面占唱片直径的比例",
+            "en": "The cover label as a fraction of the disc diameter"
+          }
+        },
+        {
+          "key": "showSpindle",
+          "type": "boolean",
+          "defaultValue": false,
+          "label": {
+            "zh-CN": "中心孔（黑色圆点）",
+            "en": "Spindle hole"
+          },
+          "description": {
+            "zh-CN": "盖在封面正中的黑色转轴孔圆点，关掉后封面完整无孔",
+            "en": "The small black spindle dot on the cover; off leaves the artwork intact"
+          }
+        },
+        {
+          "key": "textAlign",
+          "type": "select",
+          "defaultValue": "left",
+          "label": {
+            "zh-CN": "歌词对齐",
+            "en": "Lyric alignment"
+          },
+          "description": {
+            "zh-CN": "歌词区内部的对齐方式（不影响唱片位置）",
+            "en": "Alignment inside the lyric area, not the disc side"
+          },
+          "options": [
+            {
+              "value": "left",
+              "label": {
+                "zh-CN": "居左",
+                "en": "Left"
+              }
+            },
+            {
+              "value": "center",
+              "label": {
+                "zh-CN": "居中",
+                "en": "Centered"
+              }
+            }
+          ]
+        },
+        {
+          "key": "showArm",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "唱臂",
+            "en": "Tonearm"
+          },
+          "description": {
+            "zh-CN": "播放时落在唱片上，暂停时抬起",
+            "en": "Rests on the disc while playing, lifts on pause"
+          }
+        },
+        {
+          "key": "sheen",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "高光光泽",
+            "en": "Sheen"
+          },
+          "description": {
+            "zh-CN": "碟面上一道固定的反光",
+            "en": "A fixed light reflection on the disc"
+          }
+        },
+        {
+          "key": "halo",
+          "type": "select",
+          "defaultValue": "cover",
+          "label": {
+            "zh-CN": "弥散投影",
+            "en": "Diffuse glow"
+          },
+          "description": {
+            "zh-CN": "唱片背后的柔和光晕；跟随封面会取当前封面的主色",
+            "en": "A soft halo behind the disc; “cover” takes the dominant colour of the artwork"
+          },
+          "options": [
+            {
+              "value": "off",
+              "label": {
+                "zh-CN": "关闭",
+                "en": "Off"
+              }
+            },
+            {
+              "value": "cover",
+              "label": {
+                "zh-CN": "跟随封面",
+                "en": "Cover colour"
+              }
+            },
+            {
+              "value": "theme",
+              "label": {
+                "zh-CN": "主题色",
+                "en": "Theme colour"
+              }
+            }
+          ]
+        },
+        {
+          "key": "textScale",
+          "type": "number",
+          "defaultValue": 1.25,
+          "min": 0.6,
+          "max": 1.8,
+          "step": 0.05,
+          "label": {
+            "zh-CN": "歌词字号",
+            "en": "Lyric size"
+          }
+        },
+        {
+          "key": "showNext",
+          "type": "boolean",
+          "defaultValue": true,
+          "label": {
+            "zh-CN": "显示后续歌词",
+            "en": "Upcoming lines"
+          },
+          "description": {
+            "zh-CN": "当前句之后的歌词行（多行歌词视图）",
+            "en": "Lines after the current one in the multi-line view"
+          }
+        }
+      ],
+      "hostLayers": {
+        "background": true,
+        "subtitles": false
+      }
+    },
+    {
+      "mode": "mod:visualizer-prompt:prompt",
+      "label": "提示词",
+      "packageId": "visualizer-prompt",
+      "id": "prompt",
+      "version": "1.0.1",
+      "origin": "beta",
+      "defaults": {},
+      "fields": [],
+      "hostLayers": {
+        "background": true,
+        "subtitles": true
+      }
+    },
+    {
+      "mode": "mod:visualizer-kinetic:kinetic",
+      "label": "文字PV",
+      "packageId": "visualizer-kinetic",
+      "id": "kinetic",
+      "version": "1.0.2",
+      "origin": "beta",
+      "defaults": {
+        "editorHint": ""
+      },
+      "fields": [
+        {
+          "key": "editorHint",
+          "type": "text",
+          "label": {
+            "zh-CN": "文字PV 操作台",
+            "en": "Text PV console"
+          },
+          "description": {
+            "zh-CN": "占位字段：操作台入口由 settingsPanel 自己画。",
+            "en": "Placeholder: the console entry is drawn by settingsPanel."
+          },
+          "defaultValue": ""
+        }
+      ],
+      "hostLayers": {
+        "background": false,
+        "subtitles": true
+      }
+    }
+  ],
+  "packages": [
+    {
+      "id": "visualizer52hz",
+      "name": "52Hz",
+      "version": "1.0.1",
+      "author": "Folia Mod Samples",
+      "description": "PixiJS 歌词动画：当前句整句出现并逐字点亮，每个节拍从字形轮廓外发出一圈年轮，响度决定粗细与亮度；纯音乐时从随机髓心生长。演示 visualizers + settings + ctx.audio（Folium 1.2）+ 思索教程（ponder.targets），以及模组自带第三方库（vendor/pixi.min.mjs）。",
+      "source": null,
+      "sourceCommit": null,
+      "origin": "official",
+      "channel": "release",
+      "sha256": "84dd3e513dc78a255fcddbd5434a030d9b2ed5d5a030bd91fb5c162d532b9cef",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "visualizer52hz",
+        "name": "52Hz",
+        "version": "1.0.1",
+        "author": "Folia Mod Samples",
+        "description": "PixiJS 歌词动画：当前句整句出现并逐字点亮，每个节拍从字形轮廓外发出一圈年轮，响度决定粗细与亮度；纯音乐时从随机髓心生长。演示 visualizers + settings + ctx.audio（Folium 1.2）+ 思索教程（ponder.targets），以及模组自带第三方库（vendor/pixi.min.mjs）。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "experimental": [
+          "ponder.targets"
+        ]
+      }
+    },
+    {
+      "id": "k3panel",
+      "name": "K3Panel 商籁深度精调",
+      "version": "1.0.1",
+      "author": "Folia Mod Samples",
+      "description": "面向商籁（sonnet）动画的深度精调：通过 Folium tunings 暴露相机、逐字运动、视差、转场等 11 个原版设置未提供的倍率，出现在商籁的设置卡片下方，拖动实时生效并随导出保留。",
+      "source": null,
+      "sourceCommit": null,
+      "origin": "official",
+      "channel": "release",
+      "sha256": "16f806fb180e213224d7489bb666d50dce15f9f44c3c6eae93037795201a840a",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": false,
+      "manifest": {
+        "folium": 1,
+        "id": "k3panel",
+        "name": "K3Panel 商籁深度精调",
+        "version": "1.0.1",
+        "author": "Folia Mod Samples",
+        "description": "面向商籁（sonnet）动画的深度精调：通过 Folium tunings 暴露相机、逐字运动、视差、转场等 11 个原版设置未提供的倍率，出现在商籁的设置卡片下方，拖动实时生效并随导出保留。",
+        "client": "client.mjs",
+        "preview": "preview.jpg"
+      }
+    },
+    {
+      "id": "sample-aurora-visualizer",
+      "name": "虹光歌词动画（样例）",
+      "version": "1.0.1",
+      "author": "Folia Mod Samples",
+      "description": "通过 Folium 注册的全屏歌词动画：当前句居中展示，逐字虹光扫过。纯渲染端模组（只有 client 入口），可用于播放、预览与透明导出。",
+      "source": null,
+      "sourceCommit": null,
+      "origin": "official",
+      "channel": "release",
+      "sha256": "e75774234fc42f34a708068911d377194868a4f67afe4ae2c7e593935ec13501",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "sample-aurora-visualizer",
+        "name": "虹光歌词动画（样例）",
+        "version": "1.0.1",
+        "author": "Folia Mod Samples",
+        "description": "通过 Folium 注册的全屏歌词动画：当前句居中展示，逐字虹光扫过。纯渲染端模组（只有 client 入口），可用于播放、预览与透明导出。",
+        "client": "client.mjs",
+        "preview": "preview.jpg"
+      }
+    },
+    {
+      "id": "lizi-001-particles",
+      "name": "LIZI 001 粒子歌词",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「粒子歌词」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "e31d293d7003ebc40f78ba801be669a823d296ed352a5603520c4204295e5d93",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-001-particles",
+        "name": "LIZI 001 粒子歌词",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「粒子歌词」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-002-starfield",
+      "name": "LIZI 002 星际歌词",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「星际歌词」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "35a47d202f1032fc423d2f28b30a05cbb48b4c47f4686e6d3d311a52504489f3",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-002-starfield",
+        "name": "LIZI 002 星际歌词",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「星际歌词」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-031-cube",
+      "name": "LIZI 031 CSS 立方体",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「CSS 立方体」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "17c664c82b968fb954722eb3c24295b4a6395d217e5c71960ab3c91cca42d92b",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-031-cube",
+        "name": "LIZI 031 CSS 立方体",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「CSS 立方体」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-510-blockwall",
+      "name": "LIZI 510 积木字墙",
+      "version": "1.0.1",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「积木字墙」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "ff11d39b95e4c47ed2c5ce357d56a8d0a618260e3714dbf7ecdd3b6cf200a5da",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-510-blockwall",
+        "name": "LIZI 510 积木字墙",
+        "version": "1.0.1",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「积木字墙」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-542-thunderhead",
+      "name": "LIZI 542 雷暴云砧",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「雷暴云砧」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "f0d670c232fb2566ac21a667fbd5aafa7a21f44039cd7c06742697aa4d2c19c6",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-542-thunderhead",
+        "name": "LIZI 542 雷暴云砧",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「雷暴云砧」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-552-rainpavilion",
+      "name": "LIZI 552 烟雨江南",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「烟雨江南」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "1b5b8ef8e25a93396eab66c13d5b85d7c01efdbe49258934c9305ce8fab439b8",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-552-rainpavilion",
+        "name": "LIZI 552 烟雨江南",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「烟雨江南」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-559-highway",
+      "name": "LIZI 559 落日公路",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「落日公路」的 Folium 搬运版，保留形态自己的场景背景。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "0ae03758ba8bd70dc39435f00547b3e65afd97ea7bca593b79f0f9817e4f2c41",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-559-highway",
+        "name": "LIZI 559 落日公路",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「落日公路」的 Folium 搬运版，保留形态自己的场景背景。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-561-popart",
+      "name": "LIZI 561 波普网点",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「波普网点」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "9534e9cc2d682b37f37e98ea742b0adc9e353472cf89506d8b66797b381a736b",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-561-popart",
+        "name": "LIZI 561 波普网点",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「波普网点」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-563-arcade",
+      "name": "LIZI 563 体素街机",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「体素街机」的 Folium 搬运版，保留形态自己的场景背景。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "88df351e7ad0c90b18b01c8468f716c33365965dd09c4bafb8d38c1960e19834",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-563-arcade",
+        "name": "LIZI 563 体素街机",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「体素街机」的 Folium 搬运版，保留形态自己的场景背景。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-582-tunnel",
+      "name": "LIZI 582 隧道远光",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「隧道远光」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "23d1be5490d7a238150b346c72b92c81c9fed8b231dc6e4a6b4f2090ba2be27e",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-582-tunnel",
+        "name": "LIZI 582 隧道远光",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「隧道远光」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-604-noir",
+      "name": "LIZI 604 黑色电影",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「黑色电影」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "bd1676f21732af70bdeacaf9a2d669c2980935f4d51e93aa727f083427c31eef",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-604-noir",
+        "name": "LIZI 604 黑色电影",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「黑色电影」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-614-portal",
+      "name": "LIZI 614 非欧传送门",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「非欧传送门」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "9cd1f8f2e28823c7a476c866eee5a3e4d590e63f4b37cd4b06ef38dbac19eba9",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-614-portal",
+        "name": "LIZI 614 非欧传送门",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「非欧传送门」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-617-underwater",
+      "name": "LIZI 617 水底教室",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「水底教室」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "7d22d729cc688d3db1d87c79f00df812849f3a085bf6532dabd26b37337e02fb",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-617-underwater",
+        "name": "LIZI 617 水底教室",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「水底教室」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-621-overpass",
+      "name": "LIZI 621 末日高架",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 形态「末日高架」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "7dfd6b9070c797105ab4879d4390154c05ffa24396ba1b037623c34664aaf136",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-621-overpass",
+        "name": "LIZI 621 末日高架",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 形态「末日高架」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "lizi-628-paperflash",
+      "name": "LIZI 628 纸页快闪",
+      "version": "1.2.1",
+      "author": "furry-maimai-fork",
+      "description": "LIZI 628「纸页快闪」的 Folium 搬运版（优化版）：保留正文报纸排版，中心词只比正文大一点；背景正文每 0.2 秒换一部分，帧率从约 1fps 提升到约 38fps。",
+      "source": "https://github.com/furry-maimai-fork/lizi-mods",
+      "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "6cb2c5e9ffab810782d760490262dda90a143f043619a68377488e622403dbfe",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-628-paperflash",
+        "name": "LIZI 628 纸页快闪",
+        "version": "1.2.1",
+        "author": "furry-maimai-fork",
+        "description": "LIZI 628「纸页快闪」的 Folium 搬运版（优化版）：保留正文报纸排版，中心词只比正文大一点；背景正文每 0.2 秒换一部分，帧率从约 1fps 提升到约 38fps。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "miside-drop",
+      "name": "MiSide 立体掉落歌词",
+      "version": "2.5.3",
+      "author": "baiyangmuzz",
+      "description": "MiSide 风格歌词动画：打字机逐字浮现，整句说完后整行坠落到地面，停留后淡出。带灰阶立体挤出、重力与触地反弹。",
+      "source": "https://github.com/baiyangmuzz/miside-drop",
+      "sourceCommit": "a9d5b1b5b52527e26fa1a8ef1be2e7b08fd3bda8",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "914926064ca0dbf7b0018b46a66374f946423b3d97ddc5eb597431c6e010e514",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "miside-drop",
+        "name": "MiSide 立体掉落歌词",
+        "version": "2.5.3",
+        "author": "baiyangmuzz",
+        "description": "MiSide 风格歌词动画：打字机逐字浮现，整句说完后整行坠落到地面，停留后淡出。带灰阶立体挤出、重力与触地反弹。",
+        "client": "client.mjs",
+        "preview": "preview.jpg"
+      }
+    },
+    {
+      "id": "wave-light",
+      "name": "动感波光",
+      "version": "1.6.0",
+      "author": "pomepii",
+      "description": "一个歌词动画模式：选中后播放页面变成一片随封面主色呼吸的「波光」——左右两侧各有一组像喇叭声波一样放大缩小、缓缓转动的同心圆波纹，颜色取自当前歌曲封面的主色；歌词与背后的超大水印共同居中，水印取当前句里最有分量的那个词（词越长、唱得越久权重越高，与内置 sonnet 排版同一套打分），外语歌的翻译显示在歌词正下方。参考 QQ 音乐的动感波光播放页；不选中则完全不出现，不影响其他模式。已适配 Folia 0.8.0（Folium 1.10），最低宿主版本 0.8.0。",
+      "source": "https://github.com/Zhangyx0824/folia-mod-wave-light",
+      "sourceCommit": "eb950c3530694533ff63acfc9d17565d2a11a858",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "66e59bb11ee36c7385d519774ab2850d8b1b5ad217827c1f3419d78d79eda6fe",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "wave-light",
+        "name": "动感波光",
+        "version": "1.6.0",
+        "author": "pomepii",
+        "description": "一个歌词动画模式：选中后播放页面变成一片随封面主色呼吸的「波光」——左右两侧各有一组像喇叭声波一样放大缩小、缓缓转动的同心圆波纹，颜色取自当前歌曲封面的主色；歌词与背后的超大水印共同居中，水印取当前句里最有分量的那个词（词越长、唱得越久权重越高，与内置 sonnet 排版同一套打分），外语歌的翻译显示在歌词正下方。参考 QQ 音乐的动感波光播放页；不选中则完全不出现，不影响其他模式。已适配 Folia 0.8.0（Folium 1.10），最低宿主版本 0.8.0。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "permissions": [],
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "cinerama",
+      "name": "巨幕歌词动画",
+      "version": "1.0.0",
+      "author": "tumuyan",
+      "description": "巨幕歌词动画：包含大字报、跑马灯带、斜切丝带等歌词效果，像LED大屏一样呈现歌词。",
+      "source": "https://cnb.cool/ai-zoomer/fork-from/folia",
+      "sourceCommit": "2498536c457f316abf1219decbb82b80faaef2b6",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "dbfe5833b8b55781e12d02fff502edb4860ee42835294d4a9628ffa9bf5c9ad1",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "cinerama",
+        "name": "巨幕歌词动画",
+        "version": "1.0.0",
+        "author": "tumuyan",
+        "description": "巨幕歌词动画：包含大字报、跑马灯带、斜切丝带等歌词效果，像LED大屏一样呈现歌词。",
+        "client": "client.mjs",
+        "preview": "preview.jpg"
+      }
+    },
+    {
+      "id": "lizi-imessage-504",
+      "name": "已发送 · iMessage 歌词",
+      "version": "1.0.0",
+      "author": "LIZI",
+      "description": "LIZI 形态 504「已发送」：歌词变成 iMessage 聊天，逐字点亮、气泡上浮、灵动岛与语音条随音乐起伏，并带八机位自动运镜。纯渲染端歌词动画，无权限。",
+      "source": "https://github.com/woshi32s/folia-mod-lizi-imessage-504",
+      "sourceCommit": "14e03a2d414b8f93e71ae84650298e3ebef9c547",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "3f2134039eed875c6d627a069fd66a3c448c65ba4ee2e55226f44b95f8c17b5b",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lizi-imessage-504",
+        "name": "已发送 · iMessage 歌词",
+        "version": "1.0.0",
+        "author": "LIZI",
+        "description": "LIZI 形态 504「已发送」：歌词变成 iMessage 聊天，逐字点亮、气泡上浮、灵动岛与语音条随音乐起伏，并带八机位自动运镜。纯渲染端歌词动画，无权限。",
+        "client": "client.mjs",
+        "preview": "preview.png"
+      }
+    },
+    {
+      "id": "room",
+      "name": "房间",
+      "version": "1.0.0",
+      "author": "furry-maimai-fork",
+      "description": "薄荷绿纵深隧道歌词页：透视地毯、流星与光点、逐词在空间里浮现，支持关键词着色。",
+      "source": "https://github.com/furry-maimai-fork/room",
+      "sourceCommit": "fa94a5f86b9adff3ba9c0921c8a614fef1aef50e",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "048bdd1e3365ea893bd82d2e4d8ed621abb961b3e17ced1e379d52f97ea827c2",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "room",
+        "name": "房间",
+        "version": "1.0.0",
+        "author": "furry-maimai-fork",
+        "description": "薄荷绿纵深隧道歌词页：透视地毯、流星与光点、逐词在空间里浮现，支持关键词着色。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "wenflash",
+      "name": "文闪",
+      "version": "1.1.0",
+      "author": "furry-maimai-fork",
+      "description": "链式排版歌词动画：逐字落位、入场闪烁、纯色块与镂空、关键词流光与辉光；1.1.0 降低闪烁与合成开销，镜头跟着正在唱的字走。",
+      "source": "https://github.com/furry-maimai-fork/wenflash",
+      "sourceCommit": "ff9cadc25344afaab5407a332e7c136b0f0dac04",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "9299afae9915397af4a327507f8e8c7a9b7a609732ea146c3d8bd6046ab0fd8e",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "wenflash",
+        "name": "文闪",
+        "version": "1.1.0",
+        "author": "furry-maimai-fork",
+        "description": "链式排版歌词动画：逐字落位、入场闪烁、纯色块与镂空、关键词流光与辉光；1.1.0 降低闪烁与合成开销，镜头跟着正在唱的字走。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "stardrift",
+      "name": "星潮·银河 Stardrift",
+      "version": "1.39.0",
+      "author": "w0w1w2",
+      "description": "全屏歌词动画（星潮·银河）：背景星海随机更替，流星不时划过；正在读的字会亮起柔和的透明光圈罩住它（可开关，深浅、大小可调），歌词字在屏幕随机位置放大呈现，唱完后停留再缩小淡出。「英文不亮圈」让英文字母与数字不显示光圈（中文照常）；「屏蔽标点」让标点符号既不显示、也不亮圈。可调流星数量、星星与流星大小、字缩放与停留时间。纯渲染端模组，无需权限，支持播放、预览与透明导出。",
+      "source": "https://github.com/w0w1w2/stardrift",
+      "sourceCommit": "c931c6ec94dadcca8265ef0d816de884bf57c8f6",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "4a4cd6981075721485272c0255e7528c373927fce92c86f43120c6375a45f416",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "stardrift",
+        "name": "星潮·银河 Stardrift",
+        "version": "1.39.0",
+        "author": "w0w1w2",
+        "description": "全屏歌词动画（星潮·银河）：背景星海随机更替，流星不时划过；正在读的字会亮起柔和的透明光圈罩住它（可开关，深浅、大小可调），歌词字在屏幕随机位置放大呈现，唱完后停留再缩小淡出。「英文不亮圈」让英文字母与数字不显示光圈（中文照常）；「屏蔽标点」让标点符号既不显示、也不亮圈。可调流星数量、星星与流星大小、字缩放与停留时间。纯渲染端模组，无需权限，支持播放、预览与透明导出。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.7.21"
+      }
+    },
+    {
+      "id": "sweet-lyrics",
+      "name": "甜甜歌词",
+      "version": "2.4.0",
+      "author": "WJK",
+      "description": "甜歌 / 情歌专用的全屏歌词动画：呆萌手写体整句显示，字体发光轻、轮廓清楚；每句随机抽一种入场动画（渐显、溶解、打字机、飞入、擦开、缩放、撞击、旋入、弹跳、光晕、波浪，共 11 种）；正在唱的字放大到 1.3 倍并轻微跳动，上方一颗五角星整句常驻、跟着唱到的字移动，周围不断冒出大小不一的小星星拖尾，落后自然淡出，整句唱完才收起；未唱的字为灰色；大爱心从画面中心向外扩散、由小变大后像水泡一样炸开，另有低饱和淡色爱心层；舞台灯光每 5 秒换一组颜色（玫瑰、紫罗兰、冰蓝、青绿、琥珀），背景随灯色渐变、未照区域压暗，聚光灯随音频低频重音闪烁并左右摇摆；花朵、小爱心、四角星、圆片与气泡漂浮，涂鸦爱心随歌词展开。纯渲染端模组，不联网、不读写文件，无权限需求。",
+      "source": "https://github.com/zgp2686/sweet-lyrics",
+      "sourceCommit": "b5b3f91c941318b8cc862fb96bb13f856526dfe2",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "0187fb9c82bc5edd19262630d71563231e9f67f84ae1efd74cc008518463acbf",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "sweet-lyrics",
+        "name": "甜甜歌词",
+        "version": "2.4.0",
+        "author": "WJK",
+        "description": "甜歌 / 情歌专用的全屏歌词动画：呆萌手写体整句显示，字体发光轻、轮廓清楚；每句随机抽一种入场动画（渐显、溶解、打字机、飞入、擦开、缩放、撞击、旋入、弹跳、光晕、波浪，共 11 种）；正在唱的字放大到 1.3 倍并轻微跳动，上方一颗五角星整句常驻、跟着唱到的字移动，周围不断冒出大小不一的小星星拖尾，落后自然淡出，整句唱完才收起；未唱的字为灰色；大爱心从画面中心向外扩散、由小变大后像水泡一样炸开，另有低饱和淡色爱心层；舞台灯光每 5 秒换一组颜色（玫瑰、紫罗兰、冰蓝、青绿、琥珀），背景随灯色渐变、未照区域压暗，聚光灯随音频低频重音闪烁并左右摇摆；花朵、小爱心、四角星、圆片与气泡漂浮，涂鸦爱心随歌词展开。纯渲染端模组，不联网、不读写文件，无权限需求。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "folia": ">=0.8.0"
+      }
+    },
+    {
+      "id": "huajian",
+      "name": "花笺",
+      "version": "1.2.0",
+      "author": "wittyfunn",
+      "description": "会听歌、会读歌的歌词动画导演：实时从频谱里听出 BPM 与调性，按快慢自动切换整套镜头语言（慢歌流光、云阶，快歌心象，说唱浮名）；AI 导演读懂整首歌词后为每段编排版式、动作、氛围与烟花，伤感歌淡入淡出、线香花火，欢快歌烟花踩点炸开，同一首歌几乎不重样。强烈建议接入任意兼容 OpenAI 的 AI 接口（含本机 Ollama / LM Studio）：每首歌只问一次并记住，只发送歌名、歌手、专辑、歌词、主题名和听出的 BPM / 调性；不配 AI 时由本地规则导演。",
+      "source": "https://github.com/wittyfunn/folia-huajian",
+      "sourceCommit": "0ac9a7ec9680d63a14dbac033ff0b3dd9b919974",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "09b5fbc9bc18488f95eb0df3315bb253dcf553d401772eb147ac6ef75015b4df",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "huajian",
+        "name": "花笺",
+        "version": "1.2.0",
+        "author": "wittyfunn",
+        "description": "会听歌、会读歌的歌词动画导演：实时从频谱里听出 BPM 与调性，按快慢自动切换整套镜头语言（慢歌流光、云阶，快歌心象，说唱浮名）；AI 导演读懂整首歌词后为每段编排版式、动作、氛围与烟花，伤感歌淡入淡出、线香花火，欢快歌烟花踩点炸开，同一首歌几乎不重样。强烈建议接入任意兼容 OpenAI 的 AI 接口（含本机 Ollama / LM Studio）：每首歌只问一次并记住，只发送歌名、歌手、专辑、歌词、主题名和听出的 BPM / 调性；不配 AI 时由本地规则导演。",
+        "client": "client.mjs",
+        "permissions": [
+          "filesystem.data",
+          "net.fetch"
+        ],
+        "folia": ">=0.7.22 <0.8.0",
+        "preview": "preview.png"
+      }
+    },
+    {
+      "id": "visualizer-jump",
+      "name": "跳一跳歌词特效",
+      "version": "1.2.0",
+      "author": "tumuyan",
+      "description": "一个仿跳一跳小游戏的歌词特效。",
+      "source": "https://cnb.cool/ai-zoomer/fork-from/folia",
+      "sourceCommit": "f77181ca827f1a65c8a7c2ae5298fd1c8a44fe92",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "fe9935420867f3118b4154008c94833c99b29f3fe9218b3e28fedab6dbb79ea4",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "folia": ">=0.7.21 <0.8.0",
+        "id": "visualizer-jump",
+        "name": "跳一跳歌词特效",
+        "version": "1.2.0",
+        "author": "tumuyan",
+        "description": "一个仿跳一跳小游戏的歌词特效。",
+        "preview": "preview.png",
+        "client": "client.mjs"
+      }
+    },
+    {
+      "id": "random-pool-plus",
+      "name": "随机池＋",
+      "version": "1.1.2",
+      "author": "hy123-2",
+      "description": "宿主自带的「每首歌随机歌词动画」只在内建样式里挑，模组新增的歌词样式进不了池。本模组用 listModes 拿全部已注册样式，自建一套随机池：勾选任意样式（含模组样式），切歌时自动换一种。抽签走洗牌袋（一轮内每个样式各出现一次），再挡最近三首不重复，同一个样式的间隔稳定，不再隔两三首又撞上；播放器面板里有「随机池＋」标签可随时改池，命令面板里能重抽一次或暂停接管。",
+      "source": "https://github.com/hy123-2/random-pool-plus",
+      "sourceCommit": "038f5732c4648b5bfafe4c86519ab8f77f694bcd",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "28b725f44609f107e2fe189a88224942f239949bafb6d47d2b18baf3ee48cebd",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": false,
+      "manifest": {
+        "folium": 1,
+        "id": "random-pool-plus",
+        "name": "随机池＋",
+        "version": "1.1.2",
+        "author": "hy123-2",
+        "description": "宿主自带的「每首歌随机歌词动画」只在内建样式里挑，模组新增的歌词样式进不了池。本模组用 listModes 拿全部已注册样式，自建一套随机池：勾选任意样式（含模组样式），切歌时自动换一种。抽签走洗牌袋（一轮内每个样式各出现一次），再挡最近三首不重复，同一个样式的间隔稳定，不再隔两三首又撞上；播放器面板里有「随机池＋」标签可随时改池，命令面板里能重抽一次或暂停接管。",
+        "client": "client.mjs",
+        "preview": "preview.png",
+        "permissions": [
+          "visualizer.mode",
+          "filesystem.data"
+        ],
+        "folia": ">=0.7.22 <0.8.0"
+      }
+    },
+    {
+      "id": "vinyl-disc",
+      "name": "黑胶唱片",
+      "version": "1.8.0",
+      "author": "pomepii",
+      "description": "一个歌词动画模式：选中后播放界面出现黑胶唱片——当前歌曲的封面作碟心，播放时唱片旋转、唱臂落下，暂停时唱臂抬起、唱片停转，歌词在唱片旁排布。参考 QQ 音乐 / 网易云音乐的黑胶效果；不选中则完全不出现，不影响其他模式。",
+      "source": "https://github.com/Zhangyx0824/folia-mod-vinyl-disc",
+      "sourceCommit": "8c8a3acc4ee5d21b84bc646e60ec48f59c40922c",
+      "origin": "community",
+      "channel": "release",
+      "sha256": "1f33d80cc8a412ab4816a7faebb02f6310c48e5263d502ab79b55ef0fbf874d3",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "vinyl-disc",
+        "name": "黑胶唱片",
+        "version": "1.8.0",
+        "author": "pomepii",
+        "description": "一个歌词动画模式：选中后播放界面出现黑胶唱片——当前歌曲的封面作碟心，播放时唱片旋转、唱臂落下，暂停时唱臂抬起、唱片停转，歌词在唱片旁排布。参考 QQ 音乐 / 网易云音乐的黑胶效果；不选中则完全不出现，不影响其他模式。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "permissions": [],
+        "folia": ">=0.7.21"
+      }
+    },
+    {
+      "id": "bpm-style-director",
+      "name": "BPM 歌词样式导演",
+      "version": "1.0.0",
+      "author": "LingShiQwQ",
+      "description": "按歌曲 BPM 区间自动选择歌词动画，带可视化规则编辑、BPM 检测、单曲校正和手动接管保护。",
+      "source": "https://github.com/LingShiQwQ/folia-bpm-style-director",
+      "sourceCommit": "0620874b93087ccfb8e96392b6796c4620e119bc",
+      "origin": "beta",
+      "channel": "beta",
+      "sha256": "bad912361dbea65f0196a31362a2b1781c8f93a9ed3c264d9f26562f79e7dca1",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": false,
+      "manifest": {
+        "folium": 1,
+        "id": "bpm-style-director",
+        "name": "BPM 歌词样式导演",
+        "version": "1.0.0",
+        "description": "按歌曲 BPM 区间自动选择歌词动画，带可视化规则编辑、BPM 检测、单曲校正和手动接管保护。",
+        "client": "client.mjs",
+        "permissions": [
+          "filesystem.data"
+        ],
+        "folia": ">=0.7.22 <0.7.23",
+        "author": "LingShiQwQ",
+        "preview": "preview.png"
+      }
+    },
+    {
+      "id": "visualizer-prompt",
+      "name": "提示词",
+      "version": "1.0.1",
+      "author": "baixiao",
+      "description": "「提示词」歌词样式：一句一个小窗，逐词打字并划下划线，唱到的词带着残影飞出去，镜头跟着唱到的位置推近、横移。渲染沿用主程序那套 Pixi 运行时，单独装进一个页面，由 Folia 推歌词、主题与时间。",
+      "source": "https://github.com/baixiao0919/folia-visualizer-mods",
+      "sourceCommit": "d8422668664aa54759d2031aa8d972a85d634ebc",
+      "origin": "beta",
+      "channel": "beta",
+      "sha256": "aaabbe0ba7c2bf8e067db601b5449b0a8a65d981bf32a407056bdcafeb7df84b",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "visualizer-prompt",
+        "name": "提示词",
+        "version": "1.0.1",
+        "author": "baixiao",
+        "description": "「提示词」歌词样式：一句一个小窗，逐词打字并划下划线，唱到的词带着残影飞出去，镜头跟着唱到的位置推近、横移。渲染沿用主程序那套 Pixi 运行时，单独装进一个页面，由 Folia 推歌词、主题与时间。",
+        "client": "client.mjs",
+        "permissions": [],
+        "preview": "preview.jpg"
+      }
+    },
+    {
+      "id": "visualizer-kinetic",
+      "name": "文字PV",
+      "version": "1.0.2",
+      "author": "baixiao",
+      "description": "JIZURA 原版文字 PV 引擎：逐字排版、十二套风格（noir / crimson / caution / magenta / paper / hud / mint / specimen / transit / blueprint / rouge / mono）。样式设置面板右侧有「文字PV 操作台」按钮，一键打开整页编辑台；歌词、主题四色与字体由 Folia 自动推入，工程按歌曲自动保存，回到播放页即生效。",
+      "source": "https://github.com/baixiao0919/folia-visualizer-mods",
+      "sourceCommit": "d8422668664aa54759d2031aa8d972a85d634ebc",
+      "origin": "beta",
+      "channel": "beta",
+      "sha256": "97e9db03dca9ae846bf98dafbe5de52260cd46f9342fdc136b51d07848f8371a",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "visualizer-kinetic",
+        "name": "文字PV",
+        "version": "1.0.2",
+        "author": "baixiao",
+        "description": "JIZURA 原版文字 PV 引擎：逐字排版、十二套风格（noir / crimson / caution / magenta / paper / hud / mint / specimen / transit / blueprint / rouge / mono）。样式设置面板右侧有「文字PV 操作台」按钮，一键打开整页编辑台；歌词、主题四色与字体由 Folia 自动推入，工程按歌曲自动保存，回到播放页即生效。",
+        "client": "client.mjs",
+        "preview": "preview.jpg",
+        "permissions": [
+          "playback.control"
+        ]
+      }
+    },
+    {
+      "id": "lyric-style-switcher",
+      "name": "智能歌词样式切换",
+      "version": "1.2.1",
+      "author": "Huaq520",
+      "description": "把“随机”添加到歌词动画模式列表末尾；从 Folia 的全部官方和第三方歌词动画中随机选择，并支持每首歌随机、固定随机和本地记忆。进入本模组随机时会提示并关闭宿主的同名随机开关。",
+      "source": "https://github.com/Huaq520/lyric-style-switcher",
+      "sourceCommit": "09372321945806a844fc1caff70145b27addb10d",
+      "origin": "beta",
+      "channel": "beta",
+      "sha256": "42fd9bb840f45be9c283ce2b2d8445cf5be06ec2d588dedf92dc8689ba8ec6a1",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": true,
+      "manifest": {
+        "folium": 1,
+        "id": "lyric-style-switcher",
+        "name": "智能歌词样式切换",
+        "version": "1.2.1",
+        "author": "Huaq520",
+        "description": "把“随机”添加到歌词动画模式列表末尾；从 Folia 的全部官方和第三方歌词动画中随机选择，并支持每首歌随机、固定随机和本地记忆。进入本模组随机时会提示并关闭宿主的同名随机开关。",
+        "client": "client.mjs",
+        "preview": "preview.png",
+        "folia": ">=0.7.17 <0.8.0",
+        "permissions": [
+          "filesystem.data"
+        ]
+      }
+    },
+    {
+      "id": "antialias-ssaa-msaa",
+      "name": "超采样与多重采样抗锯齿",
+      "version": "1.1.9",
+      "author": "ACUNGER",
+      "description": "给 canvas / WebGL 歌词画布补抗锯齿：2× 超采样（管字形与贴图）与 MSAA（只抗几何边）可同时开启；两项默认关着，由用户按需开。改完设置自动重载渲染，不用再切歌词动画。带分档像素预算、视频导出保护、状态诊断与启用日志。",
+      "source": "https://github.com/ACUNGER0321/antialias-SSAA-MSAA-folia",
+      "sourceCommit": "1269cd1e6e13ea5a96ba142cefac8bf0bc234839",
+      "origin": "beta",
+      "channel": "beta",
+      "sha256": "3ff7a9608539256c0192d6d67bfee85153ac745fe1514155a0306ad44a2cec6e",
+      "license": null,
+      "client": "client.mjs",
+      "hasMain": false,
+      "registersVisualizer": false,
+      "manifest": {
+        "folium": 1,
+        "id": "antialias-ssaa-msaa",
+        "name": "超采样与多重采样抗锯齿",
+        "version": "1.1.9",
+        "author": "ACUNGER",
+        "description": "给 canvas / WebGL 歌词画布补抗锯齿：2× 超采样（管字形与贴图）与 MSAA（只抗几何边）可同时开启；两项默认关着，由用户按需开。改完设置自动重载渲染，不用再切歌词动画。带分档像素预算、视频导出保护、状态诊断与启用日志。",
+        "client": "client.mjs",
+        "preview": "preview.png",
+        "permissions": []
+      }
+    }
+  ]
+}

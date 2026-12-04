@@ -1,0 +1,253 @@
+diff --git a/src/components/visualizer/nebbia/createNebbiaRuntime.ts b/src/components/visualizer/nebbia/createNebbiaRuntime.ts
+index 532312f..eb08ae6 100644
+--- a/src/components/visualizer/nebbia/createNebbiaRuntime.ts
++++ b/src/components/visualizer/nebbia/createNebbiaRuntime.ts
+@@ -80,6 +80,7 @@ export class NebbiaRuntime {
+     private paused = false;
+     private still = false;
+     private W = 0; private H = 0;
++    private pixelRatio = 0;
+     private raf = 0;
+     private buildToken = 0;
+     private firstDrawn = false;
+@@ -249,9 +250,11 @@ export class NebbiaRuntime {
+         const { clientWidth: width, clientHeight: height } = this.input.host;
+         if (width < 1 || height < 1) return;
+         const sized = width !== this.W || height !== this.H;
++        const dpr = resolveLyricPixelRatio(Math.min(2, window.devicePixelRatio || 1), this.renderScale);
++        if (!sized && dpr === this.pixelRatio) return;
+         this.W = width;
+         this.H = height;
+-        const dpr = resolveLyricPixelRatio(Math.min(2, window.devicePixelRatio || 1), this.renderScale);
++        this.pixelRatio = dpr;
+         this.gl.resize(this.W, this.H, dpr);
+         this.mask.resize(this.W, this.H);
+         this.snow?.resize(this.W, this.H);
+diff --git a/src/components/visualizer/nebbia/nebbiaFireflyGl.ts b/src/components/visualizer/nebbia/nebbiaFireflyGl.ts
+index 7cca81c..7c41a65 100644
+--- a/src/components/visualizer/nebbia/nebbiaFireflyGl.ts
++++ b/src/components/visualizer/nebbia/nebbiaFireflyGl.ts
+@@ -81,6 +81,7 @@ void main() {
+ export class NebbiaFireflyGl {
+     private readonly vao: WebGLVertexArrayObject;
+     private readonly buf: WebGLBuffer;
++    private capacity = 0;
+     private prog: WebGLProgram | null = null;
+     private uView: WebGLUniformLocation | null = null;
+     private uHalo: WebGLUniformLocation | null = null;
+@@ -119,7 +120,11 @@ export class NebbiaFireflyGl {
+         gl.useProgram(this.prog);
+         gl.bindVertexArray(this.vao);
+         gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+-        gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * FIREFLY_FLOATS), gl.DYNAMIC_DRAW);
++        if (data.length > this.capacity) {
++            gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
++            this.capacity = data.length;
++        }
++        gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * FIREFLY_FLOATS);
+         gl.uniform2f(this.uView, W, H);
+         gl.uniform1f(this.uHalo, Math.max(0.05, fireflyParams.halo));
+         gl.enable(gl.BLEND);
+diff --git a/src/components/visualizer/nebbia/nebbiaGl.ts b/src/components/visualizer/nebbia/nebbiaGl.ts
+index 8aa16fa..f8a42de 100644
+--- a/src/components/visualizer/nebbia/nebbiaGl.ts
++++ b/src/components/visualizer/nebbia/nebbiaGl.ts
+@@ -67,6 +67,7 @@ export class NebbiaGl {
+     /** 雾上水珠纹理是不是还是对的：换尺寸后、精灵贴图加载好之前画的都不算，下一帧照画。 */
+     private fieldValid = false;
+     private instData = new Float32Array(0);
++    private instCapacity = 0;
+     /** 主题配色：编好之前先记下，编好时补上。 */
+     private palette: number[][] | null = null;
+     /** 透明时雾的颜色（0..1 的 RGB），跟主题日夜。 */
+@@ -219,12 +220,16 @@ export class NebbiaGl {
+             else {
+                 if (this.instData.length < inst.length) this.instData = new Float32Array(Math.ceil(inst.length * 1.5));
+                 this.instData.set(inst);
+-                data = this.instData.subarray(0, inst.length);
++                data = this.instData;
+             }
+             gl.useProgram(this.build.programs.sprite);
+             gl.bindVertexArray(this.spriteVao);
+             gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf);
+-            gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
++            if (data.length > this.instCapacity) {
++                gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
++                this.instCapacity = data.length;
++            }
++            gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, inst.length);
+             gl.uniform2f(this.uView, this.W, this.H);
+             gl.enable(gl.BLEND);
+             gl.blendFuncSeparate(gl.ONE_MINUS_DST_COLOR, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+diff --git a/src/components/visualizer/nebbia/nebbiaMask.ts b/src/components/visualizer/nebbia/nebbiaMask.ts
+index b9da8ed..24b18c9 100644
+--- a/src/components/visualizer/nebbia/nebbiaMask.ts
++++ b/src/components/visualizer/nebbia/nebbiaMask.ts
+@@ -33,6 +33,7 @@ export class NebbiaMask {
+     ice: number[] | null = null;
+     /** 写好的笔画段多，用的地方（雪水、凝露被吸走）也只每 0.05 秒用一次：每 WET_EVERY 秒才重收一次，中间几帧沿用上次的。 */
+     private wetAt = -Infinity;
++    private previousTime = -Infinity;
+ 
+     resize(W: number, H: number) {
+         this.H = H;
+@@ -41,6 +42,10 @@ export class NebbiaMask {
+ 
+     /** `rainSize` 是大雨点的大小倍数（tuning.rainBig × 雨点强度）。 */
+     draw(laid: LaidLine[], T: number, now: number, tuning: NebbiaTuning, motion: NebbiaGlassMotion, hits: NebbiaHits, rainSize: number) {
++        if (T < this.previousTime) {
++            for (const line of laid) if (line.wipe === null) line.wipe = undefined;
++        }
++        this.previousTime = T;
+         const { ctx } = this;
+         ctx.clear();
+         this.breath.begin();
+@@ -53,6 +58,9 @@ export class NebbiaMask {
+         laid.forEach((line, i) => {
+             if (line.breathAt < Infinity) this.breath.drawLine(line, i, T, line.breathAt, line.breathUntil, line.breathDur, true);
+             if (line.appearBreathAt < Infinity) this.breath.drawLine(line, i, T, line.appearBreathAt, line.appearBreathUntil, NEBBIA_FIXED.breathSpread, false);
++            const breathDone = line.breathAt === Infinity || T >= Math.max(line.breathUntil, line.breathAt + line.breathDur) + NEBBIA_FIXED.breathFade;
++            const appearDone = line.appearBreathAt === Infinity || T >= Math.max(line.appearBreathUntil, line.appearBreathAt + NEBBIA_FIXED.breathSpread) + NEBBIA_FIXED.breathFade;
++            if (breathDone && appearDone) line.breath = undefined;
+             if (T >= line.t - 0.5) this.drawLine(ink, line, i, T, tuning);
+         });
+         this.breath.end();
+@@ -85,7 +93,11 @@ export class NebbiaMask {
+         // 拖痕不留印子：让位淡掉时一起淡掉
+         const vs = back * yf;
+         const vbw = (1 - smooth(clamp((T - t0 - w.dur - 0.5 - beadHold) / (refog * 3)))) * yf;
+-        if (vbw <= 0.002 && vw <= 0.002) return;
++        if (vbw <= 0.002 && vw <= 0.002) {
++            // Null keeps completed wipes from being rebuilt until playback seeks back.
++            line.wipe = null;
++            return;
++        }
+         const alive = ue <= 0 ? null : (x: number, y: number) => (isSwept(w, ue, x, y) ? 0 : 1);
+         for (const c of line.chars) drawChar(ink, c, T, ue <= 0 ? ym : vw, ue <= 0 ? yf : vbw, alive);
+         if (ue <= 0) return;
+diff --git a/src/components/visualizer/nebbia/nebbiaMaskGl.ts b/src/components/visualizer/nebbia/nebbiaMaskGl.ts
+index 446be3d..493a138 100644
+--- a/src/components/visualizer/nebbia/nebbiaMaskGl.ts
++++ b/src/components/visualizer/nebbia/nebbiaMaskGl.ts
+@@ -48,6 +48,7 @@ export class NebbiaMaskGl {
+     private prog: WebGLProgram | null = null;
+     private readonly vao: WebGLVertexArrayObject;
+     private readonly buf: WebGLBuffer;
++    private capacity = 0;
+     private uView: WebGLUniformLocation | null = null;
+     private readonly fb: WebGLFramebuffer;
+     private w = 1; private h = 1;
+@@ -100,7 +101,11 @@ export class NebbiaMaskGl {
+             gl.useProgram(this.prog);
+             gl.bindVertexArray(this.vao);
+             gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+-            gl.bufferData(gl.ARRAY_BUFFER, segs.data.subarray(0, segs.count * SEGMENT_FLOATS), gl.DYNAMIC_DRAW);
++            if (segs.data.length > this.capacity) {
++                gl.bufferData(gl.ARRAY_BUFFER, segs.data.byteLength, gl.DYNAMIC_DRAW);
++                this.capacity = segs.data.length;
++            }
++            gl.bufferSubData(gl.ARRAY_BUFFER, 0, segs.data, 0, segs.count * SEGMENT_FLOATS);
+             gl.uniform2f(this.uView, this.w, this.h);
+             gl.enable(gl.BLEND);
+             gl.blendEquation(gl.MAX);
+diff --git a/test/unit/visualizer/nebbiaResourceReuse.test.ts b/test/unit/visualizer/nebbiaResourceReuse.test.ts
+new file mode 100644
+--- /dev/null
++++ b/test/unit/visualizer/nebbiaResourceReuse.test.ts
+@@ -0,0 +1,96 @@
++import { describe, expect, it, vi } from 'vitest';
++import { NebbiaMaskGl } from '@/components/visualizer/nebbia/nebbiaMaskGl';
++import { NebbiaFireflyGl } from '@/components/visualizer/nebbia/nebbiaFireflyGl';
++import { NebbiaMask } from '@/components/visualizer/nebbia/nebbiaMask';
++import { NebbiaSegments } from '@/components/visualizer/nebbia/nebbiaSegments';
++import type { LaidLine } from '@/components/visualizer/nebbia/nebbiaScene';
++import type { NebbiaTuning } from '@/components/visualizer/nebbia/types';
++import type { NebbiaGlassMotion } from '@/components/visualizer/nebbia/nebbiaDrops';
++import type { NebbiaHits } from '@/components/visualizer/nebbia/nebbiaHits';
++
++// Keep repeated lyric frames from allocating new GPU storage or retaining finished effects.
++const gpu = () => {
++    const gl = {
++        ARRAY_BUFFER: 0x8892, DYNAMIC_DRAW: 0x88e8, TEXTURE0: 0x84c0,
++        createTexture: () => ({}), createFramebuffer: () => ({}),
++        createVertexArray: () => ({}), createBuffer: () => ({}),
++        bindTexture: vi.fn(), activeTexture: vi.fn(), texParameteri: vi.fn(),
++        bindVertexArray: vi.fn(), bindBuffer: vi.fn(), bufferData: vi.fn(),
++        enableVertexAttribArray: vi.fn(), vertexAttribPointer: vi.fn(), vertexAttribDivisor: vi.fn(),
++        bindFramebuffer: vi.fn(), viewport: vi.fn(), clearColor: vi.fn(), clear: vi.fn(),
++        getUniformLocation: () => null, useProgram: vi.fn(), bufferSubData: vi.fn(),
++        uniform2f: vi.fn(), uniform1i: vi.fn(), uniform1f: vi.fn(),
++        enable: vi.fn(), disable: vi.fn(), blendEquation: vi.fn(), blendFunc: vi.fn(),
++        drawArraysInstanced: vi.fn(),
++    };
++    return { calls: gl, gl: gl as unknown as WebGL2RenderingContext };
++};
++
++describe('nebbia resource lifetime', () => {
++    it('reuses mask storage across changing line complexity and only grows when necessary', () => {
++        const { gl, calls } = gpu();
++        const mask = new NebbiaMaskGl(gl, 2);
++        mask.attach({} as WebGLProgram);
++        calls.bufferData.mockClear();
++        const segments = new NebbiaSegments();
++        for (let frame = 0; frame < 600; frame += 1) {
++            segments.count = frame % 3 + 1;
++            mask.draw(segments);
++        }
++        expect(calls.bufferData).toHaveBeenCalledTimes(1);
++        expect(calls.bufferSubData).toHaveBeenLastCalledWith(gl.ARRAY_BUFFER, 0, segments.data, 0, 18);
++        segments.data = new Float32Array(segments.data.length * 2);
++        mask.draw(segments);
++        expect(calls.bufferData).toHaveBeenCalledTimes(2);
++        segments.count = 0;
++        mask.draw(segments);
++        expect(calls.bufferSubData).toHaveBeenCalledTimes(601);
++    });
++
++    it('reuses firefly storage when the visible instance count fluctuates', () => {
++        const { gl, calls } = gpu();
++        const fireflies = new NebbiaFireflyGl(gl);
++        fireflies.attach({} as WebGLProgram, 1, true);
++        calls.bufferData.mockClear();
++        const data = new Float32Array(1200);
++        for (let frame = 0; frame < 600; frame += 1) fireflies.draw(data, frame % 100 + 1, 1280, 720);
++        expect(calls.bufferData).toHaveBeenCalledTimes(1);
++        expect(calls.bufferSubData).toHaveBeenLastCalledWith(gl.ARRAY_BUFFER, 0, data, 0, 1200);
++    });
++
++    it('releases fully faded line effects without recreating them, and permits seeking back', () => {
++        const mask = Object.assign(Object.create(NebbiaMask.prototype) as object, {
++            previousTime: -Infinity, ctx: { clear: vi.fn() },
++            breath: { begin: vi.fn(), end: vi.fn(), drawLine: vi.fn() },
++            drawTrails: vi.fn(),
++        }) as unknown as NebbiaMask;
++        const line: LaidLine = {
++            chars: [{
++                ch: 'A', t: 0, d: 1, x: 100, y: 100, s: 50, rot: 0,
++                glyph: { strokes: [], total: 0 }, beads: [], drips: [], ends: [],
++                appearDur: 0, wt: 1, wd: 1,
++            }], t: 0, end: 1, next: 2, mode: 'fingers', fogAt: 2, yieldAt: Infinity,
++            breathAt: Infinity, breathUntil: Infinity, breathDur: 1,
++            appearBreathAt: Infinity, appearBreathUntil: Infinity,
++            wipe: { dur: 1, streaks: [], beads: [] },
++        };
++        const breathLine: LaidLine = {
++            ...line, chars: [], mode: 'fog', wipe: undefined,
++            breathAt: 1, breathUntil: 2, appearBreathAt: 20, appearBreathUntil: 21,
++            breath: { lobes: [], cx: 0, cy: 0, ry: 1 },
++        };
++        const laid = [line, breathLine];
++        const tuning = { refog: 1 } as NebbiaTuning;
++        const motion = {} as NebbiaGlassMotion;
++        const hits = { draw: vi.fn() } as unknown as NebbiaHits;
++        mask.draw(laid, 15, 15, tuning, motion, hits, 0);
++        expect(breathLine.breath).toBeDefined();
++        mask.draw(laid, 100, 100, tuning, motion, hits, 0);
++        expect(line.wipe).toBeNull();
++        expect(breathLine.breath).toBeUndefined();
++        mask.draw(laid, 101, 101, tuning, motion, hits, 0);
++        expect(line.wipe).toBeNull();
++        mask.draw(laid, 0, 102, tuning, motion, hits, 0);
++        expect(line.wipe?.streaks.length).toBeGreaterThan(0);
++    });
++});

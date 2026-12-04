@@ -93,6 +93,16 @@ export interface Store {
   qqLoggedIn: boolean;
   qqNickname: string;
   qqCache: Record<string, QqSong>;
+  folia: Record<import("../types").FoliaProvider, {
+    keyword: string; results: import("../types").FoliaSong[]; page: number; hasMore: boolean;
+    searching: boolean; searched: boolean; loggedIn: boolean; nickname: string;
+    cache: Record<string, import("../types").FoliaSong>;
+  }>;
+  foliaSearch(provider: import("../types").FoliaProvider, keyword: string, append?: boolean): Promise<void>;
+  foliaRefreshStatus(provider: import("../types").FoliaProvider): Promise<void>;
+  foliaSetLogin(provider: import("../types").FoliaProvider, loggedIn: boolean, nickname: string): void;
+  foliaLogout(provider: import("../types").FoliaProvider): Promise<void>;
+  playFolia(provider: import("../types").FoliaProvider, songs: import("../types").FoliaSong[], index: number): void;
 
   /** 酷狗在线曲库（搜索/播放匿名；VIP 曲目需扫码登录） */
   kugouResults: KgSong[];

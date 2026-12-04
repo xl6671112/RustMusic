@@ -46,7 +46,6 @@ fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
-
 mod browse;
 mod device;
 mod lyrics;
@@ -54,12 +53,12 @@ mod search;
 mod url;
 mod user;
 pub use browse::{playlist_tracks, random_playlist, toplist_tracks, toplists};
+use device::*;
 pub use device::{current_dfid, current_mid, register_dev, set_account, set_device};
 pub use lyrics::lyric;
 pub use search::{enrich_hashes, search};
 pub use url::{last_hires_error, song_url};
-pub use user::{KgUserPlaylist, qr_check, qr_create, user_playlists};
-use device::*;
+pub use user::{qr_check, qr_create, refresh_token, user_playlists, KgUserPlaylist};
 // ---------- HTTP 基础 ----------
 
 fn form_encode(s: &str) -> String {
@@ -233,9 +232,17 @@ fn gateway_ex(
     let text = match resp {
         Ok(r) => read_body(r)?,
         Err(ureq::Error::Status(_, r)) => read_body(r)?,
-        Err(e) => return Err(format!("{}: {e}", crate::i18n::pick("酷狗网关请求失败", "Kugou gateway request failed"))),
+        Err(e) => {
+            return Err(format!(
+                "{}: {e}",
+                crate::i18n::pick("酷狗网关请求失败", "Kugou gateway request failed")
+            ))
+        }
     };
-    let v = parse_json(&text, crate::i18n::pick("酷狗网关响应", "Kugou gateway response"))?;
+    let v = parse_json(
+        &text,
+        crate::i18n::pick("酷狗网关响应", "Kugou gateway response"),
+    )?;
     if v.get("status").and_then(|s| s.as_i64()) == Some(0) {
         let msg = v
             .get("error_msg")
@@ -324,8 +331,8 @@ fn cover_sized(url: &str, size: u32) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::url::url_ext;
+    use super::*;
 
     #[test]
     fn sign_vectors() {

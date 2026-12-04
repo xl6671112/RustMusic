@@ -13,10 +13,8 @@ import machiTuning from "../../_third_party/folia-web/src/components/visualizer/
 import metaphorTuning from "../../_third_party/folia-web/src/components/visualizer/metaphor/tuning";
 import nebbiaTuning from "../../_third_party/folia-web/src/components/visualizer/nebbia/tuning";
 import type {
-  Line,
   Theme,
   VisualizerMode,
-  Word,
 } from "../../_third_party/folia-web/src/types";
 import type { VisualizerSharedProps } from "../../_third_party/folia-web/src/components/visualizer/definition";
 import type { VisualizerTuningBundle } from "../../_third_party/folia-web/src/components/visualizer/tuningRegistry";
@@ -27,6 +25,8 @@ import { DEFAULT_CADENZA_TUNING, DEFAULT_MONET_TUNING } from "../../_third_party
 import { parseSubtitleOverlayLayout } from "../../_third_party/folia-web/src/utils/lyrics/subtitleOverlayLayout";
 import { normalizeLyricRenderQuality } from "../../_third_party/folia-web/src/utils/lyricRenderQuality";
 import { imageUrls, resolveTheme, type FoliaSettings } from "./appearance";
+import { CommunityVisualizer, getCommunityDefaults, getCommunityEntry, getCommunityTuningDefaults, loadCommunityCatalog } from "./community";
+import { toFoliaLines } from "./lyricLines";
 import "./index.css";
 
 type LyricInput = {
@@ -64,6 +64,7 @@ const EMPTY_BANDS = {
 };
 const FRAME: VisualizerBackdropFrame = { pointerArea: null };
 const Settings = lazy(() => import("./Settings"));
+const CommunityImporter = lazy(() => import("./CommunityImporter"));
 function useFoliaFont(family: string, id?: string) {
   useEffect(() => {
     if (!id || !/^[0-9a-f]{64}\.(ttf|otf|woff2?)$/i.test(id)) return;
@@ -101,60 +102,11 @@ let tuningDefaults: Record<string, unknown> | undefined;
 function getFoliaTuningDefaults() {
   // The single-file build initializes inlined visualizers after the overlay module.
   return tuningDefaults ??= Object.fromEntries(
-    getStoredVisualizerTunings()
+    [...getStoredVisualizerTunings()
       .filter(({ mode }) => FOLIA_MODES.has(mode))
       .map(({ mode, defaults }) => [mode, defaults]),
+      ...Object.entries(getCommunityTuningDefaults())],
   );
-}
-
-function graphemes(text: string): string[] {
-  if (typeof Intl.Segmenter === "function") {
-    return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].map((x) => x.segment);
-  }
-  return Array.from(text);
-}
-
-function toFoliaLines(input: OverlayState): Line[] {
-  const source = (input.lyrics?.lines ?? []).filter((line) => line.text.trim());
-  if (!source.length) return [];
-
-  const duration = Math.max(1, input.durationMs ?? 0);
-  const useSplit = input.settings?.lyricTimeline === "split"
-    || !input.lyrics?.synced
-    || source.some((line) => line.timeMs == null);
-  const lineStarts = source.map((line, index) => (
-    useSplit ? (duration * index) / source.length : Math.max(0, line.timeMs ?? 0)
-  ));
-
-  return source.map((line, index) => {
-    const startMs = lineStarts[index];
-    const endMs = lineStarts[index + 1] ?? Math.max(startMs + 1, duration);
-    let words: Word[];
-    if (line.words?.length) {
-      words = line.words.map((word) => ({
-        text: word.text,
-        startTime: (useSplit ? startMs + Math.max(0, Math.min(1, (word.startMs - (line.timeMs ?? startMs)) / Math.max(1, endMs - startMs))) * (endMs - startMs) : word.startMs) / 1000,
-        endTime: (useSplit ? startMs + Math.max(0, Math.min(1, (word.endMs - (line.timeMs ?? startMs)) / Math.max(1, endMs - startMs))) * (endMs - startMs) : word.endMs) / 1000,
-      }));
-    } else {
-      const chars = graphemes(line.text);
-      const span = Math.max(1, endMs - startMs);
-      words = chars.map((text, i) => ({
-        text,
-        startTime: (startMs + (span * i) / chars.length) / 1000,
-        endTime: (startMs + (span * (i + 1)) / chars.length) / 1000,
-      }));
-    }
-    return {
-      id: `${input.trackKey ?? "track"}:${index}`,
-      fullText: line.text,
-      startTime: startMs / 1000,
-      endTime: endMs / 1000,
-      words,
-      translation: line.trans,
-      romanization: line.roman,
-    };
-  });
 }
 
 function FoliaOverlay({ state, live }: {
@@ -168,8 +120,10 @@ function FoliaOverlay({ state, live }: {
   const audioPower = useMotionValue(0);
   const lines = useMemo(() => toFoliaLines(state), [state]);
   const rawMode = (state.settings?.preset ?? "folia-classic").replace(/^folia-/, "");
+  const communityEntry = getCommunityEntry(rawMode);
   const mode = (FOLIA_MODES.has(rawMode) ? rawMode : "classic") as FoliaMode;
-  const tunings = state.settings?.foliaTuningEnabled?.[mode] === false ? undefined : state.settings?.foliaTunings;
+  const activeMode = communityEntry ? rawMode : mode;
+  const tunings = state.settings?.foliaTuningEnabled?.[activeMode] === false ? undefined : state.settings?.foliaTunings;
   const appearance = state.settings?.foliaAppearance;
   const showBackground = appearance?.showOriginalBackground === true;
   const portrait = state.settings?.canvasOrientation === "portrait";
@@ -178,7 +132,7 @@ function FoliaOverlay({ state, live }: {
   const assets = state.settings?.foliaAssets;
   useFoliaFont("RustMusicFoliaLyrics", appearance?.fontFile);
   useFoliaFont("RustMusicFoliaSubtitles", appearance?.subtitleFontFile);
-  const theme = useMemo(() => resolveTheme(mode, appearance ?? {}), [mode, appearance]);
+  const theme = useMemo(() => resolveTheme(activeMode, appearance ?? {}), [activeMode, appearance]);
   const subtitleTheme = useMemo<Theme | undefined>(() => appearance?.subtitleFontInheritsLyrics === false
     ? { ...theme, fontStyle: appearance.subtitleFontStyle ?? "sans", fontFamily: appearance.subtitleFontFile ? "RustMusicFoliaSubtitles" : appearance.subtitleFontFamily, fontWeight: appearance.subtitleFontWeight }
     : undefined, [theme, appearance]);
@@ -274,9 +228,12 @@ function FoliaOverlay({ state, live }: {
     return () => cancelAnimationFrame(frame);
   }, [audioPower, currentTime, lines, live]);
 
+  if (rawMode.startsWith("mod:") && !communityEntry) return <p role="alert" style={{ padding: 12, color: "#fda4af", font: "14px system-ui" }}>未找到社区歌词模组，请重新安装该模组。</p>;
   const Renderer = MODE_COMPONENTS[mode];
   let visualizer: React.ReactNode;
-  switch (mode) {
+  if (communityEntry) {
+    visualizer = <CommunityVisualizer mode={rawMode} props={rendererProps} tuning={tunings?.[rawMode]} />;
+  } else switch (mode) {
     case "cadenza":
       visualizer = <Renderer {...rendererProps} cadenzaTuning={{
         ...DEFAULT_CADENZA_TUNING,
@@ -311,7 +268,7 @@ function FoliaOverlay({ state, live }: {
     default:
       visualizer = <Renderer {...rendererProps} />;
   }
-  const originalBackground = showBackground ? getVisualizerRegistryEntry(mode).background : false;
+  const originalBackground = showBackground && !communityEntry ? getVisualizerRegistryEntry(mode).background : false;
   return (
     <LyricRenderQualityGlobalContext.Provider value={normalizeLyricRenderQuality(appearance?.renderQuality)}>
       <VisualizerBackdropContext.Provider value={FRAME}>
@@ -424,7 +381,40 @@ function App() {
   return state && state.canvasEnabled !== false ? <FoliaOverlay state={state} live={live} /> : null;
 }
 
+function OverlayRoot() {
+  const [revision, setRevision] = useState(0);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    let generation = 0;
+    const load = async () => {
+      const pending = ++generation;
+      try {
+        await loadCommunityCatalog();
+        if (!active || pending !== generation) return;
+        tuningDefaults = undefined;
+        setError("");
+        setRevision(value => value + 1);
+        if (parent !== window) parent.postMessage({ type: "folia-tuning-defaults", defaults: getFoliaTuningDefaults() }, "*");
+      } catch (problem) {
+        if (active && pending === generation) setError(problem instanceof Error ? problem.message : String(problem));
+      }
+    };
+    const receive = (event: MessageEvent) => {
+      if (event.source !== parent || event.data?.type !== "folia-community-refresh") return;
+      if (location.hash === "#settings") { location.reload(); return; }
+      void load();
+    };
+    window.addEventListener("message", receive);
+    void load();
+    return () => { active = false; window.removeEventListener("message", receive); };
+  }, []);
+  if (error) return <p role="alert" style={{ padding: 12, color: "#fda4af", font: "14px system-ui" }}>{error}</p>;
+  if (!revision) return null;
+  return location.hash === "#settings" ? <Suspense fallback={null}><Settings key={revision} /></Suspense> : <App key={revision} />;
+}
+
 const root = document.getElementById("root");
-if (root) createRoot(root).render(location.hash === "#settings"
-  ? <Suspense fallback={null}><Settings /></Suspense>
-  : <App />);
+if (root) createRoot(root).render(location.hash === "#community-import"
+  ? <Suspense fallback={null}><CommunityImporter /></Suspense>
+  : <OverlayRoot />);

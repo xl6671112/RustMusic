@@ -1,0 +1,27 @@
+{
+  "id": "visualizer-jump",
+  "name": "跳一跳歌词特效",
+  "version": "1.2.0",
+  "author": "tumuyan",
+  "description": "一个仿跳一跳小游戏的歌词特效。",
+  "source": "https://cnb.cool/ai-zoomer/fork-from/folia",
+  "sourceCommit": "f77181ca827f1a65c8a7c2ae5298fd1c8a44fe92",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "fe9935420867f3118b4154008c94833c99b29f3fe9218b3e28fedab6dbb79ea4",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "folia": ">=0.7.21 <0.8.0",
+    "id": "visualizer-jump",
+    "name": "跳一跳歌词特效",
+    "version": "1.2.0",
+    "author": "tumuyan",
+    "description": "一个仿跳一跳小游戏的歌词特效。",
+    "preview": "preview.png",
+    "client": "client.mjs"
+  }
+}

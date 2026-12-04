@@ -18,6 +18,7 @@ import PlaylistDetail from "./views/PlaylistDetail";
 import SourcesView from "./views/SourcesView";
 import SettingsView from "./views/SettingsView";
 import OnlineLibraryView from "./views/NeteaseView";
+import FoliaMusicView from "./views/FoliaMusicView";
 import AccompanimentView from "./views/AccompanimentView";
 import PlaylistPagesView from "./views/PlaylistPagesView";
 import PlaylistPageDialog from "./components/PlaylistPageDialog";
@@ -432,6 +433,7 @@ export default function App() {
               {view === "netease" && <OnlineLibraryView source="netease" />}
               {view === "qq" && <OnlineLibraryView source="qq" />}
               {view === "kugou" && <OnlineLibraryView source="kugou" />}
+              {(view === "qishui" || view === "bodian") && <FoliaMusicView key={view} provider={view} />}
               {view === "settings" && <SettingsView />}
             </div>
           </main>

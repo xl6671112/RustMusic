@@ -46,7 +46,10 @@ pub fn lyric(hash: &str) -> Result<Option<String>, String> {
         form_encode(hash)
     );
     let text = get_text(&search_url, "https://krcs.kugou.com/", UA)?;
-    let v = parse_json(&text, crate::i18n::pick("酷狗歌词检索", "KuGou lyric search"))?;
+    let v = parse_json(
+        &text,
+        crate::i18n::pick("酷狗歌词检索", "KuGou lyric search"),
+    )?;
     let cand = v
         .pointer("/candidates/0")
         .cloned()
@@ -77,7 +80,10 @@ pub fn lyric(hash: &str) -> Result<Option<String>, String> {
     );
     match (|| -> Result<String, String> {
         let text = get_text(&krc_url, "https://krcs.kugou.com/", UA)?;
-        let v = parse_json(&text, crate::i18n::pick("酷狗 KRC 下载", "KuGou KRC download"))?;
+        let v = parse_json(
+            &text,
+            crate::i18n::pick("酷狗 KRC 下载", "KuGou KRC download"),
+        )?;
         let content = v
             .get("content")
             .and_then(|c| c.as_str())
@@ -97,7 +103,10 @@ pub fn lyric(hash: &str) -> Result<Option<String>, String> {
         "https://krcs.kugou.com/download?ver=1&client=pc&fmt=lrc&charset=utf8&id={id}&accesskey={accesskey}"
     );
     let text = get_text(&dl_url, "https://krcs.kugou.com/", UA)?;
-    let v = parse_json(&text, crate::i18n::pick("酷狗歌词下载", "KuGou lyric download"))?;
+    let v = parse_json(
+        &text,
+        crate::i18n::pick("酷狗歌词下载", "KuGou lyric download"),
+    )?;
     let content = v
         .get("content")
         .and_then(|c| c.as_str())

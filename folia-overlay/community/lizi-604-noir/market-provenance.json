@@ -1,0 +1,27 @@
+{
+  "id": "lizi-604-noir",
+  "name": "LIZI 604 黑色电影",
+  "version": "1.0.0",
+  "author": "furry-maimai-fork",
+  "description": "LIZI 形态「黑色电影」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+  "source": "https://github.com/furry-maimai-fork/lizi-mods",
+  "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "bd1676f21732af70bdeacaf9a2d669c2980935f4d51e93aa727f083427c31eef",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "lizi-604-noir",
+    "name": "LIZI 604 黑色电影",
+    "version": "1.0.0",
+    "author": "furry-maimai-fork",
+    "description": "LIZI 形态「黑色电影」的 Folium 搬运版，去掉黑底叠在宿主背景上。",
+    "client": "client.mjs",
+    "preview": "preview.jpg",
+    "folia": ">=0.8.0"
+  }
+}

@@ -6,7 +6,7 @@ pub(super) fn key_for(conn: &Connection, info: &TrackInfo) -> Option<String> {
     let id = match info.kind.as_str() {
         "netease" => info.nid.filter(|id| *id > 0).map(|id| id.to_string()),
         "kugou" => info.kgid.clone(),
-        "qq" | "bilibili" | "navidrome" => info.qid.clone(),
+        "qq" | "bilibili" | "navidrome" | "qishui" | "bodian" => info.qid.clone(),
         _ => None,
     }.filter(|id| !id.is_empty());
     if let Some(id) = id {
@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn platform_identity_ignores_quality_and_cache_paths_and_separates_providers() {
         let conn = crate::db::init(std::path::Path::new(":memory:")).unwrap();
-        for kind in ["netease", "qq", "kugou", "bilibili", "navidrome"] {
+        for kind in ["netease", "qq", "kugou", "bilibili", "navidrome", "qishui", "bodian"] {
             let mut original = song(kind, "download-a.flac");
             original.nid = Some(42); original.qid = Some("42".into()); original.kgid = Some("42".into());
             let mut stem = original.clone(); stem.path = "instrumental-b.wav".into(); stem.quality = Some("AI accompaniment".into());

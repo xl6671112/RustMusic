@@ -14,6 +14,7 @@ import { LYRIC_RENDER_SCALES, normalizeLyricRenderQuality } from "../../_third_p
 import { imageUrls, resolveTheme, type Appearance, type AssetSlot, type FoliaSettings } from "./appearance";
 import i18n from "./i18n";
 import SystemFontList, { fontStack } from "../../src/components/SystemFontList";
+import { CommunitySettings, getCommunityEntry, receiveCommunityHostMessage } from "./community";
 
 const tabs = [
   { id: "effects", label: "歌词动画" },
@@ -41,9 +42,11 @@ export default function Settings() {
   const [error, setError] = useState("");
   const container = useRef<HTMLDivElement>(null);
   const hostOrigin = useRef("");
+  const previousPreset = useRef<string>();
   const pendingAssets = useRef(new Map<string, (data: { file?: string; error?: string }) => void>());
   useEffect(() => {
     const receive = (event: MessageEvent) => {
+      receiveCommunityHostMessage(event);
       if (event.source !== parent) return;
       if (event.data?.type === "folia-asset-result" && event.origin === hostOrigin.current) {
         pendingAssets.current.get(event.data.id)?.(event.data);
@@ -51,6 +54,14 @@ export default function Settings() {
         return;
       }
       if (event.data?.type !== "folia-settings-init") return;
+      const previousMode = previousPreset.current?.replace(/^folia-/, "");
+      if (previousMode && previousPreset.current !== event.data.settings?.preset && getCommunityEntry(previousMode)?.moduleUrl) {
+        // Original mod panels may create editors and listeners outside React.
+        // A new frame releases the complete imported package realm.
+        location.reload();
+        return;
+      }
+      previousPreset.current = event.data.settings?.preset;
       hostOrigin.current = event.origin;
       setSettings(event.data.settings);
       setAltMode(event.data.altMode);
@@ -125,7 +136,8 @@ export default function Settings() {
     </>;
   };
   const adapter = getVisualizerTuning(mode);
-  const entry = getVisualizerRegistryEntry(mode as Parameters<typeof getVisualizerRegistryEntry>[0]);
+  const communityEntry = getCommunityEntry(mode);
+  const entry = communityEntry ? undefined : getVisualizerRegistryEntry(mode as Parameters<typeof getVisualizerRegistryEntry>[0]);
   const stored = settings?.foliaTunings?.[mode];
   const tuning = stored ? adapter?.storage?.read(stored) ?? stored : adapter?.defaults;
   const tuningsWith = (change: object) => {
@@ -208,7 +220,11 @@ export default function Settings() {
         action={<Button variant="quiet" onClick={reset}>恢复默认</Button>} />
       {error && <p role="status" className="p-2 text-red-500">{error}</p>}
       {settings && <div className="space-y-3 py-3" data-folia-mode={mode}>
-        {tab === "effects" && (entry.renderSettingsPanel ? (
+        {tab === "effects" && (communityEntry ? (
+          <fieldset disabled={!isEnabled} className="min-w-0 disabled:opacity-50" key={mode}>
+            <CommunitySettings mode={mode} value={stored} theme={theme} onChange={value => patch({ foliaTunings: { ...settings.foliaTunings, [mode]: value } })} />
+          </fieldset>
+        ) : entry?.renderSettingsPanel ? (
           <fieldset disabled={!isEnabled} className="min-w-0 disabled:opacity-50" key={mode}>
             {entry.renderSettingsPanel({ t, isDaylight: daylight, theme, controlCardBg: "", rangeInputClass: "w-full", tuning, settings: assetActions, onTuningChange: updateTuning })}
           </fieldset>

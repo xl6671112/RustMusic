@@ -17,6 +17,17 @@ use tauri::State;
 static LYRICS: OnceLock<Mutex<Value>> = OnceLock::new();
 static SETTINGS: OnceLock<Mutex<Value>> = OnceLock::new();
 static SERVER_ERROR: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+pub(crate) fn folia_community_modes() -> &'static [Value] {
+    static MODES: OnceLock<Vec<Value>> = OnceLock::new();
+    MODES.get_or_init(|| {
+        serde_json::from_str::<Value>(include_str!("../../folia-overlay/community-catalog.json"))
+            .expect("Invalid bundled Folia community catalog")["modes"]
+            .as_array().expect("Missing bundled Folia community modes").clone()
+    })
+}
+fn is_community_mode(mode: &str) -> bool {
+    folia_community_modes().iter().any(|entry| entry["mode"].as_str() == Some(mode)) || crate::folia_community::is_registered_mode(mode)
+}
 const MAX_FONT_BYTES: usize = 20 * 1024 * 1024;
 pub(crate) const FOLIA_WORKERS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/folia-workers.rs"));
 pub(crate) const JIZURA_ASSETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/jizura-assets.rs"));
@@ -307,7 +318,7 @@ fn validate_settings(v: &Value) -> Result<(), String> {
     if !matches!(
         o.get("preset").and_then(Value::as_str),
 Some("pv-tool" | "jizura" | "classic" | "karaoke" | "neon" | "minimal" | "stage" | "nowplaying" | "nowplaying-liquid" | "nowplaying-skeuo" | "nowplaying-fly" | "aurora" | "hologram" | "ripple" | "danmaku" | "particle-dissolve" | "folia-cadenza" | "folia-cappella" | "folia-claddagh" | "folia-classic" | "folia-diorama" | "folia-fume" | "folia-hanabi" | "folia-lumiere" | "folia-machi" | "folia-metaphor" | "folia-monet" | "folia-nebbia" | "folia-partita" | "folia-pendolo" | "folia-prompt" | "folia-sonnet" | "folia-still" | "folia-tempera" | "folia-tilt")
-    ) {
+    ) && !o.get("preset").and_then(Value::as_str).and_then(|preset| preset.strip_prefix("folia-")).is_some_and(is_community_mode) {
         return Err("Invalid lyrics preset".into());
     }
     if let Some(pv) = o.get("pv") {
@@ -365,12 +376,12 @@ Some("pv-tool" | "jizura" | "classic" | "karaoke" | "neon" | "minimal" | "stage"
         let values = tunings.as_object().ok_or("Invalid Folia tunings")?;
         if tunings.to_string().len() > 128 * 1024
             || values.iter().any(|(mode, tuning)| {
-                !matches!(
+                (!matches!(
                     mode.as_str(),
                     "cadenza" | "cappella" | "claddagh" | "classic" | "diorama" | "fume"
                         | "hanabi" | "lumiere" | "machi" | "metaphor" | "monet" | "nebbia"
                         | "partita" | "pendolo" | "prompt" | "sonnet" | "still" | "tempera" | "tilt"
-                ) || !tuning.is_object()
+                ) && !is_community_mode(mode)) || !tuning.is_object()
             })
         {
             return Err("Invalid Folia tuning data".into());
@@ -585,6 +596,7 @@ fn serve(mut stream: TcpStream, engine: &crate::engine::Engine, font_directory: 
     }
     if crate::lyrics_video_export::serve(&mut stream, path) { return; }
     if crate::lyrics_workshop::serve(&mut stream, path, font_directory) { return; }
+    if crate::folia_community::serve(&mut stream, path) { return; }
     if path == "/system-fonts" {
         let (status, body) = match system_font_families() {
             Ok(fonts) => ("200 OK", serde_json::to_string(&fonts).unwrap_or_else(|_| "[]".into())),
@@ -926,6 +938,23 @@ mod tests {
         settings["foliaTunings"]["hanabi"] = json!(false);
         assert!(validate_settings(&settings).is_err());
         settings["foliaTunings"] = json!({"unknown": {"enabled": true}});
+        assert!(validate_settings(&settings).is_err());
+    }
+
+    #[test]
+    fn community_styles_and_their_saved_parameters_share_the_bundled_allowlist() {
+        assert!(!folia_community_modes().is_empty());
+        for entry in folia_community_modes() {
+            let mode = entry["mode"].as_str().unwrap();
+            let mut settings = test_settings(&format!("folia-{mode}"));
+            settings["foliaTunings"] = json!({mode: entry["defaults"].as_object().cloned().unwrap_or_default()});
+            assert!(validate_settings(&settings).is_ok(), "downloaded community styles must remain usable after saving: {mode}");
+            settings["foliaTunings"][mode] = json!(false);
+            assert!(validate_settings(&settings).is_err());
+        }
+        assert!(validate_settings(&test_settings("folia-mod:uninstalled:stage")).is_err(), "an arbitrary module name must not pass as an installed effect");
+        let mut settings = test_settings("classic");
+        settings["foliaTunings"] = json!({"mod:uninstalled:stage": {}});
         assert!(validate_settings(&settings).is_err());
     }
 

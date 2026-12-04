@@ -38,7 +38,7 @@ export interface DropResult {
 
 export interface PlaylistEntryMeta {
   rowid: number;
-  kind: "local" | "netease" | "qq" | "kugou" | "bilibili" | "navidrome";
+  kind: "local" | "netease" | "qq" | "kugou" | "bilibili" | "navidrome" | FoliaProvider;
   trackId: number | null;
   onlineId: string | null;
   title: string;
@@ -111,7 +111,7 @@ export interface LocalLyricsBindingSource {
 
 export interface TrackInfo {
   id: number | null;
-  kind: "track" | "url" | "netease" | "qq" | "kugou" | "bilibili" | "navidrome";
+  kind: "track" | "url" | "netease" | "qq" | "kugou" | "bilibili" | "navidrome" | FoliaProvider;
   path: string;
   title: string;
   artist: string;
@@ -133,6 +133,26 @@ export interface QqSong {
   mediaMid: string;
   durationMs: number;
   vip: boolean;
+}
+
+export type FoliaProvider = "qishui" | "bodian";
+
+export interface FoliaPlaylist {
+  id: string;
+  name: string;
+  trackCount: number;
+  cover?: string;
+}
+
+export interface FoliaSong {
+  id: string;
+  name: string;
+  artist: string;
+  album: string;
+  cover: string;
+  durationMs: number;
+  vip: boolean;
+  preview?: boolean;
 }
 
 export interface KgSong {
@@ -315,11 +335,11 @@ export interface CurrentTrack extends TrackInfo {
 
 export type RepeatMode = "off" | "all" | "one";
 
-export type QueueItemKind = "track" | "url" | "netease" | "qq" | "kugou" | "bilibili" | "navidrome";
+export type QueueItemKind = "track" | "url" | "netease" | "qq" | "kugou" | "bilibili" | "navidrome" | FoliaProvider;
 
 export type QueueItem =
   | { kind: "track" | "netease" | "url"; id: number }
-  | { kind: "qq" | "kugou"; id: string }
+  | { kind: "qq" | "kugou" | FoliaProvider; id: string }
   | { kind: "bilibili"; id: string }
   | { kind: "navidrome"; id: string };
 
@@ -333,6 +353,8 @@ export type ViewName =
   | "netease"
   | "qq"
   | "kugou"
+  | "qishui"
+  | "bodian"
   | "settings"
   | "playlist"
   | "artist"

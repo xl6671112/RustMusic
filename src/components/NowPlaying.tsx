@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { formatLyricSource, useI18n } from "../i18n";
 import CoverImg from "./CoverImg";
 import NowPlayingSkeuo from "./NowPlaying.skeuo";
+import LocalLyricsMatchButton from "./LocalLyricsMatchButton";
 import { api, coverSrc } from "../api";
 import {
   applyLyricFill,
@@ -80,6 +81,8 @@ function NowPlayingStandardOrLiquid({ isLiquid }: { isLiquid: boolean }) {
       ? `track-${current.id}`
       : current?.kind === "netease" && current.nid != null
         ? `net-${current.nid}`
+        : (current?.kind === "qishui" || current?.kind === "bodian") && current.qid != null
+          ? `${current.kind}-${current.qid}`
         : current?.kind === "qq" && current.qid != null
           ? `qq-${current.qid}`
           : current?.kind === "kugou" && current.kgid != null
@@ -534,12 +537,12 @@ function NowPlayingStandardOrLiquid({ isLiquid }: { isLiquid: boolean }) {
                   />
                 </button>
               )}
-              {current.kind === "navidrome" && current.qid != null && (
+              {(current.kind === "navidrome" || current.kind === "qishui" || current.kind === "bodian") && current.qid != null && (
                 <button
                   className="btn-ghost w-8 h-8 !rounded-full glass"
                   onClick={() => {
                     toggleLikeOnline({
-                      kind: "navidrome",
+                      kind: current.kind,
                       id: current.qid!,
                       name: current.title,
                       artist: current.artist,
@@ -549,7 +552,7 @@ function NowPlayingStandardOrLiquid({ isLiquid }: { isLiquid: boolean }) {
                     });
                   }}
                   title={
-                    savedOnline[`navidrome-${current.qid}`]
+                    savedOnline[`${current.kind}-${current.qid}`]
                       ? tr("取消喜欢", "Unlike")
                       : tr("收藏到“我喜欢”", "Add to Liked Songs")
                   }
@@ -557,7 +560,7 @@ function NowPlayingStandardOrLiquid({ isLiquid }: { isLiquid: boolean }) {
                   <Heart
                     size={16}
                     className={
-                      savedOnline[`navidrome-${current.qid}`]
+                      savedOnline[`${current.kind}-${current.qid}`]
                         ? "fill-[#e0533f] text-[#e0533f]"
                         : ""
                     }
@@ -607,6 +610,7 @@ function NowPlayingStandardOrLiquid({ isLiquid }: { isLiquid: boolean }) {
             </div>
             {/* 歌词来源 + 字体调缩放 / 译文开关 */}
             <div className="flex items-center justify-center gap-2 mt-3 text-[11px] text-[var(--ink-3)]">
+              <LocalLyricsMatchButton />
               {lyricSource && (
                 <span className="flex items-center gap-1 opacity-75">
                   <Mic2 size={11} />

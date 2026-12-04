@@ -9,6 +9,7 @@ import { PV_STYLES } from "../pvSettings";
 import CanvasLyricsEditor from "./CanvasLyricsEditor";
 import { spoutName, useLyricsOutputs } from "../useLyricsOutputs";
 import { lyricsPreviewStyle } from "../lyricsOrientation";
+import { readFoliaCommunityPackages } from "../foliaCommunity";
 
 type Canvas = { id: string; name: string; settings: Config; enabled?: boolean; visible?: boolean };
 type CanvasPreset = { id: string; name: string; canvases: Canvas[] };
@@ -27,6 +28,7 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
   const [settings, setSettings] = useState(empty), [templates, setTemplates] = useState<LyricsTemplate[]>([]);
   const [loaded, setLoaded] = useState(false), [busy, setBusy] = useState(false), [status, setStatus] = useState("");
   const [templateId, setTemplateId] = useState("");
+  const [, setCommunityRevision] = useState(0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [openWindows, setOpenWindows] = useState<CanvasWindow[]>([]), [windowsLoaded, setWindowsLoaded] = useState(false);
   const pending = useRef(false);
@@ -59,6 +61,13 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
     window.addEventListener("obs-lyrics-templates-changed", refresh);
     void listen("obs-lyrics-templates-changed", refresh).then(remove => { if (disposed) remove(); else unlisten = remove; }).catch(error => { if (!disposed) report(`模板同步暂不可用：${String(error)}`); });
     return () => { disposed = true; unlisten?.(); window.removeEventListener("obs-lyrics-templates-changed", refresh); };
+  }, []);
+  useEffect(() => {
+    let disposed = false, unlisten: (() => void) | undefined;
+    const refresh = () => { void readFoliaCommunityPackages().then(() => { if (!disposed) setCommunityRevision(revision => revision + 1); }).catch(error => { if (!disposed) report(`读取社区歌词失败：${String(error)}`); }); };
+    refresh();
+    void listen("folia-community-changed", refresh).then(remove => { if (disposed) remove(); else unlisten = remove; }).catch(error => { if (!disposed) report(`社区歌词同步暂不可用：${String(error)}`); });
+    return () => { disposed = true; unlisten?.(); };
   }, []);
   useEffect(() => {
     let disposed = false, unlisten: (() => void) | undefined;
@@ -133,7 +142,8 @@ export default function ObsLyricsCanvases({ onStatus, onEnabledChange }: { onSta
   const styleOptions = <>
     {templates.length > 0 && <optgroup label="我的歌词风格">{templates.map(template => <option key={template.id} value={`template:${template.id}`}>{template.name}</option>)}</optgroup>}
     <optgroup label="播放器歌词样式">{presets.filter(([key]) => !key.startsWith("folia-")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</optgroup>
-    <optgroup label="Folia 原版效果">{presets.filter(([key]) => key.startsWith("folia-")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</optgroup>
+    <optgroup label="Folia 原版效果">{presets.filter(([key]) => key.startsWith("folia-") && !key.startsWith("folia-mod:")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</optgroup>
+    <optgroup label="Folia 社区歌词">{presets.filter(([key]) => key.startsWith("folia-mod:")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</optgroup>
     <optgroup label="JIZURA 原版效果">{JIZURA_STYLES.map(style => <option key={style.id} value={`jizura:${style.id}`}>JIZURA · {style.label}</option>)}</optgroup>
     <optgroup label="PV Tool 原版效果">{PV_STYLES.map(([id, name]) => <option key={id} value={`pv:${id}`}>PV Tool · {name}</option>)}</optgroup>
   </>;

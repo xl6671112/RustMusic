@@ -193,7 +193,12 @@ fn hires_hash_by_privilege(hash: &str) -> Option<String> {
         &[],
         Some(&body),
     )
-    .map_err(|e| format!("{}: {e}", crate::i18n::pick("权益查询失败", "Privilege query failed")))
+    .map_err(|e| {
+        format!(
+            "{}: {e}",
+            crate::i18n::pick("权益查询失败", "Privilege query failed")
+        )
+    })
     .ok()?;
     fn scan(node: &serde_json::Value, out: &mut Option<String>) {
         if out.is_some() {
@@ -353,7 +358,12 @@ fn search_fallback(keyword: &str, page: i64) -> Result<Vec<KgSong>, String> {
         "https://mobiles.kugou.com/api/v3/search/song?format=json&keyword={}&page={page}&pagesize=30",
         form_encode(keyword)
     );
-    let v = get_json(&url, "https://mobiles.kugou.com/", UA, crate::i18n::pick("酷狗搜索", "Kugou search"))?;
+    let v = get_json(
+        &url,
+        "https://mobiles.kugou.com/",
+        UA,
+        crate::i18n::pick("酷狗搜索", "Kugou search"),
+    )?;
     if v.get("status").and_then(|s| s.as_i64()) != Some(1) {
         return Err(crate::i18n::pick("酷狗搜索失败", "Kugou search failed").into());
     }

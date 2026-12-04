@@ -547,8 +547,8 @@ export default function TrackList({
           ? current?.kind === "kugou" && current.kgid === e.onlineId
           : e.kind === "bilibili"
             ? current?.kind === "bilibili" && current.qid === e.onlineId
-            : e.kind === "navidrome"
-              ? current?.kind === "navidrome" && current.qid === e.onlineId
+            : e.kind === "navidrome" || e.kind === "qishui" || e.kind === "bodian"
+              ? current?.kind === e.kind && current.qid === e.onlineId
               : current?.kind === "netease" && current.nid === Number(e.onlineId);
     // 播放失败（无版权/下架）：整行置灰 + 无版权标记（key 与 store unavailable 一致）
     const failKey = `${e.kind}:${e.onlineId}`;
@@ -682,6 +682,10 @@ export default function TrackList({
                     ? tr("酷狗", "Kugou")
                     : e.kind === "bilibili"
                       ? tr("B站", "Bilibili")
+                      : e.kind === "qishui"
+                        ? tr("汽水音乐", "Qishui Music")
+                        : e.kind === "bodian"
+                          ? tr("波点音乐", "Bodian Music")
                       : e.kind === "navidrome"
                         ? "Navidrome"
                         : tr("QQ音乐", "QQ Music")}
@@ -786,7 +790,7 @@ export default function TrackList({
               toggleLikeOnline({
                 kind: e.kind,
                 id:
-                  e.kind === "qq" || e.kind === "bilibili" || e.kind === "navidrome"
+                  e.kind !== "netease"
                     ? (e.onlineId ?? "")
                     : Number(e.onlineId),
                 name: e.title,
@@ -956,12 +960,9 @@ export default function TrackList({
               downloadOnline({
                 kind: onlineMenu.entry.kind,
                 id:
-                  onlineMenu.entry.kind === "qq" || onlineMenu.entry.kind === "bilibili"
+                  onlineMenu.entry.kind !== "netease"
                     ? (onlineMenu.entry.onlineId ?? "")
-                    :
-                      onlineMenu.entry.kind === "navidrome"
-                        ? (onlineMenu.entry.onlineId ?? "")
-                        : Number(onlineMenu.entry.onlineId),
+                    : Number(onlineMenu.entry.onlineId),
                 name: onlineMenu.entry.title,
                 artist: onlineMenu.entry.artist,
                 album: onlineMenu.entry.album,
@@ -999,12 +1000,9 @@ export default function TrackList({
               toggleLikeOnline({
                 kind: onlineMenu.entry.kind,
                 id:
-                  onlineMenu.entry.kind === "qq" || onlineMenu.entry.kind === "bilibili"
+                  onlineMenu.entry.kind !== "netease"
                     ? (onlineMenu.entry.onlineId ?? "")
-                    :
-                      onlineMenu.entry.kind === "navidrome"
-                        ? (onlineMenu.entry.onlineId ?? "")
-                        : Number(onlineMenu.entry.onlineId),
+                    : Number(onlineMenu.entry.onlineId),
                 name: onlineMenu.entry.title,
                 artist: onlineMenu.entry.artist,
                 album: onlineMenu.entry.album,

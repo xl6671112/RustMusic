@@ -169,6 +169,10 @@ fn download_online_internal(app: &AppHandle, req: OnlineSaveReq, accompaniment: 
                 qq_song_url(&state, &req.id, &req.media_mid, &quality, true)?;
             (u, ext, Some(label.to_string()))
         }
+        "qishui" | "bodian" => {
+            let (url, ext, quality) = super::folia::song_url(&req.kind, &req.id)?;
+            (url, ext, Some(quality))
+        }
         "kugou" => {
             let (token, userid) = kg_prepare(&state);
             // 搜索行带 albumAudioId；存档行的 media_mid 列也存了它
@@ -399,6 +403,10 @@ fn download_to_dest(
         .flatten()
         .map(|t| t.lrc),
         "qq" => crate::qq::lyric(&req.id).ok().flatten().map(|lt| lt.lrc),
+        "qishui" | "bodian" => super::folia::fetch_lyric(&req.kind, &req.id).ok().map(|payload| {
+            payload.lines.iter().filter_map(|line| line.time_ms.map(|time| format!("[{}]{}", crate::lyrics::fmt_lrc_time(time), line.text)))
+                .collect::<Vec<_>>().join("\n")
+        }),
         "kugou" => crate::kugou::lyric(&req.id).ok().flatten(),
         _ => None,
     };

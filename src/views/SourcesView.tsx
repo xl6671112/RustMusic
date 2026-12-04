@@ -77,6 +77,8 @@ function DownloadsPanel() {
     kugou: tr("酷狗", "Kugou"),
     bilibili: tr("B站", "Bilibili"),
     navidrome: "Navidrome",
+    qishui: tr("汽水音乐", "Qishui Music"),
+    bodian: tr("波点音乐", "Bodian Music"),
   };
   return (
     <div className={`${isLiquid ? "" : "glass rounded-3xl "}flex-1 min-h-0 flex flex-col overflow-hidden anim-fade`}>

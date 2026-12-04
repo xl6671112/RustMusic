@@ -17,9 +17,21 @@ import type {
   SourceItem,
   TrackMeta,
   BiliSpaceItem,
+  FoliaProvider,
+  FoliaSong,
+  FoliaPlaylist,
 } from "./types";
 
 export const api = {
+  foliaSearch: (provider: FoliaProvider, keyword: string, page: number) => invoke<{ songs: FoliaSong[]; hasMore: boolean }>("folia_search", { provider, keyword, page }),
+  foliaStatus: (provider: FoliaProvider) => invoke<{ loggedIn: boolean; nickname: string }>("folia_status", { provider }),
+  foliaQrCreate: (provider: FoliaProvider) => invoke<{ key: string; qr: string }>("folia_qr_create", { provider }),
+  foliaQrCheck: (provider: FoliaProvider, key: string) => invoke<{ status: "waiting" | "scanned" | "confirmed" | "expired" | "error"; nickname?: string }>("folia_qr_check", { provider, key }),
+  foliaLogout: (provider: FoliaProvider) => invoke<void>("folia_logout", { provider }),
+  foliaPlay: (provider: FoliaProvider, track: FoliaSong) => invoke<void>("folia_play", { provider, track }),
+  foliaLyric: (provider: FoliaProvider, id: string) => invoke<LyricsPayload>("folia_lyric", { provider, id }),
+  foliaUserPlaylists: (provider: FoliaProvider) => invoke<FoliaPlaylist[]>("folia_user_playlists", { provider }),
+  foliaImportPlaylist: (provider: FoliaProvider, remotePid: string, name: string) => invoke<[number, number]>("folia_import_playlist", { provider, remotePid, name }),
   listTracks: () => invoke<TrackMeta[]>("list_tracks"),
   listFolders: () => invoke<Folder[]>("list_folders"),
   addFolder: (path: string) => invoke<void>("add_folder", { path }),

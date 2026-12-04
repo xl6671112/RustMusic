@@ -24,6 +24,8 @@ import { importLyricsTemplateLink, readLyricsTemplates, shareLyricsTemplate, tem
 import { exportLyricsHtml, importLyricsHtml } from "../lyricsWorkshop";
 import { lyricsPreviewUrl } from "../lyricsPreview";
 import { useDetachedLyricsPreview } from "../useDetachedLyricsPreview";
+import { useFoliaCommunityPlayback } from "../hooks/useFoliaCommunityPlayback";
+import { readFoliaCommunityPackages } from "../foliaCommunity";
 const JizuraSettings=lazy(()=>import("./JizuraSettings"));
 export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>void}){
   const lyricsAltMode=useStore(s=>s.lyricsAltMode),setLyricsAltMode=useStore(s=>s.setLyricsAltMode);
@@ -93,6 +95,7 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
   foliaMessage.current={type:"folia-settings-init",settings:currentFoliaSettings,altMode:lyricsAltMode,daylight:document.documentElement.dataset.theme==="light"};
   const syncFoliaPanel=()=>foliaPanel.current?.contentWindow?.postMessage(foliaMessage.current,"http://127.0.0.1:17842");
   useEffect(()=>{syncFoliaPanel()},[draft.preset,draft.foliaTunings,draft.foliaTuningEnabled,draft.foliaAppearance,draft.foliaAssets,lyricsAltMode,foliaExpanded]);
+  useFoliaCommunityPlayback(foliaPanel,foliaExpanded&&draft.preset.startsWith("folia-mod:"),draft.lyricTimeline);
   useEffect(()=>{
     const receive=(event:MessageEvent)=>{
       if(event.origin!=="http://127.0.0.1:17842"||event.source!==foliaPanel.current?.contentWindow)return;
@@ -274,6 +277,24 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
     });
     setStatus("有未保存的修改");
   }
+  useEffect(()=>{
+    let disposed=false;
+    const refresh=()=>{void readFoliaCommunityPackages().then(()=>{
+      if(disposed)return;
+      setDraft(value=>({...value}));
+      for(const target of [foliaPanel.current,frame.current])target?.contentWindow?.postMessage({type:"folia-community-refresh"},"http://127.0.0.1:17842");
+    }).catch(error=>{if(!disposed)setStatus(`读取已安装模组失败：${String(error)}`)})};
+    refresh();window.addEventListener("folia-community-changed",refresh);
+    return()=>{disposed=true;window.removeEventListener("folia-community-changed",refresh)};
+  },[]);
+  useEffect(()=>{
+    const select=(event:Event)=>{
+      const mode=(event as CustomEvent<unknown>).detail;
+      if(typeof mode==="string"&&presets.some(([key])=>key===`folia-${mode}`))selectStyle(`folia-${mode}`);
+    };
+    window.addEventListener("folia-community-select",select);
+    return()=>window.removeEventListener("folia-community-select",select);
+  },[styleTemplates,pack]);
   if(!loaded)return <section className="glass rounded-2xl p-5 text-[12px] text-[var(--ink-3)]" role="status">正在加载歌词设置…</section>;
   const ctl="min-w-0 h-9 rounded-lg border border-[var(--line)] bg-[var(--shade)] px-2.5 text-[12px] text-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50";
   async function importFoliaPreset(file?:File){
@@ -333,7 +354,8 @@ export default function ObsLyricsSettings({onReady}:{onReady?:(ready:boolean)=>v
         <select id="lyrics-style-select" aria-label="歌词风格" className={ctl+" block w-0 flex-1"} value={draft.localStyleId&&styleTemplates?.some(template=>template.id===draft.localStyleId)?`template:${draft.localStyleId}`:draft.officialStyleId?`official:${draft.officialStyleId}`:pvSelected?`pv:${draft.pv?.template??"blueBold"}`:draft.preset==="jizura"?`jizura:${draft.jizura?.project?.style??"noir"}`:draft.customHtmlEnabled?"custom-html":draft.preset} onChange={e=>selectStyle(e.target.value)}>
           {!!styleTemplates?.length&&<optgroup label="我的歌词风格">{styleTemplates.map(template=><option key={template.id} value={`template:${template.id}`}>{template.name}</option>)}</optgroup>}
           <optgroup label="播放器歌词样式">{presets.filter(([key])=>!key.startsWith("folia-")).map(([k,n])=><option key={k} value={k}>{n}</option>)}</optgroup>
-          <optgroup label="Folia 原版效果">{presets.filter(([key])=>key.startsWith("folia-")).map(([k,n])=><option key={k} value={k}>{n}</option>)}</optgroup>
+          <optgroup label="Folia 原版效果">{presets.filter(([key])=>key.startsWith("folia-")&&!key.startsWith("folia-mod:")).map(([k,n])=><option key={k} value={k}>{n}</option>)}</optgroup>
+          <optgroup label="Folia 社区歌词">{presets.filter(([key])=>key.startsWith("folia-mod:")).map(([k,n])=><option key={k} value={k}>{n}</option>)}</optgroup>
           <optgroup label="JIZURA 原版效果">{JIZURA_STYLES.map(style=><option key={style.id} value={`jizura:${style.id}`}>JIZURA · {style.label}</option>)}</optgroup>
           <optgroup label="PV Tool 原版效果">{PV_STYLES.map(([id,label])=><option key={id} value={`pv:${id}`}>PV Tool · {label}</option>)}</optgroup>
           <optgroup label="自定义 HTML"><option value="custom-html">自定义 HTML</option></optgroup>

@@ -3,7 +3,7 @@ import type { Playlist, TrackMeta } from "./types";
 
 type BatchInput = Parameters<typeof enqueueAccompanimentTask>[0];
 type Candidate = { key: string; kind: string; id: string; path: string; input: BatchInput };
-const supportedKinds = new Set(["netease", "qq", "kugou", "bilibili", "navidrome"]);
+const supportedKinds = new Set(["netease", "qq", "kugou", "bilibili", "navidrome", "qishui", "bodian"]);
 
 /** Preserve playlist order; repeat songs across playlists only need one extraction. */
 export function collectPlaylistAccompaniments(playlists: Playlist[], tracks: TrackMeta[]) {

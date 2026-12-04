@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Download,
   Heart,
+  FolderOpen,
   Library,
   ListChecks,
   ListPlus,
@@ -24,6 +27,9 @@ import { ConfirmModal } from "../components/Dialogs";
 import { matchSearch } from "../utils";
 import type { PlaylistEntryMeta, TrackMeta } from "../types";
 import AccompanimentView from "./AccompanimentView";
+import { libraryFolderContents, libraryPathContains, libraryTrackSection } from "../libraryFolders";
+import type { MusicStorageLocation } from "../libraryFolders";
+import { useMusicStorageLocations } from "../hooks/useMusicStorageLocations";
 
 type Mode = "library" | "liked" | "recent";
 
@@ -70,23 +76,25 @@ const META: Record<
 
 export default function LibraryView({ mode }: { mode: Mode }) {
   const { tr } = useI18n();
-  const [section, setSection] = useState<"cache" | "vocals" | "instrumental">("cache");
+  const [section, setSection] = useState<"cache" | "local" | "vocals" | "instrumental">("cache");
+  const tracks = useStore(state => state.tracks);
+  const { locations, error } = useMusicStorageLocations(tracks, mode === "library");
   if (mode !== "library") return <MusicLibraryView mode={mode} />;
   return <div className="flex min-h-0 flex-1 flex-col">
     <div role="tablist" aria-label={tr("资料库分区", "Library sections")} className="mx-6 mt-3 flex shrink-0 flex-wrap gap-2">
-      {(["cache", "vocals", "instrumental"] as const).map((key) => <button
+      {(["cache", "local", "vocals", "instrumental"] as const).map((key) => <button
         key={key} type="button" role="tab" aria-selected={section === key} aria-controls={`library-${key}`}
         className={`chip px-4 py-2 text-[12px] ${section === key ? "bg-[var(--accent-weak)] text-[var(--accent-strong)] font-semibold" : "text-[var(--ink-3)] hover:text-[var(--ink)]"}`}
         onClick={() => setSection(key)}
-      >{key === "cache" ? tr("缓存音乐", "Cached music") : key === "vocals" ? tr("人声", "Vocals") : tr("伴奏", "Instrumentals")}</button>)}
+      >{key === "cache" ? tr("缓存音乐", "Cached music") : key === "local" ? tr("本地音乐", "Local music") : key === "vocals" ? tr("人声", "Vocals") : tr("伴奏", "Instrumentals")}</button>)}
     </div>
     <div role="tabpanel" id={`library-${section}`} className="flex min-h-0 flex-1 flex-col">
-      {section === "cache" ? <MusicLibraryView mode={mode} /> : <AccompanimentView key={section} stem={section} />}
+      {section === "cache" || section === "local" ? locations ? <MusicLibraryView key={section} mode={mode} section={section} locations={locations} /> : <div role="status" className="px-8 py-6 text-[12px] text-[var(--ink-2)]">{error ? tr(`读取存储位置失败：${error}`, `Failed to read storage locations: ${error}`) : tr("正在读取音乐位置…", "Loading music locations…")}</div> : <AccompanimentView key={section} stem={section} />}
     </div>
   </div>;
 }
 
-function MusicLibraryView({ mode }: { mode: Mode }) {
+function MusicLibraryView({ mode, section, locations = [] }: { mode: Mode; section?: "cache" | "local"; locations?: MusicStorageLocation[] }) {
   const { tr, lang } = useI18n();
   const uiTheme = useStore((s) => s.uiTheme);
   const isLiquid = uiTheme === "liquid";
@@ -97,6 +105,8 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
   const scan = useStore((s) => s.scan);
   const playTracks = useStore((s) => s.playTracks);
   const folders = useStore((s) => s.folders);
+  const [folderHistory, setFolderHistory] = useState<string[]>([]);
+  const currentFolder = folderHistory[folderHistory.length - 1] ?? null;
   const addFolderByDialog = useStore((s) => s.addFolderByDialog);
   const likedOnline = useStore((s) => s.likedOnline);
   const recentOnline = useStore((s) => s.recentOnline);
@@ -110,6 +120,7 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
   const addTracksToPlaylist = useStore((s) => s.addTracksToPlaylist);
   const addOnlineToPlaylist = useStore((s) => s.addOnlineToPlaylist);
   const addToQueue = useStore((s) => s.addToQueue);
+  const entryToQueueItem = useStore((s) => s.entryToQueueItem);
   const downloadOnline = useStore((s) => s.downloadOnline);
   const createPlaylist = useStore((s) => s.createPlaylist);
   const playlists = useStore((s) => s.playlists);
@@ -188,6 +199,8 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
     });
   }, [mode, recentOnline, debouncedSearch]);
 
+  const sectionTracks = useMemo(() => tracks.filter(track => !track.missing && (!section || libraryTrackSection(track, locations) === section)), [tracks, section, locations]);
+  const folderContents = useMemo(() => libraryFolderContents(sectionTracks, folders, currentFolder), [sectionTracks, folders, currentFolder]);
   const filtered = useMemo(() => {
     let list: TrackMeta[];
     if (mode === "liked") {
@@ -196,11 +209,10 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
     } else if (mode === "recent") {
       list = tracks.filter((t) => t.lastPlayed > 0);
     } else {
-      // 资料库：只显示文件存在的曲目
-      list = tracks.filter((t) => !t.missing);
+      list = section === "local" && !debouncedSearch ? folderContents.tracks : sectionTracks;
     }
     return list.filter((t) => matchSearch(t, debouncedSearch));
-  }, [tracks, mode, debouncedSearch]);
+  }, [tracks, mode, debouncedSearch, section, folderContents, sectionTracks]);
 
   // 排序键的统一取值：本地与在线行都给出可比较值（字符串用 localeCompare，
   // 数字直接相减），归并排序对所有键生效——此前只有“添加时间”走归并，
@@ -279,7 +291,7 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
   }, [filtered, mode, sortKey, dir, manualMap, lang]);
 
   const meta = META[mode];
-  const title = tr(meta.zhTitle, meta.enTitle);
+  const title = section === "local" ? tr("本地音乐", "Local music") : tr(meta.zhTitle, meta.enTitle);
   const sub = tr(meta.zhSub, meta.enSub);
   const Icon = meta.icon;
   // “最近播放”追加在线曲目；“我喜欢”追加在线喜欢
@@ -305,8 +317,9 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
     }
     return [];
   }, [mergedRows]);
+  const summaryTracks = section === "local" && !debouncedSearch ? sectionTracks.filter(track => currentFolder === null || libraryPathContains(track.path, currentFolder)) : filtered;
   const totalSecs = Math.floor(
-    filtered.reduce((a, t) => a + t.duration, 0) +
+    summaryTracks.reduce((a, t) => a + t.duration, 0) +
       onlineEntries.reduce((a, e) => a + e.duration, 0)
   );
   const hrs = Math.floor(totalSecs / 3600);
@@ -315,7 +328,7 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
     totalSecs >= 3600
       ? tr(`${hrs} 小时 ${mins} 分钟`, `${hrs} hr ${mins} min`)
       : tr(`${Math.floor(totalSecs / 60)} 分钟`, `${Math.floor(totalSecs / 60)} min`);
-  const totalCount = filtered.length + onlineEntries.length;
+  const totalCount = summaryTracks.length + onlineEntries.length;
   // 播放全部 / 随机：归并模式播完整交叉序列，否则只播本地曲目
   const playAll = (random: boolean) => {
     if (mergedEntries.length) {
@@ -415,13 +428,10 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
   const batchQueue = () => {
     for (const r of selectedBatch) {
       if (r.type === "local") addToQueue({ kind: "track", id: r.t.id });
-      else if (r.e.kind === "netease")
-        addToQueue({ kind: "netease", id: Number(r.e.onlineId) });
-      else
-        addToQueue({
-          kind: r.e.kind as "qq" | "kugou",
-          id: r.e.onlineId ?? "",
-        });
+      else {
+        const item = entryToQueueItem(r.e);
+        if (item) addToQueue(item);
+      }
     }
     toast(
       tr(
@@ -509,13 +519,13 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
     visible.splice(to, 0, moved);
     // 与渲染序列同源（防抖后的值）：清空搜索的 180ms 窗口内提交拖拽时，
     // 渲染仍是旧过滤子集，按未过滤全量存会清掉不可见行的手动序
-    if (!debouncedSearch) {
+    if (!debouncedSearch && visible.length === allRows.length) {
       // 无过滤：渲染序列即全量，直接存
       saveManualOrder(orderList, visible.map(keyOfRow));
       return;
     }
     // 有过滤：全量序列里先移除被拖行，再把它插到目标行的位置
-    const full = allRows.map(keyOfRow);
+    const full = (mode === "library" ? [...allRows].sort((a, b) => (rowManualPos(a) || Number.MAX_SAFE_INTEGER) - (rowManualPos(b) || Number.MAX_SAFE_INTEGER)) : allRows).map(keyOfRow);
     const movedKey = keyOfRow(moved);
     const anchorKey = to < visible.length - 1 ? keyOfRow(visible[to + 1]) : null;
     const without = full.filter((k) => k !== movedKey);
@@ -533,7 +543,7 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
     if (Object.keys(manualMap).length === 0) {
       saveManualOrder(
         orderList,
-        dragRows.map((r) =>
+        (mode === "library" ? allRows : dragRows).map((r) =>
           r.type === "local"
             ? rowKeyOf({ kind: "local", trackId: r.t.id })
             : rowKeyOf({ kind: r.e.kind, onlineId: r.e.onlineId })
@@ -541,7 +551,7 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manualActive, manualSeeded, dragRows]);
+  }, [manualActive, manualSeeded, dragRows, allRows, mode]);
 
   // 切回其他排序时不再重复预填（下次再切手动排序重新判断即可）
   useEffect(() => {
@@ -590,7 +600,7 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
                 )}
               </div>
             </div>
-            {mode === "library" && !folders.length && !scan.active && (
+            {mode === "library" && section !== "cache" && !folders.length && !scan.active && (
               <p className="text-[12px] text-[var(--ink-3)] mt-2">
                 {tr(
                   "添加音乐文件夹，或直接把文件 / 文件夹拖进窗口",
@@ -714,6 +724,21 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
         liquidHeaderClass="px-5 pt-4 pb-4 shrink-0"
         bottomPadding={isSkeuo ? "pb-[96px]" : "pb-[86px]"}
       >
+        {section === "local" && <>
+          <div className="flex min-w-0 shrink-0 items-center gap-2 border-b border-[var(--line)] px-6 py-2.5">
+            {currentFolder && <button type="button" className="btn-ghost !h-7 !w-7 !p-0" title={tr("上一级文件夹", "Parent folder")} aria-label={tr("上一级文件夹", "Parent folder")} onClick={() => { setFolderHistory(history => history.slice(0, -1)); setSel(new Set()); setBatchMode(false); }}><ChevronLeft size={16}/></button>}
+            <button type="button" className="shrink-0 text-[12px] text-[var(--ink-2)] hover:text-[var(--ink)]" onClick={() => { setFolderHistory([]); setSel(new Set()); setBatchMode(false); }}>{tr("本地音乐", "Local music")}</button>
+            {currentFolder && <><ChevronRight size={13} className="shrink-0 text-[var(--ink-3)]"/><span className="min-w-0 truncate text-[12px] text-[var(--ink)]" title={currentFolder}>{currentFolder}</span></>}
+            <button type="button" className="btn-secondary ml-auto shrink-0 !py-1.5 !px-2.5 !text-[11px]" onClick={addFolderByDialog}><FolderOpen size={13}/>{tr("添加文件夹", "Add folder")}</button>
+          </div>
+          {!debouncedSearch && folderContents.folders.length > 0 && <div className="max-h-[40vh] shrink-0 overflow-y-auto border-b border-[var(--line)]">
+            {folderContents.folders.map(folder => <button type="button" key={folder.path} className="flex w-full min-w-0 items-center gap-3 border-b border-[var(--line)] px-6 py-3 text-left last:border-0 hover:bg-[var(--shade)]" aria-label={tr(`打开文件夹 ${folder.name}`, `Open folder ${folder.name}`)} onClick={() => { setFolderHistory(history => [...history, folder.path]); setSel(new Set()); setBatchMode(false); }}>
+              <FolderOpen size={22} className="shrink-0 text-[var(--accent)]"/>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[13px] text-[var(--ink)]">{folder.name}</span><span className="mt-0.5 block truncate text-[11px] text-[var(--ink-3)]" title={folder.path}>{folder.path}</span></span>
+              <span className="shrink-0 text-[11px] text-[var(--ink-3)]">{tr(`${folder.count} 首`, `${folder.count} tracks`)}</span><ChevronRight size={15} className="shrink-0 text-[var(--ink-3)]"/>
+            </button>)}
+          </div>}
+        </>}
         {(sortedTracks.length > 0 || mergedRows.length > 0) && (
           <div
             className={
@@ -823,7 +848,7 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
               </span>
             </div>
           )}
-          <TrackList
+          {(section !== "local" || !!debouncedSearch || sortedTracks.length > 0 || folderContents.folders.length === 0) && <TrackList
             tracks={sortedTracks}
             inCard
             onlineEntries={onlineEntries}
@@ -842,13 +867,13 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
             onDeleteTrack={mode === "library" ? (t) => setDeleteTarget(t) : undefined}
             emptyHint={
               mode === "library"
-                ? tr("资料库还是空的", "Your library is empty")
+                ? section === "cache" ? tr("暂无缓存或下载音乐", "No cached or downloaded music") : tr("资料库还是空的", "Your library is empty")
                 : mode === "liked"
                   ? tr("还没有喜欢的音乐", "No liked songs yet")
                   : tr("还没有播放记录", "No playback history yet")
             }
             emptyAction={
-              mode === "library"
+              mode === "library" && section !== "cache"
                 ? { label: tr("添加音乐文件夹", "Add Music Folder"), onClick: addFolderByDialog }
                 : mode === "liked"
                   ? {
@@ -857,7 +882,7 @@ function MusicLibraryView({ mode }: { mode: Mode }) {
                     }
                   : undefined
             }
-          />
+          />}
         </ViewShell>
 
       {/* 批量加入播放列表弹窗（本地 + 在线条目混合写入） */}

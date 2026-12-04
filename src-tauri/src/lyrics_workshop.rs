@@ -94,7 +94,10 @@ pub async fn save_lyrics_workshop_html(path: String, html: String) -> Result<(),
 }
 
 #[tauri::command]
-pub async fn get_lyrics_workshop_runtime(engine: String) -> Result<Value, String> {
+pub async fn get_lyrics_workshop_runtime(engine: String, preset: Option<String>) -> Result<Value, String> {
+    if preset.as_deref().and_then(|preset| preset.strip_prefix("folia-")).is_some_and(crate::folia_community::is_registered_mode) {
+        return Err("在线安装或 ZIP 导入的社区模组请分享原始 ZIP；HTML 导出支持内置效果和已导入的 HTML 作品".into());
+    }
     tauri::async_runtime::spawn_blocking(move || match engine.as_str() {
         "folia" => {
             let workers: serde_json::Map<String, Value> = obs_lyrics::FOLIA_WORKERS.iter().map(|(name, bytes)| {

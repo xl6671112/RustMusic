@@ -1,0 +1,27 @@
+{
+  "id": "antialias-ssaa-msaa",
+  "name": "超采样与多重采样抗锯齿",
+  "version": "1.1.9",
+  "author": "ACUNGER",
+  "description": "给 canvas / WebGL 歌词画布补抗锯齿：2× 超采样（管字形与贴图）与 MSAA（只抗几何边）可同时开启；两项默认关着，由用户按需开。改完设置自动重载渲染，不用再切歌词动画。带分档像素预算、视频导出保护、状态诊断与启用日志。",
+  "source": "https://github.com/ACUNGER0321/antialias-SSAA-MSAA-folia",
+  "sourceCommit": "1269cd1e6e13ea5a96ba142cefac8bf0bc234839",
+  "origin": "beta",
+  "channel": "beta",
+  "sha256": "3ff7a9608539256c0192d6d67bfee85153ac745fe1514155a0306ad44a2cec6e",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": false,
+  "manifest": {
+    "folium": 1,
+    "id": "antialias-ssaa-msaa",
+    "name": "超采样与多重采样抗锯齿",
+    "version": "1.1.9",
+    "author": "ACUNGER",
+    "description": "给 canvas / WebGL 歌词画布补抗锯齿：2× 超采样（管字形与贴图）与 MSAA（只抗几何边）可同时开启；两项默认关着，由用户按需开。改完设置自动重载渲染，不用再切歌词动画。带分档像素预算、视频导出保护、状态诊断与启用日志。",
+    "client": "client.mjs",
+    "preview": "preview.png",
+    "permissions": []
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "lizi-559-highway",
+  "name": "LIZI 559 落日公路",
+  "version": "1.0.0",
+  "author": "furry-maimai-fork",
+  "description": "LIZI 形态「落日公路」的 Folium 搬运版，保留形态自己的场景背景。",
+  "source": "https://github.com/furry-maimai-fork/lizi-mods",
+  "sourceCommit": "f86f53e0b99348167b9259ae6f65a26511b6ae6e",
+  "origin": "community",
+  "channel": "release",
+  "sha256": "0ae03758ba8bd70dc39435f00547b3e65afd97ea7bca593b79f0f9817e4f2c41",
+  "license": null,
+  "client": "client.mjs",
+  "hasMain": false,
+  "registersVisualizer": true,
+  "manifest": {
+    "folium": 1,
+    "id": "lizi-559-highway",
+    "name": "LIZI 559 落日公路",
+    "version": "1.0.0",
+    "author": "furry-maimai-fork",
+    "description": "LIZI 形态「落日公路」的 Folium 搬运版，保留形态自己的场景背景。",
+    "client": "client.mjs",
+    "preview": "preview.jpg",
+    "folia": ">=0.8.0"
+  }
+}

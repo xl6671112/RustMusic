@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { icuFoliaDataPlugin } from "../_third_party/folia-web/dev/icuFolia/icuFoliaDataPlugin.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const project = path.resolve(here, "..");
@@ -68,6 +69,7 @@ export default defineConfig({
       },
     },
     react(),
+    icuFoliaDataPlugin(),
     tailwindcss(),
   ],
   resolve: {

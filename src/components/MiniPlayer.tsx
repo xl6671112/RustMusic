@@ -240,10 +240,10 @@ export default function MiniPlayer() {
         likedOnline.some((e) => e.kind === "bilibili" && e.onlineId === current.qid)
       );
     }
-    if (current.kind === "navidrome" && current.qid) {
+    if ((current.kind === "navidrome" || current.kind === "qishui" || current.kind === "bodian") && current.qid) {
       return (
-        !!savedOnline[`navidrome-${current.qid}`] ||
-        likedOnline.some((e) => e.kind === "navidrome" && e.onlineId === current.qid)
+        !!savedOnline[`${current.kind}-${current.qid}`] ||
+        likedOnline.some((e) => e.kind === current.kind && e.onlineId === current.qid)
       );
     }
     return false;
@@ -296,9 +296,9 @@ export default function MiniPlayer() {
         cover: current.cover,
         durationMs: current.durationMs,
       });
-    } else if (current.kind === "navidrome" && current.qid != null) {
+    } else if ((current.kind === "navidrome" || current.kind === "qishui" || current.kind === "bodian") && current.qid != null) {
       toggleLikeOnline({
-        kind: "navidrome",
+        kind: current.kind,
         id: current.qid,
         name: current.title,
         artist: current.artist,

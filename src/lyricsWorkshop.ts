@@ -75,7 +75,7 @@ export async function exportLyricsHtml(template: LyricsTemplate): Promise<Blob> 
     const engine=template.settings.preset==="jizura"?"jizura":template.settings.preset.startsWith("folia-")?"folia":null;
     if(!engine)throw Error("请选择 Folia、JIZURA 或已导入的歌词 HTML 风格");
     const packaged=JSON.parse(await (await exportLyricsTemplate(template)).text());
-    const runtime=await invoke<Runtime>("get_lyrics_workshop_runtime",{engine});
+    const runtime=await invoke<Runtime>("get_lyrics_workshop_runtime",{engine,preset:template.settings.preset});
     const metadata={format:"rustmusic-workshop",version:1,engine,name:template.name,controls:workshopControls(template.settings.workshopControls),settings:packaged.settings,files:packaged.files,source:runtime.source,license:runtime.license};
     const scripts=runtime.scripts.map((source,index)=>{
       for(const [path,worker]of Object.entries(runtime.workers))source=source.replaceAll(JSON.stringify(path),JSON.stringify("data:text/javascript;base64,"+base64(worker)));

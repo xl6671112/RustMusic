@@ -58,6 +58,8 @@ mod lyrics_capture_d3d;
 mod navidrome;
 mod net;
 mod netease;
+mod folia_platforms;
+mod folia_community;
 mod qq;
 mod qrc;
 #[cfg(test)]
@@ -315,10 +317,6 @@ fn main() {
             // 存量明文凭据迁移：settings 表 → 系统凭据管理器（成功即清库内残留）
             credentials::migrate_legacy(&conn);
 
-            // QQ 设备指纹持久化（issue#8-5）：guid 每次重启随机会让服务端风控
-            // 视角下的会话环境频繁变化，加速 musickey 失效；改为首次生成后落库复用
-            qq::init_guid(&conn);
-
             // 读取用户设置
             let volume: f32 = db::get_setting(&conn, "volume")
                 .and_then(|v| v.parse().ok())
@@ -387,6 +385,7 @@ fn main() {
                 dlyrics_locked: AtomicBool::new(false),
             });
 
+            if let Err(error) = folia_community::initialize(&app_data) { eprintln!("Folia community catalog: {error}"); }
             obs_lyrics_canvases::init(&app.state::<AppState>());
             let shortcut_handle = handle.clone();
             std::thread::spawn(move || player_shortcuts::init(&shortcut_handle));
@@ -447,6 +446,11 @@ fn main() {
             obs_lyrics::get_obs_lyrics_templates,
             obs_lyrics::set_obs_lyrics_templates,
             lyrics_workshop::get_lyrics_workshop_runtime,
+            folia_community::import_folia_community_package,
+            folia_community::register_folia_community_modes,
+            folia_community::list_folia_community_packages,
+            folia_community::fetch_folia_community_market,
+            folia_community::install_folia_community_market_package,
             lyrics_workshop::import_lyrics_workshop_html,
             lyrics_workshop::read_lyrics_workshop_html,
             lyrics_workshop::save_lyrics_workshop_html,
@@ -567,6 +571,15 @@ fn main() {
             commands::qq_wx_qr_check,
             commands::qq_status,
             commands::qq_logout,
+            commands::folia_search,
+            commands::folia_play,
+            commands::folia_lyric,
+            commands::folia_status,
+            commands::folia_qr_create,
+            commands::folia_qr_check,
+            commands::folia_logout,
+            commands::folia_user_playlists,
+            commands::folia_import_playlist,
             commands::like_online,
             commands::download_online,
             commands::downloaded_online_list,
@@ -659,6 +672,7 @@ fn main() {
     };
     application.run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                folia_platforms::shutdown();
                 let _ = studio_one::restore_host_window();
             }
             // macOS 关闭窗口是隐藏（关闭行为=托盘）；Dock 图标始终存在，

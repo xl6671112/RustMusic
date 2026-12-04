@@ -56,6 +56,7 @@ impl Engine {
         ) {
             ("netease", Some(nid), _, _) => format!("net-{nid}-{q}"),
             ("qq", _, Some(qid), _) => format!("qq-{qid}-{q}"),
+            (kind @ ("qishui" | "bodian"), _, Some(id), _) => format!("{kind}-{id}-{q}"),
             ("kugou", _, _, Some(kgid)) => format!("kug-{kgid}-{q}"),
             // B 站：qid 承载 "bvid-cid"，同一分P同一音质只缓存一份
             ("bilibili", _, Some(qid), _) => format!("bili-{qid}-{q}"),
