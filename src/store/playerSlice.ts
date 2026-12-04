@@ -75,6 +75,7 @@ type Fields = Pick<
 
 let volumeTimer: ReturnType<typeof setTimeout> | null = null;
 let sleepTimerRef: ReturnType<typeof setTimeout> | null = null;
+let lyricsRequest = 0;
 /** 睡眠定时“播完列表”模式的已播计数与目标（启用时快照队列长度；
  *  随机播放不按序到尾、续页会追加——按计数判定才能保证触发） */
 let sleepQueueTarget = 0;
@@ -1047,6 +1048,7 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
     // 同 key 且已在加载/已加载：跳过（防止 pos 事件高频触发重复请求）；
     // 不同 key 之间的来回切换由 lyricsFor 标识丢弃过期响应
     if (get().lyricsFor === key) return;
+    const request = ++lyricsRequest;
     set({ lyricsLoading: true, lyricsFor: key, lyrics: null });
     const [kind, ...rest] = key.split("-");
     const id = rest.join("-");
@@ -1063,7 +1065,7 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
                 : kind === "bili"
                   ? await api.biliLyric(id)
                   : await api.getLyrics(Number(id));
-      if (get().lyricsFor === key) {
+      if (get().lyricsFor === key && request === lyricsRequest) {
         set({ lyrics: estimateUntimedLyrics(payload, get().dur), lyricsLoading: false });
         pushDesktopLyrics(get());
       }
@@ -1071,13 +1073,13 @@ export const createPlayerSlice: StateCreator<Store, [], [], Fields> = (set, get)
       // lyricsFor 一并清空：留着 key 会把后续所有重试拦在
       // "if (get().lyricsFor === key) return" 上——一次网络抖动，
       // 这首歌的歌词直到切歌都出不来
-      if (get().lyricsFor === key)
+      if (get().lyricsFor === key && request === lyricsRequest)
         set({ lyricsLoading: false, lyrics: null, lyricsFor: null });
     }
   },
 
   async loadLyrics(trackId) {
-    get().loadLyricsByKey(`track-${trackId}`);
+    await get().loadLyricsByKey(`track-${trackId}`);
   },
 
   applyMediaControl(action, value) {

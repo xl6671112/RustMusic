@@ -88,6 +88,8 @@ export default function AiModelDownloads() {
                 <option value="mdx-hq3">HQ3 / MDX</option>
                 <option value="mdx-karaoke">UVR-MDX-NET Karaoke</option>
                 <option value="bs-roformer-resurrection">BS-RoFormer Resurrection</option>
+                <option value="mel-roformer-instrumental">Mel-Band RoFormer Becruily Instrumental</option>
+                <option value="mel-roformer-karaoke">Mel-Band RoFormer Becruily Karaoke</option>
               </select>
             </label>
             <button className="btn-secondary shrink-0 !px-3 !py-2" disabled={!!active} onClick={() => { void importModel(); }}>{active === "local" ? tr("导入中…", "Importing…") : tr("导入本地模型", "Import local model")}</button>

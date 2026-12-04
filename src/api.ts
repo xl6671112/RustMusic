@@ -4,6 +4,7 @@ import type {
   Folder,
   DropResult,
   LyricsPayload,
+  LocalLyricsBindingSource,
   NeteaseTrack,
   Playlist,
   QqSong,
@@ -37,6 +38,9 @@ export const api = {
     invoke<void>("fx_set_enabled", { enabled }),
   dropPaths: (paths: string[]) => invoke<DropResult>("drop_paths", { paths }),
   getLyrics: (trackId: number) => invoke<LyricsPayload>("get_lyrics", { trackId }),
+  getLocalLyricsBinding: (trackId: number) => invoke<LocalLyricsBindingSource | null>("get_local_lyrics_binding", { trackId }),
+  bindLocalLyrics: (trackId: number, source: LocalLyricsBindingSource) => invoke<void>("bind_local_lyrics", { trackId, source }),
+  clearLocalLyricsBinding: (trackId: number) => invoke<void>("clear_local_lyrics_binding", { trackId }),
   likeTrack: (id: number, liked: boolean) =>
     invoke<void>("like_track", { id, liked }),
   likeTracks: (ids: number[], liked: boolean) =>

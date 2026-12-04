@@ -70,6 +70,65 @@ static void receive_and_check(spoutDX& receiver, void* sender, ID3D11Texture2D* 
     require(false, "Receiver did not produce the expected colors and alpha within 50 frames");
 }
 
+static void check_completed_frames(ID3D11Device* device, ID3D11DeviceContext* context,
+                                   void* sender, spoutDX& receiver, const char* name) {
+    spoutSenderNames names;
+    UINT width = 0, height = 0;
+    HANDLE handle = nullptr;
+    DWORD format = 0;
+    require(names.GetSenderInfo(name, width, height, handle, format), "Find coherence sender");
+    ComPtr<ID3D11Texture2D> shared;
+    require(SUCCEEDED(receiver.GetDX11Device()->OpenSharedResource(handle, IID_PPV_ARGS(&shared))),
+            "Open coherence shared texture on another device");
+    D3D11_TEXTURE2D_DESC desc{};
+    shared->GetDesc(&desc);
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = desc.MiscFlags = 0;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ComPtr<ID3D11Texture2D> staging;
+    require(SUCCEEDED(receiver.GetDX11Device()->CreateTexture2D(&desc, nullptr, &staging)),
+            "Create coherence readback");
+    spoutFrameCount sync;
+    require(sync.CreateAccessMutex(name), "Open coherence receiver mutex");
+    auto source = texture(device, width, height, {0, 0, 0, 0});
+    D3D11_QUERY_DESC query_desc{D3D11_QUERY_EVENT, 0};
+    ComPtr<ID3D11Query> source_ready;
+    require(SUCCEEDED(device->CreateQuery(&query_desc, &source_ready)), "Create completion probe");
+    std::vector<unsigned char> pixels(width * height * 4);
+    for (UINT frame = 0; frame < 64; ++frame) {
+        for (UINT y = 0; y < height; ++y) {
+            for (UINT x = 0; x < width; ++x) {
+                const UINT i = (y * width + x) * 4;
+                const auto phase = static_cast<unsigned char>((x / 7 + y / 5 + frame) % 2 ? 255 : 0);
+                pixels[i] = phase;
+                pixels[i + 1] = static_cast<unsigned char>(frame * 3);
+                pixels[i + 2] = static_cast<unsigned char>(255 - phase);
+                pixels[i + 3] = static_cast<unsigned char>(x % 256);
+            }
+        }
+        context->UpdateSubresource(source.Get(), 0, nullptr, pixels.data(), width * 4, 0);
+        context->End(source_ready.Get());
+        require(rustmusic_spout_send(sender, source.Get()), "Publish coherent dynamic frame");
+        require(context->GetData(source_ready.Get(), nullptr, 0, D3D11_ASYNC_GETDATA_DONOTFLUSH) == S_OK,
+                "Sender published before its source rendering completed on the GPU");
+        require(sync.CheckTextureAccess(shared.Get()), "Acquire completed frame");
+        auto receiving = receiver.GetDX11Context();
+        receiving->CopyResource(staging.Get(), shared.Get());
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        const auto result = receiving->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped);
+        bool matches = SUCCEEDED(result);
+        if (matches) {
+            for (UINT y = 0; y < height; ++y) {
+                matches = matches && memcmp(static_cast<unsigned char*>(mapped.pData) + y * mapped.RowPitch,
+                        pixels.data() + y * width * 4, width * 4) == 0;
+            }
+            receiving->Unmap(staging.Get(), 0);
+        }
+        sync.AllowTextureAccess(shared.Get());
+        require(matches, "Published frame contains stale pixels, mixed frames or altered alpha");
+    }
+}
+
 static int check_webview(const char* name, int seconds, bool fixture, bool cached = false, bool animated = true) {
     DisableSpoutLog();
     spoutDX receiver;
@@ -269,11 +328,14 @@ int main(int argc, char** argv) {
             previous_handle = handle;
             require(receiver_a.GetSenderFrame() > before, "Song refresh reset a connected receiver's frame counter");
         }
+        frame_a = texture(device.Get(), 640, 360, color_a);
+        receive_and_check(receiver_a, sender_a, frame_a.Get(), 640, 360, color_a);
+        check_completed_frames(device.Get(), context.Get(), sender_a, receiver_a, name_a.c_str());
         rustmusic_spout_destroy(sender_a);
         rustmusic_spout_destroy(sender_b);
         require(!names.FindSenderName(name_a.c_str()) && !names.FindSenderName(name_b.c_str()),
                 "Closed sender remains registered");
-        printf("PASS: independent Spout senders, exact RGBA/alpha, resize, 32 frame changes with a stable shared texture and advancing frame counters, unregister\n");
+        printf("PASS: independent Spout senders, exact RGBA/alpha, resize, stable song refresh, 64 cross-device checkerboard frames with alpha 0-255 and no stale pixels, unregister\n");
         return 0;
     } catch (const std::exception& error) {
         fprintf(stderr, "FAIL: %s\n", error.what());

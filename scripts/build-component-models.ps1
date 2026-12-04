@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$BaseDirectory,
     [Parameter(Mandatory)][string]$Destination,
-    [string]$ModelCatalogUrl = 'https://music.xn--hlr32k.com/api/models',
+    [string]$ModelCatalogUrl = 'https://music.xn--hlr32k.com/api/models?include=mel-roformer',
     [string]$ModelCatalog = '',
     [string]$ModelArchiveCache = ''
 )
@@ -52,7 +52,7 @@ $models = @($catalog.models | Sort-Object id)
 if (-not $models.Count -or $models.Count -gt 100) { throw 'Empty or oversized backend model catalog' }
 $ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($model in $models) {
-    if ($model.id -notmatch '^[a-z0-9][a-z0-9_-]{0,63}$' -or -not $ids.Add($model.id) -or $model.version -notmatch '^\d+\.\d+\.\d+$' -or -not (Safe-Path $model.modelFile) -or $model.modelFile.Contains('/') -or $model.modelFile -notmatch '\.onnx$' -or $model.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or $model.modelSha256 -notmatch '^[a-fA-F0-9]{64}$' -or $model.size -le 0 -or $model.size -gt 8GB -or $model.installedSize -le 0 -or $model.installedSize -gt 16GB -or $model.architecture -notin @('mdx-hq3','mdx-karaoke','bs-roformer-resurrection') -or -not $model.name -or ($model.name + $model.description) -match '[\x00-\x1f\[\]=]') { throw "Unsupported or invalid backend model: $($model.id)" }
+    if ($model.id -notmatch '^[a-z0-9][a-z0-9_-]{0,63}$' -or -not $ids.Add($model.id) -or $model.version -notmatch '^\d+\.\d+\.\d+$' -or -not (Safe-Path $model.modelFile) -or $model.modelFile.Contains('/') -or $model.modelFile -notmatch '\.onnx$' -or $model.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or $model.modelSha256 -notmatch '^[a-fA-F0-9]{64}$' -or $model.size -le 0 -or $model.size -gt 8GB -or $model.installedSize -le 0 -or $model.installedSize -gt 16GB -or $model.architecture -notin @('mdx-hq3','mdx-karaoke','bs-roformer-resurrection','mel-roformer-instrumental','mel-roformer-karaoke') -or -not $model.name -or ($model.name + $model.description) -match '[\x00-\x1f\[\]=]') { throw "Unsupported or invalid backend model: $($model.id)" }
     Check-Url $model.archiveUrl
     if (@($model.mirrors).Count -gt 8) { throw 'Too many model mirrors' }
     foreach ($mirror in $model.mirrors) { Check-Url $mirror }

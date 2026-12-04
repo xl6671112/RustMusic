@@ -15,7 +15,7 @@ let sequence = 0, started = performance.now(), pageLoads = 0, stateRequests = 0;
 const state = {
   trackKey: 'spout-test', title: 'Spout lyrics', playing: true, durationMs: 180000,
   lyrics: { synced: true, lines: Array.from({ length: 60 }, (_, i) => ({ timeMs: i * 3000, text: `透明歌词 第${i}句 Spout output`, words: Array.from({ length: 6 }, (_, w) => ({ text: ['透明', '歌词', `第${i}句`, 'Spout', 'output', ' test'][w], startMs: i * 3000 + w * 450, endMs: i * 3000 + (w + 1) * 450 })) })) },
-  settings: { preset, motion: true, color: '#ffffff', size: 42, font: 'Arial, sans-serif' },
+  settings: { preset, pv: { template: 'blueBold', palette: { text: '#ffffff' } }, motion: true, color: '#ffffff', size: 42, font: 'Arial, sans-serif' },
 };
 if (process.env.SPOUT_TEST_SNAPSHOT) Object.assign(state, JSON.parse(await readFile(process.env.SPOUT_TEST_SNAPSHOT, 'utf8')));
 if (process.argv.includes('--force-preset')) {
@@ -33,6 +33,10 @@ const server = createServer(async (request, response) => {
     if (url.pathname === '/lyrics') {
       pageLoads++;
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
+      if (preset === 'pv-tool') {
+        const html = await readFile(path.join(root, 'pv-overlay/dist/lyrics.html'), 'utf8');
+        return response.end(html.replace('<head>', '<head><script src="/lyrics-song-refresh.js" defer></script>'));
+      }
       const html = preset === 'static-probe'
         ? '<!doctype html><html><head><style>html,body{margin:0;background:transparent}i{position:absolute;left:0;top:0;width:100px;height:100px;background:red}</style></head><body><i></i></body></html>'
         : preset === 'navigation-probe'
@@ -42,13 +46,22 @@ const server = createServer(async (request, response) => {
         : await readFile(path.join(root, 'src/obs-lyrics.html'), 'utf8');
       return response.end(html.replace('<head>', '<head><script src="/lyrics-song-refresh.js" defer></script>'));
     }
+    if (url.pathname === '/pv') {
+      pageLoads++;
+      response.setHeader('Content-Type', 'text/html; charset=utf-8');
+      const html = await readFile(path.join(root, 'pv-overlay/dist/lyrics.html'), 'utf8');
+      return response.end(html.replace('<head>', '<head><script src="/lyrics-song-refresh.js" defer></script>'));
+    }
     if (url.pathname === '/navigation-probe.css') {
       // Exercise the document's loading paint before its transparent stylesheet arrives.
       await delay(500);
       response.setHeader('Content-Type', 'text/css');
       return response.end('html,body{background:transparent}i{position:absolute;left:200px;top:160px;width:20px;height:20px;background:red;animation:move 1s linear infinite alternate}@keyframes move{to{transform:translateX(90px)}}');
     }
-    const relative = url.pathname === '/lyrics-song-refresh.js' ? 'src/lyrics-song-refresh.js' : `folia-overlay/dist${url.pathname}`;
+    const relative = url.pathname === '/lyrics-song-refresh.js' ? 'src/lyrics-song-refresh.js'
+      : url.pathname === '/pv.js' || url.pathname === '/pv.css' ? `pv-overlay/dist${url.pathname}`
+      : url.pathname.startsWith('/pv-assets/') ? `pv-overlay/dist/${url.pathname.slice('/pv-assets/'.length)}`
+      : `folia-overlay/dist${url.pathname}`;
     response.setHeader('Content-Type', relative.endsWith('.css') ? 'text/css' : 'text/javascript');
     response.end(await readFile(path.join(root, relative)));
   } catch { response.statusCode = 404; response.end(); }
@@ -57,10 +70,11 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const id = `test-${process.pid}`;
 const name = `RustMusic-Lyrics-${id}`;
 const fixture = process.env.SPOUT_TEST_EXE || path.join(output, 'lyrics-spout-check.exe');
+const sourcePath = preset === 'pv-tool' ? '/pv' : '/lyrics';
 const testWindow = process.argv.includes('--offscreen-window');
 const geometry = { width: 640, height: 360, ...JSON.parse(process.env.SPOUT_TEST_GEOMETRY || '{}'), x: -32768, y: -32768 };
 const child = spawn(fixture, ['--lyrics-capture', id, 'Isolated Spout verification', JSON.stringify(geometry), JSON.stringify({ window: testWindow, spout: true, playbackSequence: 0 })], {
-  windowsHide: true, env: { ...process.env, RUSTMUSIC_CAPTURE_SOURCE_URL: `http://127.0.0.1:${server.address().port}/lyrics` },
+  windowsHide: true, env: { ...process.env, RUSTMUSIC_CAPTURE_SOURCE_URL: `http://127.0.0.1:${server.address().port}${sourcePath}` },
 });
 let errors = '', replies = '';
 child.stderr.on('data', data => { errors += data; });

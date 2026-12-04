@@ -1,4 +1,4 @@
-import { Ban, Check, Globe, Heart, ListMusic, MoreHorizontal, Pause, Play, Trash2 } from "lucide-react";
+import { Ban, Check, Globe, Heart, Link2, ListMusic, MoreHorizontal, Pause, Play, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "../store";
@@ -13,6 +13,7 @@ import CoverImg from "./CoverImg";
 import { PlaylistPickerModal, playlistEntryToPickerRow } from "../views/online/PlaylistPickerModal";
 import AccompanimentAction from "./AccompanimentAction";
 import AccompanimentBadge from "./AccompanimentBadge";
+import LocalLyricsBinding from "./LocalLyricsBinding";
 import { openPlaylistPageEditor, localPlaylistSource } from "../playlistPages";
 
 interface MenuState {
@@ -90,6 +91,7 @@ export default function TrackList({
   const { tr } = useI18n();
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [pickerFor, setPickerFor] = useState<TrackMeta | null>(null);
+  const [lyricsFor, setLyricsFor] = useState<TrackMeta | null>(null);
   const [pickerOnline, setPickerOnline] = useState<PlaylistEntryMeta | null>(null);
   const [onlineMenu, setOnlineMenu] = useState<{
     x: number;
@@ -1077,6 +1079,7 @@ export default function TrackList({
             <ListMusic size={13} /> {tr("收藏到歌单…", "Save to Playlist…")}
           </button>
           <AccompanimentAction track={menu.track} onStatus={setAccompanimentStatus} />
+          <button className="w-full h-8 px-2.5 rounded-lg flex items-center gap-2.5 text-[12.5px] text-[var(--ink)] hover:bg-[var(--shade-strong)] text-left" onClick={() => { setLyricsFor(menu.track); setMenu(null); }}><Link2 size={13}/>{tr("绑定平台歌词…", "Bind Platform Lyrics…")}</button>
           {accompanimentStatus && <div role="status" className="px-2.5 py-1 text-[11px] text-[var(--ink-2)] break-all">{accompanimentStatus}</div>}
           {onDeleteTrack && (
             <>
@@ -1101,6 +1104,7 @@ export default function TrackList({
         rows={pickerOnline ? [playlistEntryToPickerRow(pickerOnline)] : pickerFor ? [{ kind: "local", id: pickerFor.id }] : null}
         onClose={() => { setPickerFor(null); setPickerOnline(null); }}
       />
+      {lyricsFor && <LocalLyricsBinding key={lyricsFor.id} track={lyricsFor} onClose={() => setLyricsFor(null)}/>}
     </>
   );
 }

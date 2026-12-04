@@ -102,6 +102,12 @@ CREATE TABLE IF NOT EXISTS lyrics_cache (
   payload TEXT NOT NULL,
   PRIMARY KEY (kind, rid)
 );
+CREATE TABLE IF NOT EXISTS local_lyrics_bindings (
+  track_id INTEGER PRIMARY KEY,
+  track_path TEXT NOT NULL,
+  source TEXT NOT NULL,
+  payload TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS manual_order (
   list TEXT NOT NULL,
   row_key TEXT NOT NULL,
@@ -307,6 +313,8 @@ pub fn relocate_folder_paths(conn: &Connection, old: &Path, new: &Path) -> Resul
         let moved_lrc = relocated(&lrc_path, old, new).unwrap_or(lrc_path);
         tx.execute("UPDATE tracks SET path=?1, lrc_path=?2 WHERE path=?3", params![moved_path, moved_lrc, path])
             .map_err(|e| format!("更新资料库路径失败：{e}"))?;
+        tx.execute("UPDATE local_lyrics_bindings SET track_path=?1 WHERE track_path=?2", params![moved_path, path])
+            .map_err(|e| format!("更新绑定歌词路径失败：{e}"))?;
     }
     let folders = {
         let mut stmt = tx.prepare("SELECT id, path FROM folders").map_err(|e| e.to_string())?;
@@ -733,6 +741,7 @@ pub fn get_lrc_path(conn: &Connection, id: i64) -> Option<String> {
 pub fn delete_track(conn: &Connection, id: i64) {
     let row_key = format!("track:{id}");
     let _ = conn.execute("DELETE FROM tracks WHERE id = ?1", params![id]);
+    let _ = conn.execute("DELETE FROM local_lyrics_bindings WHERE track_id = ?1", params![id]);
     let _ = conn.execute("DELETE FROM liked WHERE track_id = ?1", params![id]);
     let _ = conn.execute("DELETE FROM stats WHERE track_id = ?1", params![id]);
     let _ = conn.execute(
@@ -754,6 +763,7 @@ pub fn delete_tracks(conn: &Connection, ids: &[i64]) {
             for &id in ids {
                 let row_key = format!("track:{id}");
                 let _ = tx.execute("DELETE FROM tracks WHERE id = ?1", params![id]);
+                let _ = tx.execute("DELETE FROM local_lyrics_bindings WHERE track_id = ?1", params![id]);
                 let _ = tx.execute("DELETE FROM liked WHERE track_id = ?1", params![id]);
                 let _ = tx.execute("DELETE FROM stats WHERE track_id = ?1", params![id]);
                 let _ = tx.execute(
@@ -1615,7 +1625,7 @@ mod migration_tests {
     #[test]
     fn failed_storage_setting_save_rolls_back_library_relocation() {
         let conn = Connection::open_in_memory().unwrap();
-        conn.execute_batch("CREATE TABLE folders (id INTEGER PRIMARY KEY, path TEXT UNIQUE NOT NULL); CREATE TABLE tracks(path TEXT PRIMARY KEY,lrc_path TEXT NOT NULL); CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL CHECK(value != 'D:\\Moved')); INSERT INTO folders VALUES(1,'C:\\Original'); INSERT INTO tracks VALUES('C:\\Original\\song.wav','C:\\Original\\song.lrc');").unwrap();
+        conn.execute_batch("CREATE TABLE folders (id INTEGER PRIMARY KEY, path TEXT UNIQUE NOT NULL); CREATE TABLE tracks(path TEXT PRIMARY KEY,lrc_path TEXT NOT NULL); CREATE TABLE local_lyrics_bindings(track_path TEXT NOT NULL); CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL CHECK(value != 'D:\\Moved')); INSERT INTO folders VALUES(1,'C:\\Original'); INSERT INTO tracks VALUES('C:\\Original\\song.wav','C:\\Original\\song.lrc');").unwrap();
         set_setting(&conn, r"song_pitch_v1:path:c:\original\song.wav", "-3");
         assert!(relocate_folder_paths(&conn, Path::new(r"C:\Original"), Path::new(r"D:\Moved")).is_err(), "a failed settings write must abort the whole migration");
         let path: String = conn.query_row("SELECT path FROM tracks", [], |row| row.get(0)).unwrap();
@@ -1627,7 +1637,7 @@ mod migration_tests {
     #[test]
     fn relocating_downloaded_music_updates_track_lyrics_and_folder_paths() {
         let conn = Connection::open_in_memory().unwrap();
-        conn.execute_batch("CREATE TABLE folders (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE NOT NULL); CREATE TABLE tracks (path TEXT PRIMARY KEY, lrc_path TEXT NOT NULL, missing INTEGER NOT NULL DEFAULT 0); CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);").unwrap();
+        conn.execute_batch("CREATE TABLE folders (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT UNIQUE NOT NULL); CREATE TABLE tracks (path TEXT PRIMARY KEY, lrc_path TEXT NOT NULL, missing INTEGER NOT NULL DEFAULT 0); CREATE TABLE local_lyrics_bindings(track_path TEXT NOT NULL); CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);").unwrap();
         add_folder(&conn, r"C:\Music\downloads").unwrap();
         conn.execute("INSERT INTO tracks(path,lrc_path) VALUES(?1,?2)", params![r"C:\Music\downloads\song.flac", r"C:\Music\downloads\song.lrc"]).unwrap();
         let pitch_key = format!("song_pitch_v1:path:{}", crate::library::norm_path(Path::new(r"C:\Music\downloads\song.flac")).to_lowercase());

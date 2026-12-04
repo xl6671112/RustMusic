@@ -41,6 +41,7 @@ mod i18n;
 mod kugou;
 mod library;
 mod lyrics;
+mod local_lyrics_binding;
 mod models;
 mod monitor;
 mod obs_lyrics;
@@ -485,6 +486,9 @@ fn main() {
             commands::set_output_device,
             commands::drop_paths,
             commands::get_lyrics,
+            local_lyrics_binding::get_local_lyrics_binding,
+            local_lyrics_binding::bind_local_lyrics,
+            local_lyrics_binding::clear_local_lyrics_binding,
             commands::like_track,
             commands::like_tracks,
             commands::delete_track,

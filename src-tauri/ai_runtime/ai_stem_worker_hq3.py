@@ -14,6 +14,11 @@ MDX_CONFIGS = {
     "mdx-hq3": (FFT, HOP, BINS, FRAMES, 1.022),
     "mdx-karaoke": (6144, 1024, 2048, 256, 1.035),
 }
+ROFORMER_CONFIGS = {
+    "bs-roformer-resurrection": (749259, 2, 1),
+    "mel-roformer-instrumental": (485100, 2, 1),
+    "mel-roformer-karaoke": (485100, 8, 2),
+}
 
 
 def apply_memory_limit(megabytes):
@@ -142,7 +147,7 @@ def split_karaoke_target(mix, target):
     return instrumental, vocals
 
 
-def resurrection_chunk(audio, session):
+def resurrection_chunk(audio, session, architecture="bs-roformer-resurrection"):
     fft, hop = 2048, 441
     window = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(fft) / fft)).astype(np.float32)
     single = audio.ndim == 2
@@ -153,31 +158,37 @@ def resurrection_chunk(audio, session):
     spec = np.fft.rfft(frames * window, axis=-1).astype(np.complex64)
     merged = spec.transpose(0, 3, 1, 2).reshape(audio.shape[0], 2050, spec.shape[2])
     real_input = np.stack((merged.real, merged.imag), axis=-1)
-    mask = session.run(None, {"spectrum": real_input})[0][:, 0]
-    prediction = merged * (mask[..., 0] + 1j * mask[..., 1])
-    prediction = prediction.reshape(audio.shape[0], 1025, 2, -1).transpose(0, 2, 3, 1)
+    stems = ROFORMER_CONFIGS[architecture][2]
+    mask = session.run(None, {"spectrum": real_input})[0]
+    if mask.shape != (audio.shape[0], stems, 2050, merged.shape[-1], 2):
+        raise ValueError("model mask dimensions do not match the selected architecture")
+    prediction = merged[:, None] * (mask[..., 0] + 1j * mask[..., 1])
+    prediction = prediction.reshape(audio.shape[0], stems, 1025, 2, -1).transpose(0, 1, 3, 4, 2)
     frames = np.fft.irfft(prediction, n=fft, axis=-1).astype(np.float32)
-    length = (frames.shape[2] - 1) * hop + fft
-    result = np.zeros((audio.shape[0], 2, length), np.float32)
+    length = (frames.shape[3] - 1) * hop + fft
+    result = np.zeros((audio.shape[0], stems, 2, length), np.float32)
     divider = np.zeros(length, np.float32)
-    for index in range(frames.shape[2]):
+    for index in range(frames.shape[3]):
         start = index * hop
-        result[:, :, start:start + fft] += frames[:, :, index, :] * window
+        result[:, :, :, start:start + fft] += frames[:, :, :, index, :] * window
         divider[start:start + fft] += window * window
-    output = result[:, :, fft // 2:] / np.maximum(divider[fft // 2:], 1e-11)
-    output = output[:, :, :audio.shape[-1]]
+    output = result[..., fft // 2:] / np.maximum(divider[fft // 2:], 1e-11)
+    output = output[..., :audio.shape[-1]]
+    if stems == 1:
+        output = output[:, 0]
     return output[0] if single else output
 
 
-def resurrection_demix(mix, session):
-    # Match the published 749259-sample chunks, 50% overlap and 10% fades.
-    chunk, step = 749259, 749259 // 2
+def resurrection_demix(mix, session, architecture="bs-roformer-resurrection"):
+    # Published inference frames and overlap determine chunks; training sizes differ.
+    chunk, overlap, stems = ROFORMER_CONFIGS[architecture]
+    step = chunk // overlap
     fade = chunk // 10
     border, original_length = chunk - step, mix.shape[-1]
     reflect_border = original_length > 2 * border
     if reflect_border:
         mix = np.pad(mix, ((0, 0), (border, border)), mode="reflect")
-    result = np.zeros_like(mix)
+    result = np.zeros((stems, *mix.shape), np.float32) if stems > 1 else np.zeros_like(mix)
     divider = np.zeros(mix.shape[-1], np.float32)
     window = np.ones(chunk, np.float32)
     window[:fade] = np.linspace(0, 1, fade)
@@ -191,21 +202,27 @@ def resurrection_demix(mix, session):
                       mode="reflect" if count > chunk // 2 else "constant")
         pending.append((part, start, count))
         if len(pending) == batch_size or number == len(starts):
-            predictions = resurrection_chunk(np.stack([item[0] for item in pending]), session)
+            predictions = resurrection_chunk(np.stack([item[0] for item in pending]), session, architecture)
             for prediction, (_, position, length) in zip(predictions, pending):
                 current = window.copy()
                 if position == 0:
                     current[:fade] = 1
                 if position + length == mix.shape[-1]:
                     current[-fade:] = 1
-                result[:, position:position + length] += prediction[:, :length] * current[:length]
+                result[..., position:position + length] += prediction[..., :length] * current[:length]
                 divider[position:position + length] += current[:length]
             pending.clear()
             print(json.dumps({"phase": "inference", "completed": number, "total": len(starts)}), flush=True)
     if np.any(divider <= 0):
-        raise RuntimeError("uncovered BS-RoFormer Resurrection output samples")
+        raise RuntimeError("uncovered RoFormer output samples")
     result /= divider
-    return result[:, border:border + original_length] if reflect_border else result
+    return result[..., border:border + original_length] if reflect_border else result
+
+
+def split_roformer_target(mix, target, architecture):
+    if architecture == "mel-roformer-karaoke":
+        return target[1], target[0]
+    return target, mix - target
 
 
 def load_audio(source, root):
@@ -241,7 +258,7 @@ def load_audio(source, root):
 
 def create_session(model, mode):
     architecture = os.environ.get("RUSTMUSIC_AI_ARCHITECTURE", "bs-roformer-resurrection" if model.name == PRO_MODEL else "mdx-hq3")
-    expected = [2050, "frames", 2] if architecture == "bs-roformer-resurrection" else [4, MDX_CONFIGS[architecture][2], MDX_CONFIGS[architecture][3]]
+    expected = [2050, "frames", 2] if architecture in ROFORMER_CONFIGS else [4, MDX_CONFIGS[architecture][2], MDX_CONFIGS[architecture][3]]
     root = Path(os.environ.get("RUSTMUSIC_AI_RUNTIME_ROOT", model.parent.parent)).resolve()
     bridge_path = Path(os.environ.get("RUSTMUSIC_AI_INFERENCE_DLL", root.parent / "rustmusic-ai-inference.dll")).resolve()
     runtime_path = root / "_internal/onnxruntime/capi/onnxruntime.dll"
@@ -372,7 +389,7 @@ def main():
         selected_model = os.environ["RUSTMUSIC_AI_MODEL_FILE"]
         architecture = os.environ.get("RUSTMUSIC_AI_ARCHITECTURE")
         expected_hash = os.environ.get("RUSTMUSIC_AI_MODEL_SHA256")
-        if architecture not in ("mdx-hq3", "mdx-karaoke", "bs-roformer-resurrection"):
+        if architecture not in MDX_CONFIGS and architecture not in ROFORMER_CONFIGS:
             raise ValueError("unsupported model architecture")
     else:
         marker = json.loads((root / "runtime.json").read_text(encoding="utf-8-sig"))
@@ -395,10 +412,9 @@ def main():
     mix = normalize(mix)
     session = create_session(model, mode)
     def separate():
-        # Karaoke predicts accompaniment; vocals are the mixture residual.
-        if architecture == "bs-roformer-resurrection":
-            instrumental = resurrection_demix(mix, session)
-            return instrumental, mix - instrumental
+        if architecture in ROFORMER_CONFIGS:
+            target = resurrection_demix(mix, session, architecture)
+            return split_roformer_target(mix, target, architecture)
         if architecture == "mdx-karaoke":
             target = demix(mix, session, architecture)
             return split_karaoke_target(mix, target)

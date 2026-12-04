@@ -102,6 +102,13 @@ export interface LyricsPayload {
   source?: string;
 }
 
+export interface LocalLyricsBindingSource {
+  kind: "netease" | "qq" | "kugou";
+  id: string;
+  title: string;
+  artist: string;
+}
+
 export interface TrackInfo {
   id: number | null;
   kind: "track" | "url" | "netease" | "qq" | "kugou" | "bilibili" | "navidrome";

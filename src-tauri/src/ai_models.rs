@@ -50,7 +50,7 @@ pub(crate) fn read_model(directory: &Path, id: String, legacy: bool) -> Result<A
             "lite" => "mdx-hq3".into(), "pro" => "bs-roformer-resurrection".into(),
             _ => return Err("模型缺少支持的架构标识".into()),
         }};
-    if !matches!(architecture.as_str(), "mdx-hq3" | "mdx-karaoke" | "bs-roformer-resurrection")
+    if !matches!(architecture.as_str(), "mdx-hq3" | "mdx-karaoke" | "bs-roformer-resurrection" | "mel-roformer-instrumental" | "mel-roformer-karaoke")
         || marker.model_sha256.len() != 64
         || !marker.model_sha256.bytes().all(|ch| ch.is_ascii_hexdigit()) {
         return Err("模型架构或校验值无效".into());
@@ -170,6 +170,8 @@ mod tests {
             ("ai12", "uvr-mdx-inst-hq3", "UVR-MDX-NET-Inst_HQ_3.onnx", "mdx-hq3", b"HQ3 model fixture".as_slice()),
             ("ai4", "uvr-mdx-karaoke", "UVR_MDXNET_KARA.onnx", "mdx-karaoke", b"Karaoke model fixture".as_slice()),
             ("ai1", "bs-roformer-resurrection-instrumental", "BS-Roformer-Resurrection-Instrumental.onnx", "bs-roformer-resurrection", b"Resurrection model fixture".as_slice()),
+            ("ai5", "mel-roformer-instrumental", "Mel-Instrumental.onnx", "mel-roformer-instrumental", b"Mel instrumental fixture".as_slice()),
+            ("ai6", "mel-roformer-karaoke", "Mel-Karaoke.onnx", "mel-roformer-karaoke", b"Mel karaoke fixture".as_slice()),
         ] {
             let directory = root.join(id);
             fs::create_dir_all(&directory).unwrap();
@@ -180,8 +182,8 @@ mod tests {
             }).to_string()).unwrap();
         }
         let models = discover(&root);
-        assert_eq!(models.iter().map(|model| model.id.as_str()).collect::<Vec<_>>(), ["ai1", "ai4", "ai12"],
-            "The Karaoke model must be independently selectable beside HQ3 and Resurrection");
+        assert_eq!(models.iter().map(|model| model.id.as_str()).collect::<Vec<_>>(), ["ai1", "ai4", "ai5", "ai6", "ai12"],
+            "Every architecture must be independently selectable beside existing models");
         assert_eq!(resolve(&root, &AiRuntimeSettings::default()).unwrap().id, "ai12", "HQ3 should be preferred even when its folder number is larger");
         for expected in &models {
             let selected = resolve(&root, &AiRuntimeSettings { model_id: expected.id.clone(), ..Default::default() }).unwrap();

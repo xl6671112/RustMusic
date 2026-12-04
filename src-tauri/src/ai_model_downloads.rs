@@ -35,7 +35,7 @@ impl ModelPackage {
             || self.size == 0 || self.size > 8 * 1024 * 1024 * 1024 || self.installed_size > 16 * 1024 * 1024 * 1024
             || !hash(&self.sha256) || !hash(&self.model_sha256)
             || !model_path(&self.model_file) || !self.model_file.to_ascii_lowercase().ends_with(".onnx")
-            || !matches!(self.architecture.as_str(), "mdx-hq3" | "mdx-karaoke" | "bs-roformer-resurrection") {
+            || !matches!(self.architecture.as_str(), "mdx-hq3" | "mdx-karaoke" | "bs-roformer-resurrection" | "mel-roformer-instrumental" | "mel-roformer-karaoke") {
             return Err("模型下载信息不完整，请稍后刷新列表".into());
         }
         Ok(())
@@ -48,7 +48,7 @@ pub async fn fetch_ai_model_catalog() -> Result<Vec<ModelPackage>, String> {
 }
 
 fn catalog() -> Result<Vec<ModelPackage>, String> {
-    let response = ureq::get(&format!("{}/api/models", crate::updater::WEBSITE))
+    let response = ureq::get(&format!("{}/api/models?include=mel-roformer", crate::updater::WEBSITE))
         .timeout(Duration::from_secs(15)).call().map_err(|_| "暂时无法获取模型列表，请稍后重试")?;
     let mut raw = String::new();
     response.into_reader().take(1024 * 1024 + 1).read_to_string(&mut raw).map_err(|_| "模型列表读取失败")?;
@@ -120,7 +120,7 @@ fn import_local(root: &Path, source: &Path, architecture: &str) -> Result<String
     match source.extension().and_then(|v| v.to_str()).unwrap_or("").to_ascii_lowercase().as_str() {
         "zip" => extract(source, &output, |_, _| Ok(()))?,
         "onnx" => {
-            if !matches!(architecture, "mdx-hq3" | "mdx-karaoke" | "bs-roformer-resurrection") {
+            if !matches!(architecture, "mdx-hq3" | "mdx-karaoke" | "bs-roformer-resurrection" | "mel-roformer-instrumental" | "mel-roformer-karaoke") {
                 return Err("请选择与 ONNX 文件匹配的模型类型".into());
             }
             fs::create_dir(&output).map_err(|e| e.to_string())?;
