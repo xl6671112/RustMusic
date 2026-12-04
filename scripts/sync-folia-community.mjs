@@ -48,6 +48,12 @@ for (const mod of candidates) {
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, content);
   }
+  if (mod.id === "lizi-001-particles") {
+    const stage = (await import(`${pathToFileURL(path.join(target, "stage.mjs"))}?sha=${digest}`)).default;
+    const html = stage.replace("W = window.innerWidth; H = window.innerHeight;", "W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);");
+    if (html === stage) throw new Error("Particle stage resize adaptation no longer matches upstream");
+    await fs.writeFile(path.join(target, "stage.mjs"), `// Guard glyph sampling while the iframe is entering or leaving layout.\nexport default ${JSON.stringify(html)};\n`);
+  }
   // These two upstream pages use relative script URLs. Keep exported single-file
   // templates offline by embedding their shipped runtime, without a local route.
   if (mod.id === "visualizer-prompt" || mod.id === "visualizer-kinetic") {

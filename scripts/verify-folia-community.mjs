@@ -28,6 +28,7 @@ const testPort = await new Promise((resolve, reject) => {
   probe.listen(0, "127.0.0.1", () => { const port = probe.address().port; probe.close(() => resolve(port)); });
 });
 const server = await createServer({ root, appType: "custom", server: { host: "127.0.0.1", port: testPort,
+  hmr: false,
   watch: { ignored: ["**/src-tauri/target/**", "**/outputs/**", "**/_release/**"] } } });
 server.middlewares.use(async (req, res, next) => {
   const pathname = new URL(req.url, "http://127.0.0.1").pathname;
@@ -283,11 +284,32 @@ async function verifyPackages(browser, origin) {
   await controller.close();
 }
 
+async function verifyZeroSize(browser) {
+  const stage = (await import(pathToFileURL(path.join(root, "folia-overlay/community/lizi-001-particles/stage.mjs")))).default;
+  const page = await browser.newPage(), errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  try {
+    await page.setContent('<!doctype html><iframe style="width:0;height:0;border:0"></iframe>');
+    await page.locator("iframe").evaluate((frame, html) => { frame.srcdoc = html; }, stage);
+    const frame = await (await page.locator("iframe").elementHandle()).contentFrame();
+    await frame.waitForFunction(() => typeof glyphPoints === "function");
+    assert.equal(await frame.evaluate(() => innerWidth), 0, "the regression must exercise the zero-size browser viewport that occurs while entering or leaving layout");
+    await frame.evaluate(() => glyphPoints("Particle viewport regression"));
+    await page.locator("iframe").evaluate(frame => { frame.style.width = "960px"; frame.style.height = "540px"; });
+    await frame.waitForFunction(() => innerWidth === 960 && W === 960 && H === 540);
+    assert.ok(await frame.evaluate(() => glyphPoints("Visible lyric").pts.length > 0), "restoring the layout must still sample the real lyric glyphs");
+    await page.locator("iframe").evaluate(frame => frame.remove());
+    assert.deepEqual(errors, [], "a zero-size transition must not throw and stop the particle animation");
+    report.zeroSize = { passed: true, initialViewport: 0, restoredWidth: 960 };
+  } finally { await page.close(); }
+}
+
 let browser;
 try {
   await server.listen();
   const origin = server.resolvedUrls.local[0].replace(/\/$/, "");
   browser = await chromium.launch({ channel: "msedge", headless: true });
+  await verifyZeroSize(browser);
   for (const entry of modes) await verifyMode(browser, origin, entry);
   if (!process.argv.includes("--render-only")) await verifyPackages(browser, origin);
 } catch (error) {

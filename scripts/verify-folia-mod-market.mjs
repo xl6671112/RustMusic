@@ -32,7 +32,7 @@ function archive(bytes) {
 }
 
 const upstream = await (await fetch("https://folium-compound.cielaniska.top/catalog.json")).json();
-for (const id of ["sample-aurora-visualizer", "visualizer-prompt", "visualizer-kinetic"]) {
+for (const id of ["sample-aurora-visualizer", "visualizer-prompt", "visualizer-kinetic", "lizi-001-particles"]) {
   const entry = upstream.mods.find(item => item.id === id);
   assert.ok(entry, `the authoritative marketplace must include ${id}`);
   const response = await fetch(new URL(entry.download.url, "https://folium-compound.cielaniska.top"));
@@ -54,18 +54,19 @@ const stalled = synthetic("market-regression-timeout", "return new Promise(()=>{
 let selected = counter.package.packageId, failRegistration = false, calls = [], hostedState = {};
 const pageHtml = '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/folia.css"><div id="root"></div><script type="module" src="/folia.js"></script>';
 const harness = '<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module">import React from "react";import{createRoot}from"react-dom/client";import Market from"/src/components/FoliaModMarket.tsx";window.selectedCommunityModes=[];window.addEventListener("folia-community-select",event=>selectedCommunityModes.push(event.detail));createRoot(document.getElementById("root")).render(React.createElement(Market));</script>';
+const canvasHarness = '<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module">import React from"react";import{createRoot}from"react-dom/client";import Canvas from"/src/components/CanvasLyricsEditor.tsx";import{initial}from"/src/obsLyricsPresets.ts";window.fixtureActions=[];window.playerFixture={current:{kind:"local",path:"scene.wav",title:"Scene bridge song",artist:"Regression"},lyrics:{synced:true,lines:Array.from({length:10},(_,i)=>({timeMs:i*3000,text:`Scene lyric ${i} bridge`}))},dur:30000,pos:1200,volume:.5,playing:false,togglePlay(){fixtureActions.push(["toggle"])},seek(value){fixtureActions.push(["seek",value])},setVolume(value){fixtureActions.push(["volume",value])}};const root=createRoot(document.getElementById("root"));window.canvasTest={mount(mode){root.render(React.createElement(Canvas,{value:{...initial,preset:`folia-${mode}`},disabled:false,onSave:async()=>{}}))},unmount(){root.unmount()}};</script>';
 const testPort = await new Promise((resolve, reject) => {
   const probe = createNetServer();
   probe.on("error", reject);
   probe.listen(0, "127.0.0.1", () => { const port = probe.address().port; probe.close(() => resolve(port)); });
 });
-const server = await createServer({ root, appType: "custom", plugins: [{ name: "market-test-host", enforce: "pre",
+const server = await createServer({ root, cacheDir: path.join(output, ".vite"), appType: "custom", plugins: [{ name: "market-test-host", enforce: "pre",
   resolveId(source, importer) {
-    if (importer?.endsWith("/src/components/FoliaModMarket.tsx") && source === "../store") return "\0market-test-store";
+    if ((importer?.endsWith("/src/components/FoliaModMarket.tsx") || importer?.endsWith("/src/hooks/useFoliaCommunityPlayback.ts")) && source === "../store") return "\0market-test-store";
     if (importer?.endsWith("/src/components/FoliaModMarket.tsx") && source.endsWith("community-catalog.json")) return "\0market-test-builtins";
   },
   load(id) {
-    if (id === "\0market-test-store") return "export const useStore={setState(value){window.marketStorePatch=value}}";
+    if (id === "\0market-test-store") return "export const useStore={setState(value){window.marketStorePatch=value},getState(){return window.playerFixture}}";
     // Simulate a player installed before these marketplace styles existed.
     if (id === "\0market-test-builtins") return "export default {modes:[],packages:[]}";
   },
@@ -73,6 +74,7 @@ const server = await createServer({ root, appType: "custom", plugins: [{ name: "
 server.middlewares.use(async (req, res, next) => {
   const pathname = new URL(req.url, "http://127.0.0.1").pathname;
   if (pathname === "/__market-test") { res.setHeader("Content-Type", "text/html"); return res.end(await server.transformIndexHtml(pathname, harness)); }
+  if (pathname === "/__canvas-test") { res.setHeader("Content-Type", "text/html"); return res.end(await server.transformIndexHtml(pathname, canvasHarness)); }
   if (pathname !== "/__mock-command") return next();
   try {
     const chunks = []; for await (const chunk of req) chunks.push(chunk);
@@ -359,6 +361,76 @@ try {
       } catch (error) { return String(error); }
     });
     assert.ok(error.includes("请分享原始 ZIP"), "the frontend must preserve the native sharing instruction rather than generate an HTML package with missing code");
+  });
+
+  await check("scene canvas editor shares current lyrics and controls, then retires its playback timer", async () => {
+    const scene = await context.newPage();
+    await scene.addInitScript(() => {
+      const owned = new Set(), set = window.setInterval, clear = window.clearInterval;
+      window.setInterval = (callback, delay, ...args) => { const id = set(callback, delay, ...args); owned.add(id); return id; };
+      window.clearInterval = id => { owned.delete(id); return clear(id); };
+      window.sceneIntervalCount = () => owned.size;
+      window.addEventListener("message", event => {
+        if (event.data?.type === "folia-community-playback-state") window.scenePlayback = event.data.communityPlayback;
+        if (event.data?.type === "inject") window.sceneInject = event.data;
+      });
+    });
+    await scene.goto(`${origin}/__canvas-test`);
+    await scene.waitForFunction(() => !!window.canvasTest);
+    const baseline = await scene.evaluate(() => sceneIntervalCount());
+    const kinetic = staged.get(fixtures.get("visualizer-kinetic").package.hash);
+    await scene.evaluate(mode => canvasTest.mount(mode), kinetic.modes[0].mode);
+    const settingsElement = await scene.getByTitle("画布 Folia 歌词样式设置").elementHandle();
+    const settings = await settingsElement.contentFrame();
+    await settings.waitForFunction(() => window.scenePlayback?.lines?.length === 10);
+    assert.equal(await settings.evaluate(() => scenePlayback.song.title), "Scene bridge song");
+    assert.equal(await settings.evaluate(() => scenePlayback.lines[0].fullText), "Scene lyric 0 bridge");
+    await settings.getByRole("button", { name: /文字PV 操作台/ }).click();
+    const editorElement = await settings.getByTitle("文字PV 操作台", { exact: true }).elementHandle();
+    const editor = await editorElement.contentFrame();
+    await editor.waitForFunction(() => window.sceneInject?.lrc?.includes("Scene lyric 0 bridge"));
+    await editor.evaluate(() => {
+      for (const message of [{ type: "toggle-play" }, { type: "user-seek", time: 2.5 }, { type: "volume", volume: 0.4 }]) parent.postMessage({ source: "jizura-editor-host", ...message }, "*");
+    });
+    await scene.waitForFunction(() => fixtureActions.length === 3);
+    assert.deepEqual(await scene.evaluate(() => fixtureActions), [["toggle"], ["seek", 2500], ["volume", 0.4]]);
+    await scene.evaluate(() => canvasTest.unmount());
+    await scene.waitForFunction(baseline => sceneIntervalCount() === baseline, baseline);
+    assert.equal(scene.frames().length, 1, "closing a scene editor must release both settings and native editor browsing contexts");
+    await scene.close();
+  });
+
+  await check("the unchanged original particle ZIP survives tiny layout, song recycling and disposal", async () => {
+    selected = "lizi-001-particles";
+    await page.getByRole("button", { name: "导入模组包", exact: true }).click();
+    await waitStatus(page, `“${fixtures.get(selected).package.name}”已安装`);
+    const saved = staged.get(fixtures.get(selected).package.hash);
+    hostedState = lyricState(saved.modes[0].mode);
+    const live = await context.newPage(), errors = [];
+    live.on("pageerror", error => errors.push(error.message));
+    await live.route(`${loopback}/folia`, route => route.fulfill({ contentType: "text/html", body: pageHtml.replace('<div id="root"></div>', '<style id="tiny-layout">[data-folia-community]{width:0!important;height:0!important;inset:auto!important}</style><div id="root"></div>') }));
+    await live.goto(`${loopback}/folia`);
+    const container = live.locator(`[data-folia-community="${saved.modes[0].mode}"]`);
+    await live.waitForFunction(() => document.querySelector("[data-folia-community]")?.dataset.communityState === "ready");
+    const effect = await (await container.locator("iframe").elementHandle()).contentFrame();
+    await effect.waitForFunction(() => typeof glyphPoints === "function");
+    assert.equal(await effect.evaluate(() => innerWidth), 1, "the common host must keep original unpatched iframe stages measurable while its available layout shrinks to zero");
+    await effect.evaluate(() => glyphPoints("Original archive lyric"));
+    await live.locator("#tiny-layout").evaluate(style => style.remove());
+    await effect.waitForFunction(() => W >= 900 && H >= 500);
+    assert.ok(await effect.evaluate(() => glyphPoints("Original archive lyric").pts.length > 0));
+    for (let index = 1; index <= 4; index++) {
+      hostedState = { ...lyricState(saved.modes[0].mode), trackKey: `original-particle-${index}` };
+      await live.waitForTimeout(450);
+      assert.equal(live.frames().length, 2, "song recycling must keep only the current original stage browsing context");
+    }
+    hostedState.canvasEnabled = false;
+    await container.waitFor({ state: "detached" });
+    await live.waitForTimeout(100);
+    assert.equal(live.frames().length, 1);
+    assert.deepEqual(errors, [], "the original unmodified marketplace module must not read a zero-height glyph canvas during startup or song retirement");
+    await live.close();
+    return { hash: saved.hash, originalArchive: true, songRecycles: 4 };
   });
 
   assert.deepEqual(errors, [], "the market workflow must not throw uncaught UI errors");

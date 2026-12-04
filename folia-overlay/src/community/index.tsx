@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import catalog from "../../community-catalog.json";
 import type { VisualizerSharedProps } from "../../../_third_party/folia-web/src/components/visualizer/definition";
 import { useFoliumStageContext } from "../../../_third_party/folia-web/src/mods/folium/registries/stageContext";
@@ -256,7 +256,7 @@ export function CommunityVisualizer({ mode, props, tuning }: { mode: string; pro
   const settings = useMemo(() => settingAccess(getCommunityEntry(mode)?.fields || [], () => values.current,
     patch => updateTuning.current?.(patch), new Set()), [mode]);
   const context = useMemo(() => ({ ...base, getSettings: settings.get }), [base, settings]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const target = element.current!;
     let cancelled = false;
     let scope: ReturnType<typeof mountScope> | undefined;
@@ -299,7 +299,7 @@ export function CommunityVisualizer({ mode, props, tuning }: { mode: string; pro
     };
   }, [mode, context, moduleUrl]);
   useEffect(() => { notify.current(); }, [tuning]);
-  return <><div ref={element} className="absolute inset-0" data-folia-community={mode} />{error && <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, color: "#fda4af", fontSize: 13 }}>{error}</div>}</>;
+  return <><div ref={element} className="absolute inset-0" style={{ minWidth: 1, minHeight: 1 }} data-folia-community={mode} />{error && <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, color: "#fda4af", fontSize: 13 }}>{error}</div>}</>;
 }
 
 export function CommunitySettings({ mode, value, onChange, theme }: { mode: string; value?: Values; onChange: (value: Values) => void; theme?: Theme; [key: string]: unknown }) {
