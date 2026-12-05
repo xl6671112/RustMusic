@@ -3,6 +3,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Minus, Square, Copy, X } from "lucide-react";
 import { useI18n } from "../i18n";
 import { useStore } from "../store";
+import WindowResizeHandles from "./WindowResizeHandles";
 
 const win = getCurrentWebviewWindow();
 
@@ -12,6 +13,7 @@ export default function Titlebar() {
   const uiTheme = useStore((s) => s.uiTheme);
   const isLiquid = uiTheme === "liquid";
   const isSkeuo = uiTheme === "skeuo";
+  const resizeHandles = <WindowResizeHandles disabled={maximized} />;
 
   useEffect(() => {
     let disposed = false;
@@ -34,6 +36,7 @@ export default function Titlebar() {
   if (isLiquid) {
     return (
       <>
+        {resizeHandles}
         {/* 顶部拖拽热区：24px 高，恰好止于头部首行（面板顶 8 + 内边距 16），不侵入内容可点击区 */}
         <div
           data-tauri-drag-region
@@ -71,6 +74,7 @@ export default function Titlebar() {
   if (isSkeuo) {
     return (
       <>
+        {resizeHandles}
         {/* 顶部拖拽热区 */}
         <div
           data-tauri-drag-region
@@ -107,6 +111,7 @@ export default function Titlebar() {
 
   return (
     <>
+      {resizeHandles}
       {/* 顶部拖拽热区：扩大到 36px 高，向下压在内容区顶部的留白（各视图 pt-7）上 */}
       <div
         data-tauri-drag-region

@@ -1,5 +1,13 @@
 [
   {
+    "name": "RMVPE / RVC pitch inference",
+    "version": "RVC 9f2f0559e693 · ONNX 5370e71ac80a",
+    "authors": ["liujing04", "源文雨", "Ftps", "RMVPE 项目贡献者"],
+    "license": "MIT",
+    "url": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+    "group": "AI 模型与来源"
+  },
+  {
     "name": "cffi",
     "version": "随附版本",
     "authors": [

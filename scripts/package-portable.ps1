@@ -123,7 +123,7 @@ foreach ($model in $models) {
     $model.Marker | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $modelOutput "model.json") -Encoding utf8
 }
 New-Item -ItemType Directory -Path (Join-Path $destinationPath "docs") | Out-Null
-foreach ($notice in @("Open-Source-LICENSE.txt", "Folia-AGPL-3.0-LICENSE.txt", "JIZURA-LICENSE.txt", "RustMusic-Upstream-Apache-2.0-LICENSE.txt", "使用说明.txt")) {
+foreach ($notice in @("Open-Source-LICENSE.txt", "Folia-AGPL-3.0-LICENSE.txt", "JIZURA-LICENSE.txt", "RMVPE-LICENSE.txt", "RustMusic-Upstream-Apache-2.0-LICENSE.txt", "使用说明.txt")) {
     Copy-Item -LiteralPath (Join-Path $root "docs\$notice") -Destination (Join-Path $destinationPath "docs")
 }
 Copy-Item -LiteralPath (Join-Path $root "src-tauri\vendor\signalsmith-stretch\LICENSE.txt") -Destination (Join-Path $destinationPath "docs\Signalsmith-Stretch-LICENSE.txt")

@@ -135,6 +135,9 @@ for name, authors, license, url, path in [
     add(name, "", authors, license, url, "原生与音频组件", read(ROOT / path))
 add("Ultimate Vocal Remover（UVR）", "", ["Anjok07、TRvlvr 及 UVR 项目贡献者"], "MIT（GUI / 项目声明）",
     "https://github.com/Anjok07/ultimatevocalremovergui", "AI 模型与来源")
+add("RMVPE / RVC pitch inference", "RVC 9f2f0559e693 · ONNX 5370e71ac80a", ["liujing04", "源文雨", "Ftps", "RMVPE 项目贡献者"], "MIT",
+    "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI", "AI 模型与来源",
+    read(ROOT / "docs/RMVPE-LICENSE.txt"))
 add("audio-separator", "0.47.1 · MDX 算法参考", ["Andrew Beveridge"], "MIT",
     "https://github.com/nomadkaraoke/python-audio-separator", "AI 模型与来源",
     "\n".join(read(p) for p in (ROOT / "_tools/ai-dual-runtime/_internal").glob("audio_separator-*.dist-info/licenses/LICENSE")))

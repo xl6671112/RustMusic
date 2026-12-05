@@ -1,5 +1,6 @@
 //! Isolated, fixed-song lyric export; playback and live canvas settings stay independent.
 use crate::AppState;
+use crate::lyrics_video_options::{same_file, VideoOptions};
 use serde_json::{json, Value};
 use std::{fs, io::{BufRead, BufReader, Write}, net::TcpStream, path::PathBuf, process::{Command, Stdio}, sync::{Arc, Mutex, OnceLock, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
 use tauri::{AppHandle, Manager};
@@ -71,12 +72,13 @@ pub fn cancel_lyrics_video_export(id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn start_lyrics_video_export(app: AppHandle, path: String, settings: Value, width: u32, height: u32, include_audio: bool) -> Result<Value, String> {
-    if !cfg!(windows) { return Err("透明视频导出暂仅支持 Windows".into()); }
+pub fn start_lyrics_video_export(app: AppHandle, path: String, settings: Value, width: u32, height: u32, include_audio: bool, format: Option<String>, background: Option<Value>) -> Result<Value, String> {
+    if !cfg!(windows) { return Err("歌词视频导出暂仅支持 Windows".into()); }
     if !matches!((width, height), (1280,720) | (1920,1080) | (720,1280) | (1080,1920) | (720,720) | (1080,1080)) { return Err("请选择 720p 或 1080p 画幅".into()); }
     crate::obs_lyrics::validate_obs_lyrics_template(settings.clone())?;
+    let video = VideoOptions::parse(format.as_deref(), background.as_ref())?;
     let output = PathBuf::from(path);
-    if !output.is_absolute() || !output.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("mov")) { return Err("请选择 MOV 视频保存位置".into()); }
+    video.validate_output(&output)?;
     let parent = output.parent().filter(|parent| parent.is_dir()).ok_or("保存目录不存在")?;
     let executable = std::env::current_exe().map_err(|error| error.to_string())?;
     let root = executable.parent().ok_or("播放器目录无效")?;
@@ -84,6 +86,7 @@ pub fn start_lyrics_video_export(app: AppHandle, path: String, settings: Value, 
         .into_iter().find(|path| path.is_file()).ok_or("缺少播放器视频编码依赖，请重新安装完整播放器")?;
     let state = app.state::<AppState>();
     let current = state.engine.current.read().clone().ok_or("请先选择一首有歌词的歌曲")?;
+    if same_file(&output, std::path::Path::new(&current.path)) { return Err("导出视频不能覆盖当前歌曲文件".into()); }
     let audio = if include_audio { Some(fs::File::open(&current.path).map_err(|_| "歌曲音频尚未完整缓存，请等待下载完成后导出，或取消包含音频")?) } else { None };
     let key = format!("{}:{}", current.kind, current.id.map(|id| id.to_string()).or_else(|| current.nid.map(|id| id.to_string())).or(current.qid).or(current.kgid).unwrap_or_else(|| current.path.clone()));
     let duration = state.engine.dur_ms.load(Ordering::Relaxed);
@@ -102,7 +105,7 @@ pub fn start_lyrics_video_export(app: AppHandle, path: String, settings: Value, 
     let mut current_export = slot().lock().map_err(|error| error.to_string())?;
     if current_export.as_ref().is_some_and(|job| job.status.lock().map(|status| matches!(status["phase"].as_str(), Some("preparing" | "exporting"))).unwrap_or(true)) { return Err("已有歌词视频正在导出".into()) }
     let id = format!("{:032x}", rand::random::<u128>());
-    let temporary = parent.join(format!(".rustmusic-{id}.part.mov"));
+    let temporary = parent.join(format!(".rustmusic-{id}.part.{}", video.format.extension()));
     let audio_path = parent.join(format!(".rustmusic-{id}.audio"));
     fs::OpenOptions::new().write(true).create_new(true).open(&temporary).map_err(|error| format!("无法写入保存目录：{error}"))?;
     let job = Arc::new(Export { id: id.clone(), snapshot, started: Mutex::new(None), ready: AtomicBool::new(false), cancel: AtomicBool::new(false), status: Mutex::new(json!({"id":id,"phase":"preparing","progress":0,"path":output,"error":null})) });
@@ -114,7 +117,7 @@ pub fn start_lyrics_video_export(app: AppHandle, path: String, settings: Value, 
                 let mut copy = fs::OpenOptions::new().write(true).create_new(true).open(&audio_path).map_err(|error| error.to_string())?;
                 std::io::copy(&mut audio, &mut copy).map_err(|error| format!("无法保存歌曲音频快照：{error}"))?;
             }
-            run(&job, executable, ffmpeg, &temporary, width, height, duration, audio_path.is_file().then_some(audio_path.as_path()))
+            run(&job, executable, ffmpeg, &temporary, width, height, duration, audio_path.is_file().then_some(audio_path.as_path()), &video)
         })();
         let _ = fs::remove_file(audio_path);
         finalize(&job, result, &temporary, &output);
@@ -122,8 +125,11 @@ pub fn start_lyrics_video_export(app: AppHandle, path: String, settings: Value, 
     Ok(json!({"id":id}))
 }
 
-fn run(job: &Arc<Export>, executable: PathBuf, ffmpeg: PathBuf, temporary: &std::path::Path, width: u32, height: u32, duration: u64, audio: Option<&std::path::Path>) -> Result<(), String> {
-    let options = json!({"url":format!("http://127.0.0.1:17842/video-export/{}/page",job.id),"output":temporary,"ffmpeg":ffmpeg,"width":width,"height":height,"durationMs":duration,"audio":audio});
+fn run(job: &Arc<Export>, executable: PathBuf, ffmpeg: PathBuf, temporary: &std::path::Path, width: u32, height: u32, duration: u64, audio: Option<&std::path::Path>, video: &VideoOptions) -> Result<(), String> {
+    let mut options = json!({"url":format!("http://127.0.0.1:17842/video-export/{}/page",job.id),"output":temporary,"ffmpeg":ffmpeg,"width":width,"height":height,"durationMs":duration,"audio":audio});
+    let video = video.as_json();
+    options["format"] = video["format"].clone();
+    options["background"] = video["background"].clone();
     let mut command = Command::new(executable);
     #[cfg(windows)] { use std::os::windows::process::CommandExt; command.creation_flags(0x08000000); }
     let mut child = command.args(["--lyrics-video-export", &options.to_string()]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|error| format!("无法启动歌词导出：{error}"))?;

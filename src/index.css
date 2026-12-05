@@ -20,6 +20,24 @@
 @import "./themes/skeuo.css";
 @import "./themes/liquid.css";
 
+/* Frameless windows need explicit resize regions above the title drag area. */
+.window-resize-handle { position: absolute; z-index: 10001; touch-action: none; }
+.window-resize-handle[data-window-resize="North"] { top: 0; left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
+.window-resize-handle[data-window-resize="South"] { bottom: 0; left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
+.window-resize-handle[data-window-resize="East"] { right: 0; top: 10px; bottom: 10px; width: 5px; cursor: ew-resize; }
+.window-resize-handle[data-window-resize="West"] { left: 0; top: 10px; bottom: 10px; width: 5px; cursor: ew-resize; }
+.window-resize-handle[data-window-resize="NorthEast"] { right: 0; top: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+.window-resize-handle[data-window-resize="NorthWest"] { left: 0; top: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+.window-resize-handle[data-window-resize="SouthEast"] { right: 0; bottom: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+.window-resize-handle[data-window-resize="SouthWest"] { left: 0; bottom: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+
+html[data-theme="dark"] :is(select, option, optgroup) {
+  color: var(--ink-t);
+  background-color: var(--bg);
+}
+html[data-theme="dark"] :is(input, textarea)::placeholder { color: var(--ink-3-t); opacity: 1; }
+html[data-theme="dark"] .btn-primary { color: var(--accent-on); text-shadow: none; }
+
 /* ---------- 全局滚动条 ---------- */
 *,
 *::before,

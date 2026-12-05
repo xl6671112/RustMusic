@@ -10,7 +10,7 @@ html[data-ui="skeuo"] {
   --bg: #111418;
   --ink: #f4efe6;
   --ink-2: #a8b0bd;
-  --ink-3: #6c7584;
+  --ink-3: #a6afbd;
   --line: rgba(255, 255, 255, 0.07);
   --glass-bg: linear-gradient(180deg, rgba(35, 40, 48, 0.95) 0%, rgba(20, 23, 28, 0.97) 100%);
   --glass-bg-strong: linear-gradient(180deg, rgba(42, 48, 58, 0.97) 0%, rgba(24, 28, 34, 0.99) 100%);
@@ -24,7 +24,7 @@ html[data-ui="skeuo"] {
   /* 主题固定文字色 */
   --ink-t: #f4efe6;
   --ink-2-t: #a8b0bd;
-  --ink-3-t: #6c7584;
+  --ink-3-t: #a6afbd;
   --lyric-dim: rgba(244, 239, 230, 0.58);
   --bar-tint: rgba(18, 21, 26, 0.95);
   --bar-glass: linear-gradient(180deg, #2b313b 0%, #1c2027 50%, #13161b 100%);

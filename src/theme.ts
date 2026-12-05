@@ -219,6 +219,15 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
+function accentForeground(hex: string): string {
+  const [r, g, b] = hexToRgb(hex).map(value => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? "#000000" : "#ffffff";
+}
+
 export function applyTheme(theme: "dark" | "light") {
   document.documentElement.dataset.theme = theme;
 }
@@ -251,8 +260,7 @@ export function applyAccent(key: string) {
   );
   root.setProperty("--accent-soft", `rgba(${hexToRgb(acc.base).join(", ")}, 0.35)`);
   root.setProperty("--accent-weak", `rgba(${hexToRgb(acc.base).join(", ")}, 0.14)`);
-  // 浅色模式按钮文字对比色
-  root.setProperty("--accent-on", acc.onLight);
+  root.setProperty("--accent-on", isLight ? acc.onLight : accentForeground(acc.base));
 }
 
 export function loadTheme(): "dark" | "light" {

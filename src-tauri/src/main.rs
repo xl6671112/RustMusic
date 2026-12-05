@@ -28,6 +28,7 @@ mod studio_one;
 mod studio_one_shortcuts;
 mod player_shortcuts;
 mod lyrics_video_export;
+mod lyrics_video_options;
 #[cfg(windows)]
 mod lyrics_video_renderer;
 #[cfg(windows)]

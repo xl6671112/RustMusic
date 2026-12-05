@@ -1,6 +1,7 @@
-//! WebView2 composition to an alpha-preserving ProRes 4444 MOV, outside playback.
+//! Isolated WebView2 composition to transparent MOV or background-composited MP4.
+use crate::lyrics_video_options::VideoOptions;
 use serde_json::{json, Value};
-use std::{io::{BufRead, Write}, path::{Path, PathBuf}, process::{Child, Command, Stdio}, sync::{Arc, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
+use std::{io::{BufRead, Write}, path::{Path, PathBuf}, process::{Child, Stdio}, sync::{Arc, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
 use tauri::{Manager, window::WindowBuilder};
 use windows::{core::Interface, Graphics::DirectX::Direct3D11::IDirect3DDevice, Win32::{Foundation::HMODULE, Graphics::{Direct3D::D3D_DRIVER_TYPE_HARDWARE, Direct3D11::*, Dxgi::{Common::*, IDXGIAdapter, IDXGIDevice}}, System::WinRT::Direct3D11::{CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess}}};
 #[path = "lyrics_capture_gpu.rs"]
@@ -87,14 +88,13 @@ fn render(app: &tauri::AppHandle, hwnd: isize, options: Value, cancelled: Arc<At
     if !received { return Err("未收到歌词画面，请检查显卡驱动和 WebView2".into()); }
     let output = options["output"].as_str().ok_or("输出文件无效")?;
     let ffmpeg = options["ffmpeg"].as_str().filter(|file| Path::new(file).is_file()).ok_or("视频编码依赖不存在")?;
-    let mut command = Command::new(ffmpeg);
+    let video = VideoOptions::parse(options["format"].as_str(), options.get("background"))?;
+    video.validate_output(Path::new(output))?;
+    let audio = options["audio"].as_str().map(Path::new);
+    let mut command = video.encoder(Path::new(ffmpeg), Path::new(output), width, height, duration, audio);
     { use std::os::windows::process::CommandExt; command.creation_flags(0x08000000); }
     let frames = (duration * 30).div_ceil(1000);
-    command.args(["-hide_banner","-loglevel","error","-y","-f","rawvideo","-pixel_format","bgra","-video_size",&format!("{width}x{height}"),"-framerate","30","-i","pipe:0"]);
-    if let Some(audio) = options["audio"].as_str() {
-        command.args(["-i",audio,"-map","0:v:0","-map","1:a:0","-c:a","pcm_s16le","-af","apad","-t",&format!("{:.6}",duration as f64 / 1000.0)]);
-    } else { command.arg("-an"); }
-    let mut encoder = Encoder(command.args(["-c:v","prores_ks","-profile:v","4444","-pix_fmt","yuva444p10le","-alpha_bits","16","-threads","4","-frames:v",&frames.to_string(),"-f","mov",output]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|error| format!("无法启动 MOV 编码：{error}"))?);
+    let mut encoder = Encoder(command.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|error| format!("无法启动视频编码：{error}"))?);
     let stderr = encoder.0.stderr.take().ok_or("视频编码错误通道未创建")?;
     let diagnostic = std::thread::spawn(move || {
         let mut lines = std::collections::VecDeque::new();
@@ -122,10 +122,10 @@ fn render(app: &tauri::AppHandle, hwnd: isize, options: Value, cancelled: Arc<At
         if cancelled.load(Ordering::SeqCst) { return Err("导出已取消".into()); }
         if let Some(exit) = encoder.0.try_wait().map_err(|error| error.to_string())? {
             let detail = diagnostic.join().unwrap_or_default();
-            if !exit.success() { return Err(format!("MOV 编码失败：{detail}")); }
+            if !exit.success() { return Err(format!("视频编码失败：{detail}")); }
             break;
         }
-        if finishing.elapsed() > Duration::from_secs(45) { return Err("MOV 保存超时".into()); }
+        if finishing.elapsed() > Duration::from_secs(45) { return Err("视频保存超时".into()); }
         std::thread::sleep(Duration::from_millis(100));
     }
     Ok(())

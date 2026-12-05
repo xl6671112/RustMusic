@@ -10,7 +10,7 @@ html[data-ui="standard"] {
   --bg: #0f0c09;
   --ink: #f3ede3;
   --ink-2: #b3a897;
-  --ink-3: #7d7365;
+  --ink-3: #aaa08f;
   --line: rgba(243, 233, 216, 0.09);
   --glass-bg: rgba(13, 10, 8, 0.38);
   --glass-bg-strong: rgba(26, 21, 16, 0.72);
@@ -24,7 +24,7 @@ html[data-ui="standard"] {
   /* 主题固定文字色（皮肤设置弹窗等需要"不随皮肤变化"的界面用） */
   --ink-t: #f3ede3;
   --ink-2-t: #b3a897;
-  --ink-3-t: #7d7365;
+  --ink-3-t: #aaa08f;
   /* 播放页歌词未唱行的暗色默认：--ink-3 在氛围渐变上太暗（无皮肤时生效；
      皮肤启用时未定义此变量，跟随各皮肤适配后的 --ink-3） */
   --lyric-dim: rgba(243, 237, 227, 0.62);

@@ -2,6 +2,14 @@ RustMusic 开源项目与作者致谢
 
 以下记录来自锁定依赖和随附上游元数据。未单列个人作者的项目按项目贡献者署名；无版本元数据的冻结组件标为随附版本。
 
+RMVPE / RVC pitch inference
+作者：liujing04；源文雨；Ftps；RMVPE 项目贡献者
+许可：MIT
+项目：https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI
+用途：可选 CPU 音高识别。完整 MIT 声明随内嵌识别 worker 保留，另见 RMVPE-LICENSE.txt。
+
+========================================================================
+
 cffi 随附版本
 作者：cffi 项目贡献者（上游未单列作者）
 许可：详见项目随附许可
